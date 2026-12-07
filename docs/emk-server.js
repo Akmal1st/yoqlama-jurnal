@@ -79,6 +79,10 @@ const EMKS = (() => {
      1) login va parol bilan «Kirish»; 2) yana kirish sahifasi chiqsa — rasmdagi kod so'raladi; kod yo'q bo'lsa — parol noto'g'ri */
   const unjs = (t) => t.replace(/\\x([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\\//g, "/");
   const isPw = (i) => i.type === "password" || (i.type === "text" && (/^(pass(word)?|parol)$/i.test(i.name) || /password/i.test(i.cls)));
+  const GUID = "[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}";
+  // «dnevnik_sst» / «emaktab_sst» kabi seans cookie'sining boshidagi guid («<guid>|…»)
+  const sstId = (s) => { for (const c of (s && s.c) || []) { if (!/sst/i.test(c.n)) continue; let v = c.v; try { v = decodeURIComponent(v); } catch (e) { /* */ }
+    const m = v.match(new RegExp(`^"?(${GUID})`)); if (m) return m[1]; } return null; };
   const uuid = () => { if (crypto.randomUUID) return crypto.randomUUID(); const x = [...crypto.getRandomValues(new Uint8Array(16))].map((v) => v.toString(16).padStart(2, "0")).join("");
     return `${x.slice(0, 8)}-${x.slice(8, 12)}-4${x.slice(13, 16)}-a${x.slice(17, 20)}-${x.slice(20, 32)}`; };
   function parseForm(html, url) {
@@ -95,14 +99,22 @@ const EMKS = (() => {
     const us = texts.find((n) => /^(log|user|mail|phone|tel)/i.test(n)) || texts[0];
     for (const i of inputs) if (i.type === "checkbox" && i.name && /remember|eslab|save/i.test(i.name)) data[i.name] = i.value || "true";
     // rasmdagi kod: yangi sahifada rasm manzili JS sozlamasida (imagePart) — unga yangi guid qo'shiladi va guid Captcha.Id ga yoziladi
-    let img = null; const part = (unjs(html).match(/"imagePart"\s*:\s*"([^"]+)"/) || [])[1];
+    // Kod raqami (guid) manbalari — eMaktab qaysi birini kutishi aniq emas (2026-12-07: kod to'g'ri kiritilsa ham yangi rasm chiqardi):
+    // 1) Captcha.Id ning o'z qiymati; 2) sahifadagi JS sozlamasida imagePart yonidagi guid; 3) «…_sst» cookie boshidagi guid
+    // (dnevnik.ru oilasida captcha shu seans raqamiga bog'langan); 4) yangi guid. auth() urinishlarda ularni navbat bilan sinaydi.
+    let img = null; const js = unjs(html), part = (js.match(/"imagePart"\s*:\s*"([^"]+)"/) || [])[1];
     const cid = all.find((i) => i.name && i.type === "hidden" && /captcha/i.test(i.name) && /id$/i.test(i.name));
-    if (part && cid) { const g = cid.value || uuid(); data[cid.name] = g; img = part + g; }
+    const cfg = part ? ((js.match(/\{[^{}]*"imagePart"[^{}]*\}/) || [""])[0].match(new RegExp(`"\\w*id\\w*"\\s*:\\s*"(${GUID})"`, "i")) || [])[1] : null;
+    if (part && cid) { const g = cid.value || cfg || uuid(); data[cid.name] = g; img = part + g; }
     if (!img) { const el = [...doc.querySelectorAll("img")].find((x) => /captcha|капч/i.test([x.className, x.alt, x.id, x.getAttribute("src")].join(" ")) && x.getAttribute("src")); if (el) img = el.getAttribute("src"); }
     if (!img) img = (html.replace(/\\\//g, "/").match(/[^\s"'<>()=]*captcha\/[^\s"'<>()]*/i) || [])[0] || null;
     const outside = all.filter((i) => i.name && ["text", "number", "tel"].includes(i.type) && !texts.includes(i.name)).map((i) => i.name);
-    const cap = [...texts, ...outside].find((n) => n !== us && /captcha|code|kod|answer|sum|number|digit/i.test(n)) || texts.find((n) => n !== us) || null;
-    return {action: new URL(action || url, url).href, data, pw, us, cap, img: img ? new URL(img, url).href : null};
+    let cap = [...texts, ...outside].find((n) => n !== us && /captcha|code|kod|answer|sum|number|digit/i.test(n)) || null;
+    // javob maydoni sahifada JS bilan chizilsa (HTML da yo'q) — Captcha.Id yonidagi Captcha.Input
+    if (!cap && cid && part) cap = cid.name.replace(/id$/i, "Input");
+    if (!cap) cap = texts.find((n) => n !== us) || null;
+    return {action: new URL(action || url, url).href, data, pw, us, cap, img: img ? new URL(img, url).href : null,
+      cid: cid && part ? cid.name : null, part: part ? new URL(part, url).href : null, fixed: cid && part ? cid.value || cfg || "" : ""};
   }
   // nosozlikni topish uchun: eMaktab qanday sahifa qaytardi (parol yoki cookie yo'q — faqat holat, manzil, sarlavha, hajm)
   function diag(r) {
@@ -128,7 +140,7 @@ const EMKS = (() => {
   // probe — parol yuborilgandan keyin forma yo'q oraliq sahifa chiqsa, kirilganini tekshirish uchun ochiladigan sahifa.
   async function auth(s, user, pass, probe = U.my) {
     let r = await req(U.login, {s});
-    for (let attempt = 1; attempt <= 4; attempt++) {
+    for (let attempt = 1; attempt <= 5; attempt++) {
       if (is2fa(r)) throw Object.assign(new Error("2fa"), {twofa: true});
       if (!isLogin(r.url, r.b)) return r;
       const f = parseForm(r.b, r.url);
@@ -142,6 +154,11 @@ const EMKS = (() => {
       f.data[f.us] = user; f.data[f.pw] = pass;
       if (attempt > 1) {
         if (!(f.cap && f.img)) throw Object.assign(new Error("Login yoki parol noto'g'ri."), {badpw: true});
+        // sahifa guid bermagan bo'lsa: avval seans cookie'sidagi guid, u o'tmasa — yangi guid (va aksincha), navbat bilan
+        if (f.cid && !f.fixed) {
+          const sst = sstId(s), ids = [...new Set([sst, uuid()].filter(Boolean))], g = ids[(attempt - 2) % ids.length];
+          f.data[f.cid] = g; f.img = f.part + g;
+        }
         const im = await req(f.img, {bin: true, ref: r.url, s});
         if (im.s !== 200 || !im.b) throw new Error("Rasmdagi kodni yuklab bo'lmadi.");
         const ans = await captchaSheet(`data:${/^image\//.test(im.t) ? im.t.split(";")[0] : "image/png"};base64,${im.b}`, attempt > 2);
@@ -150,7 +167,8 @@ const EMKS = (() => {
       }
       r = await req(f.action, {post: enc(f.data), ref: r.url, s});
     }
-    throw Object.assign(new Error("Kirib bo'lmadi: login, parol yoki rasmdagi kod noto'g'ri."), {badpw: true});
+    // sahifa faylga saqlanadi (login/parolsiz) — eMaktab kodni nega qabul qilmaganini aniqlash uchun
+    throw Object.assign(new Error("Kirib bo'lmadi: login, parol yoki rasmdagi kod noto'g'ri."), {badpw: true, page: scrub(r)});
   }
   async function login(user, pass) {
     S = {u: user, c: []};
@@ -295,5 +313,5 @@ const EMKS = (() => {
     const re = $("[data-ekre]", mm); if (re) re.onclick = () => { clear2fa(); reopen(); };
   }
   // lib — ota-onalar bo'limi (ota-emk.js) uchun: o'z seansi bilan kirish va sahifa ochish
-  return {on, linked, sync, unlink, pane, bindPane, old: () => old, need2fa, user: () => (load() || {}).u || "", lib: {auth, req, call, isLogin}, _t: {setCookies, cookieFor, parseForm, isLogin, reset: (s) => { S = s; }, get: () => S}};
+  return {on, linked, sync, unlink, pane, bindPane, old: () => old, need2fa, user: () => (load() || {}).u || "", lib: {auth, req, call, isLogin}, _t: {setCookies, cookieFor, parseForm, isLogin, sstId, reset: (s) => { S = s; }, get: () => S}};
 })();
