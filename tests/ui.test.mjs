@@ -4150,7 +4150,7 @@ test("eMaktab: rasmdagi kod seans guid'iga bog'langan bo'lsa ham qabul qilinadi 
       await page.goto(APP);
       const done = page.evaluate(async () => { const s = {c: []}; try { const r = await EMKS.lib.auth(s, "akmal", "maxfiy123"); return r && r.url; } catch (e) { return e.message; } });
       await page.waitForSelector("img.ek-cap");
-      assert.equal(await page.locator(".ek-sh [data-pg]").count(), 0, "birinchi rasmda saqlash tugmasi yo'q");
+      assert.equal(await page.locator(".ek-sh [data-pg]").count(), 1, "birinchi rasmdayoq saqlash havolasi bor");
       await page.fill("#ekci", "4827"); await page.click("#ekc [type=submit]");
       if (mode === "rnd") {   // seans guid'i o'tmadi — yangi rasm (yangi guid) so'raladi
         await page.waitForSelector("text=Kod noto'g'ri bo'ldi");
