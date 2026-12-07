@@ -138,8 +138,12 @@ const EMKS = (() => {
   const enc = (o) => Object.entries(o).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
   // s seansida login va parol bilan kirish; kirilgan sahifa qaytadi, rasmdagi kod oynasi yopilsa — null.
   // probe — parol yuborilgandan keyin forma yo'q oraliq sahifa chiqsa, kirilganini tekshirish uchun ochiladigan sahifa.
+  // log — nosozlik fayli uchun qadamlar: holat, manzil, cookie NOMLARI, yuborilgan maydon nomlari (login/parol/kod qiymatisiz, faqat Captcha.Id)
   async function auth(s, user, pass, probe = U.my) {
+    const log = [], note = (k, x) => log.push(`[${k}] ${x}`), ck = () => s.c.map((c) => `${c.n}${c.h ? "" : "@" + c.d}${new RegExp(`^"?${GUID}`).test(decodeURIComponent(c.v || "")) ? "(guid)" : ""}`).join(", ");
+    const pages = [], dump = () => `<!-- eMaktab kirish nosozligi · ${new Date().toISOString()} · v${typeof YNG !== "undefined" && YNG.VER ? YNG.VER : ""}\n${log.join("\n").replace(/--/g, "- -")}\n-->\n` + pages.join("\n\n");
     let r = await req(U.login, {s});
+    note("GET", `${r.s} ${r.url} · cookie: ${ck()}`); pages.push(scrub(r));
     for (let attempt = 1; attempt <= 5; attempt++) {
       if (is2fa(r)) throw Object.assign(new Error("2fa"), {twofa: true});
       if (!isLogin(r.url, r.b)) return r;
@@ -160,15 +164,18 @@ const EMKS = (() => {
           f.data[f.cid] = g; f.img = f.part + g;
         }
         const im = await req(f.img, {bin: true, ref: r.url, s});
+        note("RASM", `${im.s} ${f.img} · ${im.t} · cookie: ${ck()}`);
         if (im.s !== 200 || !im.b) throw new Error("Rasmdagi kodni yuklab bo'lmadi.");
-        const ans = await captchaSheet(`data:${/^image\//.test(im.t) ? im.t.split(";")[0] : "image/png"};base64,${im.b}`, attempt > 2);
+        const ans = await captchaSheet(`data:${/^image\//.test(im.t) ? im.t.split(";")[0] : "image/png"};base64,${im.b}`, attempt > 2, dump);
         if (ans === null) return null;
         f.data[f.cap] = ans;
       }
+      note("POST", `${f.action} · maydonlar: ${Object.keys(f.data).map((k) => k === f.cid ? `${k}=${f.data[k]}` : k === f.cap ? `${k}=(${String(f.data[k]).length} belgi)` : k).join(", ")}`);
       r = await req(f.action, {post: enc(f.data), ref: r.url, s});
+      note("JAVOB", `${r.s} ${r.url} · ${isLogin(r.url, r.b) ? "yana kirish sahifasi" : "kirish sahifasi emas"} · cookie: ${ck()}`); pages.push(scrub(r));
     }
     // sahifa faylga saqlanadi (login/parolsiz) — eMaktab kodni nega qabul qilmaganini aniqlash uchun
-    throw Object.assign(new Error("Kirib bo'lmadi: login, parol yoki rasmdagi kod noto'g'ri."), {badpw: true, page: scrub(r)});
+    throw Object.assign(new Error("Kirib bo'lmadi: login, parol yoki rasmdagi kod noto'g'ri."), {badpw: true, page: dump()});
   }
   async function login(user, pass) {
     S = {u: user, c: []};
@@ -197,14 +204,16 @@ const EMKS = (() => {
       setTimeout(() => $(user ? "#ekp" : "#eku", mm).focus(), 50);
     });
   }
-  function captchaSheet(src, again) {
+  function captchaSheet(src, again, dump) {
     return modal(`<div class="ek-res-in"><div class="ek-rh"><h2>Rasmdagi kodni kiriting</h2></div>
       <div class="ek-sub">${again ? "Kod noto'g'ri bo'ldi — yangi rasmdagi kodni kiriting." : "eMaktab xavfsizlik uchun so'radi. Odatda faqat birinchi kirishda."}</div>
       <form class="ek-form" id="ekc"><img class="ek-cap" src="${src}" alt="eMaktab rasmidagi kod">
         <label for="ekci">Kod<input class="form-control" id="ekci" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
-        <div class="ek-acts"><button type="button" class="btn" data-x>Bekor qilish</button><button class="btn btn-primary" type="submit">Davom etish</button></div></form></div>`, (mm, close) => {
+        <div class="ek-acts"><button type="button" class="btn" data-x>Bekor qilish</button><button class="btn btn-primary" type="submit">Davom etish</button></div></form>
+      ${again && dump ? `<button type="button" class="btn btn-link ek-alt" data-pg>Kod qabul qilinmayapti? Sahifani saqlab, ishlab chiquvchiga yuboring</button>` : ""}</div>`, (mm, close) => {
       mm.classList.add("ek-sh");
       $("[data-x]", mm).onclick = () => close(null);
+      const pg = $("[data-pg]", mm); if (pg) pg.onclick = () => { download(`emaktab-kirish-${nowLocal(16).replace(/\D/g, "")}.html`, dump(), "text/html"); toast("Fayl saqlandi (login va parolsiz)"); };
       $("#ekc", mm).onsubmit = (e) => { e.preventDefault(); const v = $("#ekci", mm).value.trim(); if (v) close(v); };
       setTimeout(() => $("#ekci", mm).focus(), 50);
     }).then((v) => v === undefined ? null : v);
