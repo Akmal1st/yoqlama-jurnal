@@ -31,9 +31,15 @@ const EMKS = (() => {
       }
       s.c = s.c.filter((c) => !(c.n === n && c.d === d));
       if (!dead) s.c.push({n, v, d, h});
+      // nosozlik jurnali: faqat nom va xususiyatlar (qiymatsiz)
+      if (DBG.on) DBG.log.push(`   Set-Cookie: ${n}=…; ${attrs.map((a) => a.trim()).filter((a) => !/^expires/i.test(a)).join("; ")}${dead ? " (o'chirildi)" : ""} ← ${host}`);
     }
   }
-  const cookieFor = (url, s = S) => { const host = new URL(url).hostname; return s.c.filter((c) => c.h ? host === c.d : host === c.d || host.endsWith("." + c.d)).map((c) => `${c.n}=${c.v}`).join("; "); };
+  // s.pick — bir xil nomli ikki cookie (masalan sst@emaktab.uz va sst@login.emaktab.uz) bo'lsa: "new" — eng yangisi, "old" — eng eskisi
+  const cookieFor = (url, s = S) => { const host = new URL(url).hostname;
+    let L = s.c.filter((c) => c.h ? host === c.d : host === c.d || host.endsWith("." + c.d));
+    if (s.pick) { const seq = s.pick === "new" ? [...L].reverse() : L, seen = new Set(); L = seq.filter((c) => !seen.has(c.n) && seen.add(c.n)); if (s.pick === "new") L.reverse(); }
+    return L.map((c) => `${c.n}=${c.v}`).join("; "); };
 
   /* ───────── server orqali so'rov ───────── */
   async function call(r) {
@@ -81,7 +87,7 @@ const EMKS = (() => {
   const isPw = (i) => i.type === "password" || (i.type === "text" && (/^(pass(word)?|parol)$/i.test(i.name) || /password/i.test(i.cls)));
   const GUID = "[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}";
   // «dnevnik_sst» / «emaktab_sst» kabi seans cookie'sining boshidagi guid («<guid>|…»)
-  const sstId = (s) => { for (const c of (s && s.c) || []) { if (!/sst/i.test(c.n)) continue; let v = c.v; try { v = decodeURIComponent(v); } catch (e) { /* */ }
+  const sstId = (s, pick) => { const L = (s && s.c) || []; for (const c of pick === "new" ? [...L].reverse() : L) { if (!/sst/i.test(c.n)) continue; let v = c.v; try { v = decodeURIComponent(v); } catch (e) { /* */ }
     const m = v.match(new RegExp(`^"?(${GUID})`)); if (m) return m[1]; } return null; };
   const uuid = () => { if (crypto.randomUUID) return crypto.randomUUID(); const x = [...crypto.getRandomValues(new Uint8Array(16))].map((v) => v.toString(16).padStart(2, "0")).join("");
     return `${x.slice(0, 8)}-${x.slice(8, 12)}-4${x.slice(13, 16)}-a${x.slice(17, 20)}-${x.slice(20, 32)}`; };
@@ -139,19 +145,38 @@ const EMKS = (() => {
   // s seansida login va parol bilan kirish; kirilgan sahifa qaytadi, rasmdagi kod oynasi yopilsa — null.
   // probe — parol yuborilgandan keyin forma yo'q oraliq sahifa chiqsa, kirilganini tekshirish uchun ochiladigan sahifa.
   // nosozlik fayli (Akmal 2026-12-07: kod qayta so'ralmoqda): bir «yangilash» davomidagi barcha kirishlar — sync() boshida tozalanadi
-  const DBG = {log: [], pages: []};
+  const DBG = {log: [], pages: [], on: false, sec: []};
   const ver = () => typeof YNG !== "undefined" && YNG.VER ? YNG.VER : "";
   const cookieNames = (s) => s.c.map((c) => { let v = c.v || ""; try { v = decodeURIComponent(v); } catch (e) { /* */ }
     return `${c.n}${c.h ? "" : "@" + c.d}${new RegExp(`^"?${GUID}`).test(v) ? "(guid)" : ""}`; }).join(", ");
-  const dump = () => `<!-- eMaktab kirish nosozligi · ${new Date().toISOString()} · v${ver()}\n${DBG.log.join("\n").replace(/--/g, "- -")}\n-->\n` + DBG.pages.join("\n\n");
-  const dbgReset = () => { DBG.log = []; DBG.pages = []; };
+  // login va parol faylga hech qanday ko'rinishda tushmaydi (oddiy, JS \xNN, URL, HTML) — sahifa JSON ichida ham ({"login":{"value":…}})
+  const hideSec = (t) => { let out = String(t);
+    for (const v of DBG.sec) if (v && v.length >= 2) for (const f of [v, encodeURIComponent(v), [...v].map((ch) => /[\w]/.test(ch) ? ch : "\\x" + ch.charCodeAt(0).toString(16).padStart(2, "0")).join(""), esc(v)])
+      out = out.split(f).join("***");
+    return out; };
+  const dump = () => hideSec(`<!-- eMaktab kirish nosozligi · ${new Date().toISOString()} · v${ver()}\n${DBG.log.join("\n").replace(/--/g, "- -")}\n-->\n` + DBG.pages.join("\n\n"));
+  // fayl alifbo o'girgichidan (alifbo.js download) o'tmaydi — eMaktab sahifasi aynan qanday kelgan bo'lsa shunday
+  const rawSave = (name, text) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type: "text/html"})); a.download = name;
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 10000); };
+  // eMaktab kirish sahifasidagi Login sozlamasi: xato bayroqlari (login/parol qiymatisiz)
+  const flags = (html) => { const j = unjs(String(html || "")), g = (k) => (j.match(new RegExp(`"${k}"\\s*:\\s*(true|false|null|"[^"]*")`)) || [])[1];
+    return ["hasErrors", "firstErrorText", "exceededAttempts", "isWrongCaptcha", "isEmptyLogin", "isEmptyPassword"].map((k) => g(k) === undefined ? "" : `${k}=${g(k)}`).filter(Boolean).join(" "); };
+  const dbgReset = () => { DBG.log = []; DBG.pages = []; DBG.sec = []; };
   // log — nosozlik fayli uchun qadamlar: holat, manzil, cookie NOMLARI, yuborilgan maydon nomlari (login/parol/kod qiymatisiz, faqat Captcha.Id)
   async function auth(s, user, pass, probe = U.my) {
     const note = (k, x) => { DBG.log.push(`[${k}] ${x}`); if (DBG.log.length > 200) DBG.log.shift(); }, ck = () => cookieNames(s);
     const pages = {push: (x) => { DBG.pages.push(x); if (DBG.pages.length > 8) DBG.pages.shift(); }};
     note("KIRISH", `${new Date().toISOString()} · v${ver()}`);
+    DBG.sec.push(user, pass); DBG.on = true; delete s.pick;
+    try { return await auth1(s, user, pass, probe, note, ck, pages); }
+    finally { DBG.on = false; delete s.pick; }
+  }
+  // rasmdagi kod usullari (2026-12-07: kod to'g'ri bo'lsa ham eMaktab «isWrongCaptcha» qaytarmoqda) — har urinishda boshqasi:
+  // guid — Captcha.Id manbai (yangi = brauzerdagidek tasodifiy, sst = seans cookie'si), pick — ikki «sst» cookie'dan qaysi biri yuboriladi
+  const WAYS = [{g: "yangi"}, {g: "yangi", pick: "new"}, {g: "sst", pick: "new"}, {g: "yangi", pick: "old"}];
+  async function auth1(s, user, pass, probe, note, ck, pages) {
     let r = await req(U.login, {s});
-    note("GET", `${r.s} ${r.url} · cookie: ${ck()}`); pages.push(scrub(r));
+    note("GET", `${r.s} ${r.url} · cookie: ${ck()} · ${flags(r.b)}`); pages.push(scrub(r));
     for (let attempt = 1; attempt <= 5; attempt++) {
       if (is2fa(r)) throw Object.assign(new Error("2fa"), {twofa: true});
       if (!isLogin(r.url, r.b)) return r;
@@ -166,11 +191,11 @@ const EMKS = (() => {
       f.data[f.us] = user; f.data[f.pw] = pass;
       if (attempt > 1) {
         if (!(f.cap && f.img)) throw Object.assign(new Error("Login yoki parol noto'g'ri."), {badpw: true});
-        // sahifa guid bermagan bo'lsa: avval seans cookie'sidagi guid, u o'tmasa — yangi guid (va aksincha), navbat bilan
-        if (f.cid && !f.fixed) {
-          const sst = sstId(s), ids = [...new Set([sst, uuid()].filter(Boolean))], g = ids[(attempt - 2) % ids.length];
-          f.data[f.cid] = g; f.img = f.part + g;
-        }
+        const w = WAYS[(attempt - 2) % WAYS.length];
+        if (w.pick) s.pick = w.pick; else delete s.pick;
+        // sahifa guid bermagan bo'lsa (Captcha.Id bo'sh): usul bo'yicha yangi guid yoki seans cookie'sidagi guid
+        if (f.cid && !f.fixed) { const g = (w.g === "sst" && sstId(s, s.pick)) || uuid(); f.data[f.cid] = g; f.img = f.part + g; }
+        note("USUL", `${attempt - 1}: guid=${w.g}${w.pick ? ", sst cookie=" + (w.pick === "new" ? "yangisi" : "eskisi") : ""} · yuboriladi: ${cookieFor(f.img, s).replace(/=[^;]*/g, "")}`);
         const im = await req(f.img, {bin: true, ref: r.url, s});
         note("RASM", `${im.s} ${f.img} · ${im.t} · cookie: ${ck()}`);
         if (im.s !== 200 || !im.b) throw new Error("Rasmdagi kodni yuklab bo'lmadi.");
@@ -180,7 +205,7 @@ const EMKS = (() => {
       }
       note("POST", `${f.action} · maydonlar: ${Object.keys(f.data).map((k) => k === f.cid ? `${k}=${f.data[k]}` : k === f.cap ? `${k}=(${String(f.data[k]).length} belgi)` : k).join(", ")}`);
       r = await req(f.action, {post: enc(f.data), ref: r.url, s});
-      note("JAVOB", `${r.s} ${r.url} · ${isLogin(r.url, r.b) ? "yana kirish sahifasi" : "kirish sahifasi emas"} · cookie: ${ck()}`); pages.push(scrub(r));
+      note("JAVOB", `${r.s} ${r.url} · ${isLogin(r.url, r.b) ? "yana kirish sahifasi" : "kirish sahifasi emas"} · cookie: ${ck()} · ${flags(r.b)}`); pages.push(scrub(r));
     }
     // sahifa faylga saqlanadi (login/parolsiz) — eMaktab kodni nega qabul qilmaganini aniqlash uchun
     throw Object.assign(new Error("Kirib bo'lmadi: login, parol yoki rasmdagi kod noto'g'ri."), {badpw: true, page: dump()});
@@ -221,7 +246,7 @@ const EMKS = (() => {
       ${dump ? `<button type="button" class="btn btn-link ek-alt" data-pg>Kod qabul qilinmayapti? Sahifani saqlab, ishlab chiquvchiga yuboring</button>` : ""}</div>`, (mm, close) => {
       mm.classList.add("ek-sh");
       $("[data-x]", mm).onclick = () => close(null);
-      const pg = $("[data-pg]", mm); if (pg) pg.onclick = () => { download(`emaktab-kirish-${nowLocal(16).replace(/\D/g, "")}.html`, dump(), "text/html"); toast("Fayl saqlandi (login va parolsiz)"); };
+      const pg = $("[data-pg]", mm); if (pg) pg.onclick = () => { rawSave(`emaktab-kirish-${nowLocal(16).replace(/\D/g, "")}.html`, dump()); toast("Fayl saqlandi (login va parolsiz)"); };
       $("#ekc", mm).onsubmit = (e) => { e.preventDefault(); const v = $("#ekci", mm).value.trim(); if (v) close(v); };
       setTimeout(() => $("#ekci", mm).focus(), 50);
     }).then((v) => v === undefined ? null : v);
@@ -244,7 +269,7 @@ const EMKS = (() => {
       ${e.page ? `<div class="ek-note">Tuzatish uchun eMaktab sahifasini faylga saqlab, ishlab chiquvchiga yuboring (login va parol faylga yozilmaydi).</div>` : ""}
       <div class="ek-acts">${e.page ? `<button class="btn" data-pg>Sahifani saqlash</button>` : ""}<button class="btn" data-bm>Xatcho'p orqali</button><button class="btn btn-primary" data-x>Yopish</button></div></div>`, (mm, close) => {
       mm.classList.add("ek-sh");
-      const pg = $("[data-pg]", mm); if (pg) pg.onclick = () => download(`emaktab-sahifa-${nowLocal(16).replace(/\D/g, "")}.html`, e.page, "text/html");
+      const pg = $("[data-pg]", mm); if (pg) pg.onclick = () => rawSave(`emaktab-sahifa-${nowLocal(16).replace(/\D/g, "")}.html`, hideSec(e.page));
       $("[data-x]", mm).onclick = () => close(); $("[data-bm]", mm).onclick = () => { close(); emkDialog("bm"); };
     });
   }
