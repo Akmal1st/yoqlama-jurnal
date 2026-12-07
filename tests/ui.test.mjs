@@ -4142,16 +4142,24 @@ test("eMaktab: rasmdagi kod seans guid'iga bog'langan bo'lsa ham qabul qilinadi 
         return {status: 302, headers: {Location: "https://login.emaktab.uz/"}};
       }});
       const GAS = "https://script.google.com/macros/s/TEST/exec";
-      const ctx = await browser.newContext({viewport: n === 36 ? {width: 390, height: 844} : {width: 1280, height: 800}});
+      const ctx = await browser.newContext({viewport: n === 36 ? {width: 390, height: 844} : {width: 1280, height: 800}, acceptDownloads: true});
       await ctx.addInitScript((u) => localStorage.setItem("yoqlama_tgu_url", u), GAS);
       await ctx.route("https://script.google.com/**", (rt) => { const rq = rt.request();
         return rt.fulfill({status: 200, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: G.handle(rq.method(), rq.url(), rq.postData())}); });
       const page = await ctx.newPage(); const errors = []; page.on("pageerror", (e) => errors.push(e.message));
       await page.goto(APP);
       const done = page.evaluate(async () => { const s = {c: []}; try { const r = await EMKS.lib.auth(s, "akmal", "maxfiy123"); return r && r.url; } catch (e) { return e.message; } });
-      await page.waitForSelector("img.ek-cap"); await page.fill("#ekci", "4827"); await page.click("#ekc [type=submit]");
+      await page.waitForSelector("img.ek-cap");
+      assert.equal(await page.locator(".ek-sh [data-pg]").count(), 0, "birinchi rasmda saqlash tugmasi yo'q");
+      await page.fill("#ekci", "4827"); await page.click("#ekc [type=submit]");
       if (mode === "rnd") {   // seans guid'i o'tmadi — yangi rasm (yangi guid) so'raladi
-        await page.waitForSelector("text=Kod noto'g'ri bo'ldi"); await page.fill("#ekci", " 4827 "); await page.click("#ekc [type=submit]");
+        await page.waitForSelector("text=Kod noto'g'ri bo'ldi");
+        // kod oynasidan nosozlik fayli: qadamlar, cookie nomlari, maydon nomlari — login, parol va kod qiymatisiz
+        const [dl] = await Promise.all([page.waitForEvent("download"), page.click(".ek-sh [data-pg]")]);
+        const txt = readFileSync(await dl.path(), "utf8");
+        assert.match(txt, /\[POST\][^\n]*Captcha\.Id=3f2a9c1e/); assert.match(txt, /dnevnik_sst\(guid\)/); assert.match(txt, /Captcha\.Input=\(4 belgi\)/);
+        assert.ok(!/maxfiy123|4827|akmal/.test(txt), "login, parol va kod faylda yo'q");
+        await page.fill("#ekci", " 4827 "); await page.click("#ekc [type=submit]");
       }
       assert.equal(await done, "https://schools.emaktab.uz/v2/myclasses");
       const caps = st.posts.filter((f) => f["Captcha.Input"]);
@@ -4179,7 +4187,7 @@ test("eMaktab: rasmdagi kod seans guid'iga bog'langan bo'lsa ham qabul qilinadi 
       await page.fill("#ekci", "1111"); await page.click("#ekc [type=submit]");
     }
     const e = await res;
-    assert.match(e.m, /rasmdagi kod/); assert.match(e.page, /Captcha\.Id/); assert.ok(!/akmal|maxfiy/.test(e.page), "login/parol faylga yozilmaydi");
+    assert.match(e.m, /rasmdagi kod/); assert.match(e.page, /Captcha\.Id/); assert.match(e.page, /\[JAVOB\]/); assert.ok(!/akmal|maxfiy|1111/.test(e.page), "login/parol faylga yozilmaydi");
     await ctx.close();
   } finally { await browser.close(); }
 });
