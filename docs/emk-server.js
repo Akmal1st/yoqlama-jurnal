@@ -138,10 +138,18 @@ const EMKS = (() => {
   const enc = (o) => Object.entries(o).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
   // s seansida login va parol bilan kirish; kirilgan sahifa qaytadi, rasmdagi kod oynasi yopilsa — null.
   // probe — parol yuborilgandan keyin forma yo'q oraliq sahifa chiqsa, kirilganini tekshirish uchun ochiladigan sahifa.
+  // nosozlik fayli (Akmal 2026-12-07: kod qayta so'ralmoqda): bir «yangilash» davomidagi barcha kirishlar — sync() boshida tozalanadi
+  const DBG = {log: [], pages: []};
+  const ver = () => typeof YNG !== "undefined" && YNG.VER ? YNG.VER : "";
+  const cookieNames = (s) => s.c.map((c) => { let v = c.v || ""; try { v = decodeURIComponent(v); } catch (e) { /* */ }
+    return `${c.n}${c.h ? "" : "@" + c.d}${new RegExp(`^"?${GUID}`).test(v) ? "(guid)" : ""}`; }).join(", ");
+  const dump = () => `<!-- eMaktab kirish nosozligi · ${new Date().toISOString()} · v${ver()}\n${DBG.log.join("\n").replace(/--/g, "- -")}\n-->\n` + DBG.pages.join("\n\n");
+  const dbgReset = () => { DBG.log = []; DBG.pages = []; };
   // log — nosozlik fayli uchun qadamlar: holat, manzil, cookie NOMLARI, yuborilgan maydon nomlari (login/parol/kod qiymatisiz, faqat Captcha.Id)
   async function auth(s, user, pass, probe = U.my) {
-    const log = [], note = (k, x) => log.push(`[${k}] ${x}`), ck = () => s.c.map((c) => `${c.n}${c.h ? "" : "@" + c.d}${new RegExp(`^"?${GUID}`).test(decodeURIComponent(c.v || "")) ? "(guid)" : ""}`).join(", ");
-    const pages = [], dump = () => `<!-- eMaktab kirish nosozligi · ${new Date().toISOString()} · v${typeof YNG !== "undefined" && YNG.VER ? YNG.VER : ""}\n${log.join("\n").replace(/--/g, "- -")}\n-->\n` + pages.join("\n\n");
+    const note = (k, x) => { DBG.log.push(`[${k}] ${x}`); if (DBG.log.length > 200) DBG.log.shift(); }, ck = () => cookieNames(s);
+    const pages = {push: (x) => { DBG.pages.push(x); if (DBG.pages.length > 8) DBG.pages.shift(); }};
+    note("KIRISH", `${new Date().toISOString()} · v${ver()}`);
     let r = await req(U.login, {s});
     note("GET", `${r.s} ${r.url} · cookie: ${ck()}`); pages.push(scrub(r));
     for (let attempt = 1; attempt <= 5; attempt++) {
@@ -210,7 +218,7 @@ const EMKS = (() => {
       <form class="ek-form" id="ekc"><img class="ek-cap" src="${src}" alt="eMaktab rasmidagi kod">
         <label for="ekci">Kod<input class="form-control" id="ekci" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
         <div class="ek-acts"><button type="button" class="btn" data-x>Bekor qilish</button><button class="btn btn-primary" type="submit">Davom etish</button></div></form>
-      ${again && dump ? `<button type="button" class="btn btn-link ek-alt" data-pg>Kod qabul qilinmayapti? Sahifani saqlab, ishlab chiquvchiga yuboring</button>` : ""}</div>`, (mm, close) => {
+      ${dump ? `<button type="button" class="btn btn-link ek-alt" data-pg>Kod qabul qilinmayapti? Sahifani saqlab, ishlab chiquvchiga yuboring</button>` : ""}</div>`, (mm, close) => {
       mm.classList.add("ek-sh");
       $("[data-x]", mm).onclick = () => close(null);
       const pg = $("[data-pg]", mm); if (pg) pg.onclick = () => { download(`emaktab-kirish-${nowLocal(16).replace(/\D/g, "")}.html`, dump(), "text/html"); toast("Fayl saqlandi (login va parolsiz)"); };
@@ -249,17 +257,19 @@ const EMKS = (() => {
     if (busy) return;
     S = load();
     if (!S && !cred) { emkDialog("pw"); return; }
-    busy = true;
+    busy = true; dbgReset();
     try {
       if (!S) { await call([]);   // server yangi kodda ekanini tekshiramiz (eski bo'lsa — xatcho'p bo'limi)
         progress("eMaktab'ga kirilmoqda…", 5); if (!await login(cred.u, cred.p)) { done(); return; } }
       progress("Sinflar ro'yxati o'qilmoqda…", 8);
       let r = await req(U.my);
       if (isLogin(r.url, r.b)) {
+        DBG.log.push(`[SINFLAR] ${r.s} ${r.url} · kirish sahifasiga qaytardi · cookie: ${cookieNames(S)}`); DBG.pages.push(scrub(r)); DBG.pages = DBG.pages.slice(-8);
         done(); const a = await loginSheet(S.u, "Kirish muddati tugagan — parolni qayta kiriting."); if (!a) return;
         progress("eMaktab'ga kirilmoqda…", 5); if (!await login(a.u, a.p)) { done(); return; }
         progress("Sinflar ro'yxati o'qilmoqda…", 8); r = await req(U.my);
-        if (isLogin(r.url, r.b)) throw new Error("eMaktab'ga kirib bo'lmadi.");
+        if (isLogin(r.url, r.b)) { DBG.log.push(`[SINFLAR] ${r.s} ${r.url} · yana kirish sahifasi · cookie: ${cookieNames(S)}`); DBG.pages.push(scrub(r));
+          throw Object.assign(new Error("eMaktab'ga kirib bo'lmadi."), {page: dump()}); }
       }
       store(S);
       const L = emkLib(), jobs = L.catalog(r.b, r.url);
