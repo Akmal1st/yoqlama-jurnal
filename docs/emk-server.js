@@ -173,7 +173,8 @@ const EMKS = (() => {
   }
   // rasmdagi kod usullari (2026-12-07: kod to'g'ri bo'lsa ham eMaktab «isWrongCaptcha» qaytarmoqda) — har urinishda boshqasi:
   // guid — Captcha.Id manbai (yangi = brauzerdagidek tasodifiy, sst = seans cookie'si), pick — ikki «sst» cookie'dan qaysi biri yuboriladi
-  const WAYS = [{g: "yangi"}, {g: "yangi", pick: "new"}, {g: "sst", pick: "new"}, {g: "yangi", pick: "old"}];
+  // v260 da Akmal kirib ketdi (2026-12-07): o'sha usullar (sst guid — eskisi, yangi guid; cookie'lar hammasi) ham ro'yxatda
+  const WAYS = [{g: "yangi"}, {g: "sst"}, {g: "yangi", pick: "new"}, {g: "sst", pick: "new"}];
   async function auth1(s, user, pass, probe, note, ck, pages) {
     let r = await req(U.login, {s});
     note("GET", `${r.s} ${r.url} · cookie: ${ck()} · ${flags(r.b)}`); pages.push(scrub(r));
@@ -195,7 +196,7 @@ const EMKS = (() => {
         if (w.pick) s.pick = w.pick; else delete s.pick;
         // sahifa guid bermagan bo'lsa (Captcha.Id bo'sh): usul bo'yicha yangi guid yoki seans cookie'sidagi guid
         if (f.cid && !f.fixed) { const g = (w.g === "sst" && sstId(s, s.pick)) || uuid(); f.data[f.cid] = g; f.img = f.part + g; }
-        note("USUL", `${attempt - 1}: guid=${w.g}${w.pick ? ", sst cookie=" + (w.pick === "new" ? "yangisi" : "eskisi") : ""} · yuboriladi: ${cookieFor(f.img, s).replace(/=[^;]*/g, "")}`);
+        note("USUL", `${attempt - 1}: guid=${w.g}${w.pick ? ", sst cookie=yangisi" : ""} · yuboriladi: ${cookieFor(f.img, s).replace(/=[^;]*/g, "")}`);
         const im = await req(f.img, {bin: true, ref: r.url, s});
         note("RASM", `${im.s} ${f.img} · ${im.t} · cookie: ${ck()}`);
         if (im.s !== 200 || !im.b) throw new Error("Rasmdagi kodni yuklab bo'lmadi.");
@@ -207,6 +208,9 @@ const EMKS = (() => {
       r = await req(f.action, {post: enc(f.data), ref: r.url, s});
       note("JAVOB", `${r.s} ${r.url} · ${isLogin(r.url, r.b) ? "yana kirish sahifasi" : "kirish sahifasi emas"} · cookie: ${ck()} · ${flags(r.b)}`); pages.push(scrub(r));
     }
+    // oxirgi urinish javobi ham tekshiriladi (avval tekshirilmasdi — oxirgi kod to'g'ri bo'lsa ham xato chiqardi)
+    if (is2fa(r)) throw Object.assign(new Error("2fa"), {twofa: true});
+    if (!isLogin(r.url, r.b)) return r;
     // sahifa faylga saqlanadi (login/parolsiz) — eMaktab kodni nega qabul qilmaganini aniqlash uchun
     throw Object.assign(new Error("Kirib bo'lmadi: login, parol yoki rasmdagi kod noto'g'ri."), {badpw: true, page: dump()});
   }

@@ -4114,7 +4114,7 @@ test("eMaktab: ilovaning o'zidan import — login, rasmdagi kod, seans saqlanadi
 
 // 2026-12-07 (Akmal): rasm keladi, kod kiritiladi, lekin eMaktab yana yangi rasm chiqaradi («isWrongCaptcha»). Haqiqiy sahifa (Akmal fayli):
 // GET da sst cookie Domain=emaktab.uz, parol yuborilgach yana host-only sst; Captcha.Id bo'sh, imagePart JS sozlamada; Login JSON da
-// login/parol qaytadi. Urinishlarda usullar navbat bilan: yangi guid → yangi sst cookie'si → sst guid'i → eski sst cookie'si.
+// login/parol qaytadi. Urinishlarda usullar navbat bilan: yangi guid → sst guid'i (v260 da ishladi) → yangi sst cookie'si → yangi sst guid'i.
 test("eMaktab: rasmdagi kod — usullar navbat bilan, nosozlik faylida login/parol yo'q (36 va 18 o'quvchi)", async () => {
   const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000" + "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082", "hex");
   const OLD = "3f2a9c1e-7b4d-4e8a-9c21-5d6e7f809a1b", NEW = "9a8b7c6d-1111-4222-8333-444455556666";
@@ -4127,8 +4127,8 @@ test("eMaktab: rasmdagi kod — usullar navbat bilan, nosozlik faylida login/par
     <script>require(['Login/Login'], function () { arguments[0](JSON.parse('${jsq({hasErrors: false, login: {value: f.u || null}, password: {value: f.p || null}, exceededAttempts: !!f.ex, isWrongCaptcha: !!f.wrong})}')); });</script></body></html>`;
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
-    // rnd — brauzerdagidek yangi guid yetadi; newsst — server faqat birinchi «sst» ni o'qiydi va u yangisi bo'lishi kerak; sstguid — Captcha.Id = yangi sst guid'i
-    for (const [mode, n, need] of [["rnd", 36, 1], ["newsst", 18, 2], ["sstguid", 36, 3]]) {
+    // rnd — brauzerdagidek yangi guid yetadi; oldsst — Captcha.Id = birinchi (Domain) sst guid'i; newsst — server faqat birinchi «sst» ni o'qiydi va u yangisi bo'lishi kerak; sstguid — Captcha.Id = yangi sst guid'i
+    for (const [mode, n, need] of [["rnd", 36, 1], ["oldsst", 18, 2], ["newsst", 18, 3], ["sstguid", 36, 4]]) {
       const st = {imgs: [], posts: [], cks: []};
       const G = makeGas({emk: (url, opt) => {
         const u = new URL(url), ck = (opt.headers || {}).Cookie || "";
@@ -4139,7 +4139,7 @@ test("eMaktab: rasmdagi kod — usullar navbat bilan, nosozlik faylida login/par
           const f = Object.fromEntries(new URLSearchParams(opt.payload)); st.posts.push(f); st.cks.push(ck);
           const first = (ck.match(/(?:^|; )sst=([^;|]+)/) || [])[1];
           const ok = f.login === "akmal" && f.password === "maxfiy123" && f["Captcha.Input"] === "4827" && f["Captcha.Id"] === st.imgs.at(-1)
-            && (mode !== "newsst" || first === NEW) && (mode !== "sstguid" || f["Captcha.Id"] === NEW);
+            && (mode !== "newsst" || first === NEW) && (mode !== "sstguid" || f["Captcha.Id"] === NEW) && (mode !== "oldsst" || f["Captcha.Id"] === OLD);
           if (!ok) return {status: 200, headers: {"Content-Type": "text/html", "Set-Cookie": [`sst=${NEW}|y; path=/; HttpOnly`]}, body: page_({ex: true, wrong: st.posts.length > 1, u: f.login, p: f.password})};
           return {status: 302, headers: {Location: "https://schools.emaktab.uz/v2/myclasses", "Set-Cookie": ["sess=ok; domain=.emaktab.uz; path=/"]}};
         }
@@ -4175,7 +4175,8 @@ test("eMaktab: rasmdagi kod — usullar navbat bilan, nosozlik faylida login/par
       assert.notEqual(caps[0]["Captcha.Id"], OLD); assert.notEqual(caps[0]["Captcha.Id"], NEW);   // 1-usul: brauzerdagidek yangi guid
       assert.equal(caps[0].exceededAttempts, "True");
       if (mode === "newsst") assert.match(st.cks.at(-1), /(^|; )sst=9a8b/); 
-      if (mode === "sstguid") assert.equal(caps[2]["Captcha.Id"], NEW);
+      if (mode === "oldsst") assert.equal(caps[1]["Captcha.Id"], OLD);
+      if (mode === "sstguid") assert.equal(caps[3]["Captcha.Id"], NEW);
       assert.deepEqual(errors, []);
       await ctx.close();
     }
