@@ -175,7 +175,23 @@ const EMKS = (() => {
   // guid — Captcha.Id manbai (yangi = brauzerdagidek tasodifiy, sst = seans cookie'si), pick — ikki «sst» cookie'dan qaysi biri yuboriladi
   // v260 da Akmal kirib ketdi (2026-12-07): o'sha usullar (sst guid — eskisi, yangi guid; cookie'lar hammasi) ham ro'yxatda
   const WAYS = [{g: "yangi"}, {g: "sst"}, {g: "yangi", pick: "new"}, {g: "sst", pick: "new"}];
+  /* eMaktab kirish sahifasi «FingerprintId» maydonini brauzer barmoq izi bilan to'ldiradi (FingerprintJS 3.3.0, visitorId —
+     brauzer xususiyatlaridan 32 belgili xesh; 2026-12-08 Akmal brauzerida tekshirildi). Ilova ham shu kutubxonaning o'zini
+     (MIT, docs/vendor) shu brauzerda ishlatib, aynan shu qurilmaning izini yuboradi — bo'sh maydon bilan kod o'tmayotgan edi. */
+  const FP_SRC = "vendor/fingerprintjs-3.3.0.umd.min.js";
+  let fpP = null;
+  function fingerprint() {
+    if (!fpP) fpP = new Promise((ok) => {
+      const go = () => window.FingerprintJS.load().then((a) => a.get()).then((x) => ok((x && x.visitorId) || ""), () => ok(""));
+      if (window.FingerprintJS) return go();
+      const el = document.createElement("script"); el.src = FP_SRC; el.onload = go; el.onerror = () => ok(""); document.head.append(el);
+    }).then((v) => { if (!v) fpP = null; return v; });
+    // sahifa ham izni 3,5 soniyadan ortiq kutmaydi
+    return Promise.race([fpP, new Promise((ok) => setTimeout(() => ok(""), 3500))]);
+  }
   async function auth1(s, user, pass, probe, note, ck, pages) {
+    const fp = await fingerprint();
+    note("IZ", fp ? `FingerprintId: ${fp.length} belgi` : "FingerprintId olinmadi");
     let r = await req(U.login, {s});
     note("GET", `${r.s} ${r.url} · cookie: ${ck()} · ${flags(r.b)}`); pages.push(scrub(r));
     for (let attempt = 1; attempt <= 5; attempt++) {
@@ -190,6 +206,7 @@ const EMKS = (() => {
         throw Object.assign(new Error(`eMaktab kirish sahifasida login maydoni topilmadi${attempt > 1 ? " (parol yuborilgandan keyin)" : ""}. Hozircha xatcho'p usulidan foydalaning.\n${diag(r)}`), {page: scrub(r)});
       }
       f.data[f.us] = user; f.data[f.pw] = pass;
+      for (const k of Object.keys(f.data)) if (/^fingerprint/i.test(k) && !f.data[k] && fp) f.data[k] = fp;
       if (attempt > 1) {
         if (!(f.cap && f.img)) throw Object.assign(new Error("Login yoki parol noto'g'ri."), {badpw: true});
         const w = WAYS[(attempt - 2) % WAYS.length];
