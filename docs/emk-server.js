@@ -146,6 +146,8 @@ const EMKS = (() => {
   // probe — parol yuborilgandan keyin forma yo'q oraliq sahifa chiqsa, kirilganini tekshirish uchun ochiladigan sahifa.
   // nosozlik fayli (Akmal 2026-12-07: kod qayta so'ralmoqda): bir «yangilash» davomidagi barcha kirishlar — sync() boshida tozalanadi
   const DBG = {log: [], pages: [], on: false, sec: []};
+  // kodsiz yo'l: eMaktab oynasi «Boshqa usullar» (xatcho'p) bo'limida ochiladi va keyingi safar ham shu bo'lim
+  const toBm = () => { try { localStorage.setItem("yoqlama_emk_top", "bm"); } catch (e) { /* */ } setTimeout(() => emkDialog("bm"), 0); };
   const ver = () => typeof YNG !== "undefined" && YNG.VER ? YNG.VER : "";
   const cookieNames = (s) => s.c.map((c) => { let v = c.v || ""; try { v = decodeURIComponent(v); } catch (e) { /* */ }
     return `${c.n}${c.h ? "" : "@" + c.d}${new RegExp(`^"?${GUID}`).test(v) ? "(guid)" : ""}`; }).join(", ");
@@ -200,7 +202,7 @@ const EMKS = (() => {
         const im = await req(f.img, {bin: true, ref: r.url, s});
         note("RASM", `${im.s} ${f.img} · ${im.t} · cookie: ${ck()}`);
         if (im.s !== 200 || !im.b) throw new Error("Rasmdagi kodni yuklab bo'lmadi.");
-        const ans = await captchaSheet(`data:${/^image\//.test(im.t) ? im.t.split(";")[0] : "image/png"};base64,${im.b}`, attempt > 2, dump);
+        const ans = await captchaSheet(`data:${/^image\//.test(im.t) ? im.t.split(";")[0] : "image/png"};base64,${im.b}`, attempt > 2, dump, s === S);
         if (ans === null) return null;
         f.data[f.cap] = ans;
       }
@@ -241,15 +243,19 @@ const EMKS = (() => {
       setTimeout(() => $(user ? "#ekp" : "#eku", mm).focus(), 50);
     });
   }
-  function captchaSheet(src, again, dump) {
+  // bm — o'qituvchi seansi: kod o'tmasa kodsiz yo'l (xatcho'p) taklif qilinadi (Akmal, 2026-12-08: «boshqa yo'lini top»)
+  function captchaSheet(src, again, dump, bm) {
     return modal(`<div class="ek-res-in"><div class="ek-rh"><h2>Rasmdagi kodni kiriting</h2></div>
       <div class="ek-sub">${again ? "Kod noto'g'ri bo'ldi — yangi rasmdagi kodni kiriting." : "eMaktab xavfsizlik uchun so'radi. Odatda faqat birinchi kirishda."}</div>
       <form class="ek-form" id="ekc"><img class="ek-cap" src="${src}" alt="eMaktab rasmidagi kod">
         <label for="ekci">Kod<input class="form-control" id="ekci" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
         <div class="ek-acts"><button type="button" class="btn" data-x>Bekor qilish</button><button class="btn btn-primary" type="submit">Davom etish</button></div></form>
+      ${bm ? `<div class="ek-safe"><span aria-hidden="true">💡</span><span><b>Kod o'tmayaptimi?</b> Kodsiz yo'l: eMaktab'ga o'z brauzeringizda kirib, xatcho'p bilan olish.</span></div>
+      <button type="button" class="btn ek-wide" data-bm>Xatcho'p orqali (kodsiz)</button>` : ""}
       ${dump ? `<button type="button" class="btn btn-link ek-alt" data-pg>Kod qabul qilinmayapti? Sahifani saqlab, ishlab chiquvchiga yuboring</button>` : ""}</div>`, (mm, close) => {
       mm.classList.add("ek-sh");
       $("[data-x]", mm).onclick = () => close(null);
+      const bb = $("[data-bm]", mm); if (bb) bb.onclick = () => { close(null); toBm(); };
       const pg = $("[data-pg]", mm); if (pg) pg.onclick = () => { rawSave(`emaktab-kirish-${nowLocal(16).replace(/\D/g, "")}.html`, dump()); toast("Fayl saqlandi (login va parolsiz)"); };
       $("#ekc", mm).onsubmit = (e) => { e.preventDefault(); const v = $("#ekci", mm).value.trim(); if (v) close(v); };
       setTimeout(() => $("#ekci", mm).focus(), 50);
@@ -269,6 +275,7 @@ const EMKS = (() => {
     done();
     if (e.old) { old = true; toast(e.message); emkDialog("bm"); return; }   // server kodi eski (Code.gs v5 dan oldingi) — xatcho'p bo'limi
     if (e.twofa) { emkDialog("pw"); return; }   // kod so'raldi — «Login va parol» bo'limida ogohlantirish (o'zi xatcho'pga o'tmaydi)
+    if (e.badpw && e.page) try { localStorage.setItem("yoqlama_emk_top", "bm"); } catch (x) { /* */ }   // rasmdagi kod o'tmadi — keyingi safar kodsiz yo'l
     modal(`<div class="ek-res-in"><div class="ek-rh"><h2>eMaktab'dan olib bo'lmadi</h2></div><div class="ek-sub">${esc(e.message || String(e))}</div>
       ${e.page ? `<div class="ek-note">Tuzatish uchun eMaktab sahifasini faylga saqlab, ishlab chiquvchiga yuboring (login va parol faylga yozilmaydi).</div>` : ""}
       <div class="ek-acts">${e.page ? `<button class="btn" data-pg>Sahifani saqlash</button>` : ""}<button class="btn" data-bm>Xatcho'p orqali</button><button class="btn btn-primary" data-x>Yopish</button></div></div>`, (mm, close) => {

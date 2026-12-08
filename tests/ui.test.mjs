@@ -4198,6 +4198,16 @@ test("eMaktab: rasmdagi kod — usullar navbat bilan, nosozlik faylida login/par
     const e = await res;
     assert.match(e.m, /rasmdagi kod/); assert.match(e.page, /Captcha\.Id/); assert.match(e.page, /\[JAVOB\]/); assert.match(e.page, /\[USUL\] 4/);
     assert.ok(!/akmal|maxfiy|1111/.test(e.page), "login/parol faylga yozilmaydi");
+    assert.equal(await page.locator(".ek-sh [data-bm]").count(), 0, "ota-onalar seansida xatcho'p taklifi yo'q");
+    // o'qituvchi seansi: kod oynasida kodsiz yo'l — «Xatcho'p orqali» → eMaktab oynasi «Boshqa usullar»da, keyingi safar ham
+    const res2 = page.evaluate(() => { const s = {c: []}; EMKS._t.reset(s); return EMKS.lib.auth(s, "akmal", "maxfiy123"); });
+    await page.waitForSelector(".ek-sh [data-bm]");
+    assert.match(await page.textContent(".ek-sh"), /Kod o'tmayaptimi\?/);
+    await page.click(".ek-sh [data-bm]");
+    assert.equal(await res2, null);
+    await page.waitForSelector(".modal.ek-dlg [data-et]");
+    assert.match(await page.textContent(".modal.ek-dlg .ek-top .on"), /Boshqa usullar/);
+    assert.equal(await page.evaluate(() => localStorage.getItem("yoqlama_emk_top")), "bm");
     await ctx.close();
   } finally { await browser.close(); }
 });

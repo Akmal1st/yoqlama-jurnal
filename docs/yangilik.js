@@ -8,7 +8,7 @@
    va NEWS boshiga yozuv qo'shing.
    Bu fayl asosiy skriptdan OLDIN ulanadi; S, go, render, renderNav, esc, $ … faqat chaqirilganda ishlatiladi. */
 const YNG = (() => {
-  const VER = 261, KEY = "yoqlama_yangilik";
+  const VER = 262, KEY = "yoqlama_yangilik";
   const P = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = {
     spark: P('<path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
@@ -22,6 +22,8 @@ const YNG = (() => {
     bug: P('<rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 7v13M4 12h3M17 12h3"/>')};
   // go: [sahifa, Sozlamalar bo'limi] — «Ochish» shu joyga olib boradi
   const NEWS = [
+    {v: 262, d: "8-dekabr", items: [
+      {ic: "bug", t: "eMaktab: rasmdagi kod o'tmasa — kodsiz yo'l", s: "Rasmdagi kod oynasida «Xatcho'p orqali (kodsiz)» tugmasi bor: eMaktab'ga o'z brauzeringizda kirasiz, kod so'ralmaydi. Kod o'tmagan bo'lsa, eMaktab oynasi keyingi safar shu bo'limda ochiladi."}]},
     {v: 261, d: "7-dekabr", items: [
       {ic: "bug", t: "eMaktab'ga kirish: rasmdagi kod oynasida «Sahifani saqlash»", s: "Rasmdagi kod oynasining pastida «Kod qabul qilinmayapti? Sahifani saqlab, ishlab chiquvchiga yuboring» havolasi chiqadi. Faylda login, parol va kiritilgan kod bo'lmaydi — faqat eMaktab sahifasi va kirish qadamlari."}]},
     {v: 258, d: "7-dekabr", items: [
