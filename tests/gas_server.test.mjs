@@ -121,7 +121,7 @@ test("havola: Telegram xabari kechikib qayta ishlansa ham eskirmaydi (xabar vaqt
     S.ctx.tick();
     assert.ok(S.log.some((x) => x.m === "sendMessage" && x.p.chat_id === T2 && /Havola eskirgan/.test(x.p.text)));
   } finally { vm.runInContext("Date.now = this.__now", S.ctx); }
-  assert.equal(S.get({}).v, 6); assert.equal(S.get({}).tick, true);
+  assert.equal(S.get({}).v, 7); assert.equal(S.get({}).tick, true);
 });
 
 test("eski Cloudflare webhook'i qolgan bo'lsa (409), server uni o'zi o'chiradi va xabarni oladi", () => {
@@ -148,6 +148,16 @@ test("eMaktab: server faqat emaktab.uz so'rovlarini uzatadi, cookie va qayta yo'
   assert.equal(S.log.filter((x) => x.m === "fetchAll").length, 1, "bir yo'la (parallel)");
   assert.equal(calls.length, 3); assert.equal(calls[2].p.cookie, "a=1"); assert.ok(calls.every((x) => x.p.redirects === false));
   assert.equal(S.log.filter((x) => x.m === "fetchAll").length, 1, "bir yo'la (parallel)");
-  assert.equal(S.get({}).v, 6);
+  assert.equal(S.get({}).v, 7);
   assert.ok(![...S.props.keys()].some((k) => /emk|pass|cook/i.test(k)), "hech narsa saqlanmaydi");
+});
+
+test("admin: ulanishda va whoAmI bilan ilova adminni o'zi aniqlaydi (Ota-onalar eMaktab'i doim yoqiq)", () => {
+  const S = mk();
+  const a = connect(S, ADMIN, "tAdm34567890abcdefXY"), t = connect(S, T1, "tTch34567890abcdefXY");
+  assert.equal(a.adm, true); assert.equal(t.adm, false);
+  assert.deepEqual(api(S, a.key, "whoAmI").result, {adm: true});
+  assert.deepEqual(api(S, t.key, "whoAmI").result, {adm: false});
+  assert.equal(api(S, "soxta", "whoAmI").error_code, 401);
+  assert.equal(S.log.filter((x) => x.m === "whoAmI").length, 0, "Telegram'ga so'rov ketmaydi");
 });

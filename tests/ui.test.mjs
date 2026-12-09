@@ -5798,6 +5798,15 @@ test("Ota-onalar eMaktab'i: jadvalga login/parol, kirib chiqish, aylanib chiqish
       await page.click("[data-more]");
       assert.equal(await page.locator(".modal >> text=eMaktab'ga kirish").count(), 0);
       await page.click(".modal [data-x]");
+      // dastur admini (Telegram ulanishida server aytadi): kalitsiz ham, «Kelajak soati» yo'q sinfda ham (10-B · 18) doim bor
+      await page.evaluate(() => { tgSet({key: "k-admin", adm: true, admAt: Date.now()}); S.ci = 3; go("journal"); });
+      await page.click("[data-more]");
+      assert.equal(await page.locator(".modal >> text=eMaktab'ga kirish · 0/18").count(), 1);
+      await page.click(".modal [data-x]");
+      await page.evaluate(() => { tgSet({key: undefined, adm: false}); S.ci = 0; go("journal"); });
+      await page.click("[data-more]");
+      assert.equal(await page.locator(".modal >> text=eMaktab'ga kirish").count(), 0, "admin emas — yana yashirin");
+      await page.click(".modal [data-x]");
       await page.evaluate(() => { S.sec = 6; go("settings"); });
       assert.equal(await page.getAttribute('.fn-sec [data-ft="otaemk"]', "aria-checked"), "false");
       await page.click('.fn-sec [data-ft="otaemk"]');

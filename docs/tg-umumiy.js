@@ -53,7 +53,7 @@ const TGU = (() => {
       const r = await (await fetch(gas() ? `${url()}?a=link&t=${p.t}` : `${url()}/link/${p.t}`, {cache: "no-store"})).json();
       if (fails >= 3) { fails = 0; render(); } else fails = 0;
       if (r.st === "ok") {
-        tgSet({key: r.key, chat: r.chat, bot: r.bot, mode: "shared", token: undefined, pend: null, hash: "", seen: 0});
+        tgSet({key: r.key, chat: r.chat, bot: r.bot, mode: "shared", token: undefined, pend: null, hash: "", seen: 0, adm: !!r.adm, admAt: Date.now()});
         try { if (r.bot) localStorage.setItem("yoqlama_tgu_bot", r.bot); } catch (e) {}
         TG_NEW = null; render(); toast("✈️ Telegram ulandi — birinchi zaxira yuborilmoqda");
         try { await tgAuto(); } catch (e) { /* tgAuto o'zi ogohlantiradi */ }
@@ -84,5 +84,16 @@ const TGU = (() => {
       `<button class="btn btn-sm btn-primary" data-a="tguon">✈️ Telegram'ni ulash</button><button class="btn btn-sm" data-a="tgon" title="BotFather'da o'zingiz yaratgan bot tokeni bilan">O'z botim</button>`, "wide");
   }
   const shared = () => !!tgCfg().key;
-  return {on, url, api, gas, pack, connect, cancel, poll, pend, offRow, shared, dev};
+  /* Dastur admini (serverdagi ADMIN_IDS) — Telegram orqali ulanganda server o'zi aytadi (Akmal, 2026-12-09).
+     Admin uchun «Ota-onalar eMaktab'i» doim ishlaydi: Funksiyalar kalitisiz va hamma sinflarda. Ilgari ulangan qurilmalar
+     va ADMIN_IDS o'zgarsa — ilova ochilganda kuniga bir marta serverdan qayta so'raladi (whoAmI). */
+  const adm = () => { const c = tgCfg(); return !!(c.key && c.adm); };
+  async function admCheck(force) {
+    const c = tgCfg(); if (!c.key || !on() || navigator.onLine === false) return;
+    if (!force && c.admAt && Date.now() - c.admAt < 864e5) return;
+    try { const r = await tgApi("whoAmI", {}); const was = adm(); tgSet({adm: !!(r && r.adm), admAt: Date.now()}); if (was !== adm() && typeof render === "function") render(); }
+    catch (e) { /* eski server (whoAmI yo'q) yoki tarmoq — avvalgi holat qoladi */ }
+  }
+  window.addEventListener("load", () => setTimeout(() => admCheck(), 3000));
+  return {on, url, api, gas, pack, connect, cancel, poll, pend, offRow, shared, dev, adm, admCheck};
 })();

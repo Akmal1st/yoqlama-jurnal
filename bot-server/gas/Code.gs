@@ -12,11 +12,11 @@
    Script Properties (qo'lda kiritiladi): BOT_TOKEN, ADMIN_IDS ("123,456"), SETUP_SECRET.  Yo'riqnoma: bot-server/gas/README.md */
 
 var APP_URL = "https://akmal1st.github.io/yoqlama-jurnal/";
-var VER = 6;   // kod versiyasi: manzil ochilganda ko'rinadi — Apps Script'da yangilangani shu bilan tekshiriladi
+var VER = 7;   // kod versiyasi: manzil ochilganda ko'rinadi — Apps Script'da yangilangani shu bilan tekshiriladi
 var LINK_TTL = 30 * 60;   // soniya: tugma bosilgandan «Boshlash» xabarigacha (xabar vaqti bo'yicha, serverga yetib kelish vaqti emas)
 var T_RE = /^[A-Za-z0-9_-]{16,64}$/;
 var METHODS = {sendMessage: 0, sendPhoto: 0, sendDocument: 0, pinChatMessage: 0, unpinChatMessage: 0, deleteMessage: 0,
-  deleteMessages: "own", editMessageReplyMarkup: "own", getChat: "own", getMe: "none", myGroups: "none", backupFile: "none"};
+  deleteMessages: "own", editMessageReplyMarkup: "own", getChat: "own", getMe: "none", myGroups: "none", backupFile: "none", whoAmI: "none"};
 
 /* ───────── yordamchilar ───────── */
 function P_() { return PropertiesService.getScriptProperties(); }
@@ -169,7 +169,7 @@ function pollLink_(t) {
   if (l.st !== "ok") return {ok: true, st: l.st};
   var u = get_("u:" + l.uid) || {};
   del_("l:" + t);
-  return {ok: true, st: "ok", key: l.k, chat: l.uid, name: u.name || "", bot: bot_()};
+  return {ok: true, st: "ok", key: l.k, chat: l.uid, name: u.name || "", bot: bot_(), adm: isAdmin_(l.uid)};
 }
 
 function relay_(b) {
@@ -181,6 +181,8 @@ function relay_(b) {
   if (u.st === "blocked") return fail_(403, "Admin sizni bloklagan");
   if (u.st !== "ok") return fail_(403, "Admin tasdig'i kutilmoqda");
   var p = b.p || {}, kind = METHODS[m];
+  // ilova adminni o'zi aniqlaydi (ADMIN_IDS): admin uchun «Ota-onalar eMaktab'i» doim yoqiq (Akmal, 2026-12-09)
+  if (m === "whoAmI") return out_({ok: true, result: {adm: isAdmin_(u.id)}});
   if (m === "myGroups") { processUpdates_(); return out_({ok: true, result: get_("g:" + u.id) || []}); }
   if (m === "backupFile") return out_(backupFile_(u, p));
   if (kind !== "none") {
