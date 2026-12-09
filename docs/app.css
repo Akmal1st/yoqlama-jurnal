@@ -175,10 +175,14 @@ table.j th.d.m small{color:var(--acc);font-weight:800}
 table.j .nm{position:sticky;left:0;background:var(--base);box-shadow:-8px 0 0 var(--base),1px 0 0 var(--base);z-index:1;white-space:nowrap;font-weight:600;padding:0 8px 0 2px;max-width:240px;overflow:hidden;text-overflow:ellipsis}
 table.j th.nm{z-index:3}
 table.j .nm i{font-style:normal;color:var(--muted);font-weight:500;display:inline-block;min-width:22px}
+/* raqam yorlig'i (D): oddiy va ogohlantirish holatida bir xil eni — ismlar surilmaydi; fon katak balandligida */
+table.j td.nm>i:first-child{width:28px;min-width:0;margin-right:8px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+table.j td.nm>i:first-child::before{content:"";position:absolute;z-index:-1;left:0;width:30px;top:0;bottom:0;border-radius:calc(8px*var(--rk,1)) 0 0 calc(8px*var(--rk,1));background:var(--alt)}
 table.j tr.cur .nm{color:var(--acc)}
 table.j tr.risk td{background:color-mix(in srgb,var(--danger) 10%,var(--base))}
-table.j tr.risk .nm{box-shadow:-8px 0 0 color-mix(in srgb,var(--danger) 10%,var(--base)),1px 0 0 var(--base),inset 3px 0 0 var(--danger)}
-table.j tr.risk .nm i{background:var(--danger);color:var(--base);border-radius:calc(6px*var(--rk,1));text-align:center;font-weight:800;padding:1px 3px;margin-right:4px}
+table.j tr.risk .nm{box-shadow:-8px 0 0 color-mix(in srgb,var(--danger) 10%,var(--base)),1px 0 0 var(--base)}
+table.j tr.risk td.nm>i:first-child{color:var(--base);font-weight:800}table.j tr.risk td.nm>i:first-child::before{background:var(--danger)}
+table.j tr.cur:not(.risk) td.nm>i:first-child{color:var(--acc)}table.j tr.cur:not(.risk) td.nm>i:first-child::before{background:var(--acc-soft)}
 table.j tr.risk .cell:not([style*="background"]){background:color-mix(in srgb,var(--danger) 16%,var(--base))}
 table.j tr.risk .cell.t:not([style*="background"]){background:color-mix(in srgb,var(--danger) 14%,var(--today-cell))}
 table.j td.c{padding:0}
@@ -483,6 +487,7 @@ table.r tr:hover td{background:var(--alt)}
   table.j .nm{white-space:nowrap;text-overflow:ellipsis;max-width:150px;font-size:13.5px;padding:2px 6px 2px 2px}
   table.j .nm .fn,table.attm .an .fn{display:none}table.j .nm .sn,table.attm .an .sn{display:inline}
   table.j .nm i{min-width:21px}
+  table.j td.nm>i:first-child{width:24px;margin-right:6px}table.j td.nm>i:first-child::before{width:26px}
   /* «xavf» belgisi telefonda qizil nuqta (to'liq so'z kartochkada) */
   /* hisobot jadvallari telefonda kartochka ko'rinishida — har qiymat yonida nomi */
   body:not(.pmeas) table.r,body:not(.pmeas) table.r tbody,body:not(.pmeas) table.r tr,body:not(.pmeas) table.r td{display:block}

@@ -2184,10 +2184,15 @@ test("Jurnal: xavf ostidagi o'quvchi qatori va tartib raqami rang bilan ajratila
       const [lo, hi, q] = periodNow(), want = reportRows(D.classes[0], lo, hi, q).rows.filter((x) => x.why.some((w) => !w.startsWith("baholar soni"))).map((x) => x.name);
       const tr = [...document.querySelectorAll("table.j tr.risk")], ok = document.querySelector("table.j tr:not(.risk) td.nm i");
       const bg = (el) => getComputedStyle(el).backgroundColor;
-      return {want: want.length, got: tr.length, title: tr[0] && tr[0].querySelector("td.nm").title, num: tr[0] && bg(tr[0].querySelector("td.nm i")), plain: ok && bg(ok), badge: document.querySelectorAll("table.j .badge").length}; });
+      const tab = (el) => getComputedStyle(el, "::before").backgroundColor;
+      // raqam yorlig'i: oddiy va xavf holatida bir xil en — ismlar bir chiziqdan boshlanadi
+      const xs = [...document.querySelectorAll("table.j tbody tr:not(.ft) td.nm > i:first-child")].map((i) => [i.getBoundingClientRect().width, [...i.parentElement.children].find((e) => e !== i && e.getClientRects().length).getBoundingClientRect().left]);
+      return {want: want.length, got: tr.length, title: tr[0] && tr[0].querySelector("td.nm").title, num: tr[0] && tab(tr[0].querySelector("td.nm i")), plain: ok && tab(ok), badge: document.querySelectorAll("table.j .badge").length,
+        widths: new Set(xs.map((x) => x[0])).size, starts: new Set(xs.map((x) => Math.round(x[1]))).size, rows: xs.length}; });
     assert.ok(r.want > 0); assert.equal(r.got, r.want);
     assert.ok(r.title.includes("xavf:"), r.title);
     assert.notEqual(r.num, r.plain); assert.equal(r.badge, 0);
+    assert.ok(r.rows > r.got); assert.equal(r.widths, 1); assert.equal(r.starts, 1);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
