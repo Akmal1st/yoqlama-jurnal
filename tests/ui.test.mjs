@@ -4174,6 +4174,8 @@ test("eMaktab: rasmdagi kod — usullar navbat bilan, nosozlik faylida login/par
       assert.equal(caps.length, need, mode);
       assert.notEqual(caps[0]["Captcha.Id"], OLD); assert.notEqual(caps[0]["Captcha.Id"], NEW);   // 1-usul: brauzerdagidek yangi guid
       assert.equal(caps[0].exceededAttempts, "True");
+      // FingerprintId — brauzerdagi eMaktab sahifasi kabi FingerprintJS 3.3.0 visitorId (32 belgi), har urinishda bir xil
+      assert.match(caps[0].FingerprintId, /^[0-9a-f]{32}$/); assert.equal(new Set(st.posts.map((f) => f.FingerprintId)).size, 1);
       if (mode === "newsst") assert.match(st.cks.at(-1), /(^|; )sst=9a8b/); 
       if (mode === "oldsst") assert.equal(caps[1]["Captcha.Id"], OLD);
       if (mode === "sstguid") assert.equal(caps[3]["Captcha.Id"], NEW);
