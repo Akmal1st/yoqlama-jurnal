@@ -87,7 +87,7 @@
 <script src="ktr.js?v=233"></script>
 <script src="kunlik.js?v=221"></script>
 <script src="pdf-tg.js?v=247"></script>
-<script src="tg-umumiy.js?v=213"></script>
+<script src="tg-umumiy.js?v=263"></script>
 <script src="arxiv.js?v=207"></script>
 <script src="emk-bir.js?v=197"></script>
 <script src="emk-server.js?v=262"></script>
@@ -2251,7 +2251,7 @@ async function moreMenu() {
     ["Ota-onalar", [
       feat("parents") && ["👪 Kontaktlar", () => parentsDialog(S.ci)],
       feat("parents") && ["✉️ Xabarlar (butun sinf)", () => parentBulk(S.ci)],
-      feat("otaemk") && !isGrp(c) && ksClass(c) && typeof OTE !== "undefined" && [`🔑 eMaktab'ga kirish · ${OTE.count(c)}/${c.students.length}`, () => OTE.open(S.ci)],
+      !isGrp(c) && (TGU.adm() || feat("otaemk") && ksClass(c)) && typeof OTE !== "undefined" && [`🔑 eMaktab'ga kirish · ${OTE.count(c)}/${c.students.length}`, () => OTE.open(S.ci)],
     ]],
     ["Baholash", [
       ["📊 Umumiy (summativ ballar)", () => { S.jpage = "sum"; render(); }],

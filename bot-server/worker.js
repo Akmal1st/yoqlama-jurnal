@@ -15,7 +15,7 @@ const LINK_TTL = 30 * 60;   // soniya: /go dan keyin «Boshlash» uchun vaqt (xa
 const T_RE = /^[A-Za-z0-9_-]{16,64}$/;
 // ilova chaqira oladigan Bot API usullari; «own» — faqat o'z chatiga (guruhga emas)
 const METHODS = {sendMessage: 0, sendPhoto: 0, sendDocument: 0, pinChatMessage: 0, unpinChatMessage: 0, deleteMessage: 0,
-  deleteMessages: "own", editMessageReplyMarkup: "own", getChat: "own", getMe: "none", myGroups: "none", backupFile: "none"};
+  deleteMessages: "own", editMessageReplyMarkup: "own", getChat: "own", getMe: "none", myGroups: "none", backupFile: "none", whoAmI: "none"};
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT, uname TEXT, st TEXT NOT NULL, at INTEGER)",
   "CREATE TABLE IF NOT EXISTS keys (h TEXT PRIMARY KEY, uid INTEGER NOT NULL, dev TEXT, at INTEGER)",
@@ -80,7 +80,7 @@ async function pollLink(env, t) {
   if (l.st !== "ok") return json({ok: true, st: l.st});
   const u = await one(env, "SELECT * FROM users WHERE id = ?", l.uid);
   await run(env, "DELETE FROM links WHERE t = ?", t);
-  return json({ok: true, st: "ok", key: l.k, chat: l.uid, name: u ? u.name : "", bot: await cfgGet(env, "bot", "")});
+  return json({ok: true, st: "ok", key: l.k, chat: l.uid, name: u ? u.name : "", bot: await cfgGet(env, "bot", ""), adm: isAdmin(env, l.uid)});
 }
 async function issueKey(env, uid, dev) {
   const k = rnd(32);
@@ -100,6 +100,7 @@ async function relay(req, env, method) {
   if (u.st === "blocked") return fail(403, "Admin sizni bloklagan");
   if (u.st !== "ok") return fail(403, "Admin tasdig'i kutilmoqda");
   const kind = METHODS[method];
+  if (method === "whoAmI") return json({ok: true, result: {adm: isAdmin(env, u.id)}});
   if (method === "myGroups") return json({ok: true, result: (await all(env, "SELECT id, title FROM groups WHERE uid = ? ORDER BY title", u.id))});
   if (method === "backupFile") return json(await backupFile(env, u, String(fd.get("file_id") || "")));
   if (kind !== "none") {
