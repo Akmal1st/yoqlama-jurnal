@@ -1,6 +1,6 @@
 /* «Summativ tahlili» bo'limi — «BSB tahlili» va «CHSB testi» o'rniga bitta sahifa (tasdiqlangan maket v9, 2026-11-07).
    Tepada ish turi (BSB · CHSB · Loyiha ishi), keyin shu turdagi ishlar (choraklar bo'yicha guruhlangan) va «＋ Yangi»,
-   so'ng Jadval · Tahlil · Xatolar va «⋯ Amallar». Ishlar nomsiz: chorak ichidagi tartib raqami — BSB-1, CHSB-1, Loyiha ishi-1.
+   so'ng Jadval · Tahlil · Xatolar va «⋯ Amallar». Ishlar nomsiz: o'quv yili boshidan tartib raqami (Akmal, 2026-12-10) — 1-chorakda BSB-1, BSB-2 bo'lsa, 2-chorakda BSB-3, BSB-4.
    BSB va Loyiha ishi — topshiriq (mezon) bo'yicha ballar (c.analyses, a.w = ish id si), CHSB — test (w.test).
    Ballar «Umumiy» sahifasiga o'zi yoziladi. Jadval, tahlil, eksport va «Taxminiy ball» — index.html dagi pageBsb / pageChsbTest. */
 const SMV = (() => {
@@ -13,9 +13,9 @@ const SMV = (() => {
   const type = () => TYPES.includes(S.smt) ? S.smt : (S.smt = "bsb");
   const byDate = (a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : String(a.id).localeCompare(String(b.id), undefined, {numeric: true});
   const worksOf = (c, t) => (c.works || []).filter((w) => w.type === t).sort(byDate);
-  // ish nomi: chorak ichida tartib raqami
+  // ish nomi: o'quv yili boshidan tartib raqami (choraklar sanasi bo'yicha); hech bir chorakka tushmagan (ta'til) sanali ishlar — o'zaro
   function wname(c, w) {
-    const q = quarterOf(w.date), L = worksOf(c, w.type).filter((x) => quarterOf(x.date) === q);
+    const inQ = quarterOf(w.date) !== null, L = worksOf(c, w.type).filter((x) => (quarterOf(x.date) !== null) === inQ);
     return `${NAME[w.type] || String(w.type).toUpperCase()}-${L.indexOf(w) + 1}`;
   }
   const hasPts = (a) => Object.values(a.rows || {}).some((r) => r && (r.pts || []).some((p) => p !== null && p !== undefined && p !== ""));
