@@ -4594,6 +4594,10 @@ for (const [name, viewport, n] of [["kompyuter", {width: 1440, height: 900}, 36]
       };
       await mk("bsb", 5); await mk("bsb", 5);
       assert.deepEqual(await page.$$eval("#smw option", (o) => o.map((x) => x.textContent.split(" · ")[0])), ["BSB-1", "BSB-2"]);
+      // raqam yil boshidan (Akmal, 2026-12-10): 1-chorakda BSB-1, BSB-2 → 2-chorakdagi ishlar BSB-3, BSB-4; 1-chorak nomlari o'zgarmaydi
+      assert.deepEqual(await page.evaluate(() => { const c = D.classes[0], q2 = qRange(2)[0], b = c.works.filter((w) => w.type === "bsb");
+        c.works.push({id: "yq2a", type: "bsb", date: q2, max: 25, title: ""}, {id: "yq2b", type: "bsb", date: q2, max: 25, title: ""}, {id: "yq2c", type: "chsb", date: q2, max: 40, title: ""});
+        const r = [...b, ...c.works.slice(-3)].map((w) => SMV.wname(c, w)); c.works.splice(-3); return r; }), ["BSB-1", "BSB-2", "BSB-3", "BSB-4", "CHSB-1"]);
       // ball kiritiladi → «Umumiy»dagi BSB ustuniga o'zi yoziladi
       const inp = page.locator("[data-bp]").first(); await inp.fill("4"); await inp.press("Tab");
       await page.waitForFunction(() => { const c = D.classes[0], w = c.works.at(-1); return c.students[0].scores[w.id] === 4; });
@@ -5430,7 +5434,8 @@ test("Telegram: ikki qurilmada o'zgarish bo'lsa — «Birlashtirish», ikkalasid
 /* «Chorak devori» (Akmal, 2026-11-08: «o'quv yili — papka, har chorak — alohida fayl, faqat sinf va o'quvchilar umumiy»):
    boshqa choraklarga tasodifiy baho, yo'qlama, mavzu, uy vazifasi, BSB/CHSB/Loyiha ballari va chorak baholari yoziladi —
    tanlangan chorakning jurnali, Umumiy, Summativ, barcha hisobotlari, xavf belgilari va chorak natijalari bir belgi ham o'zgarmasligi kerak.
-   Yil bo'yicha bo'lishi kerak bo'lganlar tekshirilmaydi: «Yillik» sahifasi va KTR dars raqami («44-dars» — yillik rejadagi tartib). */
+   Yil bo'yicha bo'lishi kerak bo'lganlar tekshirilmaydi: «Yillik» sahifasi, KTR dars raqami («44-dars» — yillik rejadagi tartib)
+   va ish tartib raqami («BSB-3» — yil boshidan, Akmal 2026-12-10). */
 test("Chorak devori: boshqa choraklar o'zgarsa, tanlangan chorak hech narsasi o'zgarmaydi (36 va 18 o'quvchi)", async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
@@ -5452,7 +5457,7 @@ test("Chorak devori: boshqa choraklar o'zgarsa, tanlangan chorak hech narsasi o'
       }, N);
       const snap = () => page.evaluate((tq) => {
         const out = {}, now = quarterOf(todayIso()) === tq;
-        const txt = () => ((document.querySelector("main") || document.body).innerText + "\n" + [...document.querySelectorAll(".modal")].map((x) => x.innerText).join("\n")).replace(/\b\d+-dars\b/g, "N-dars");
+        const txt = () => ((document.querySelector("main") || document.body).innerText + "\n" + [...document.querySelectorAll(".modal")].map((x) => x.innerText).join("\n")).replace(/\b\d+-dars\b/g, "N-dars").replace(/\b(BSB|CHSB|Loyiha ishi)-\d+\b/g, "$1-N");
         const view = (k, fn) => { fn(); render(); out[k] = txt(); };
         if (now) view("bugun", () => go("today"));
         D.classes.forEach((c, ci) => {
