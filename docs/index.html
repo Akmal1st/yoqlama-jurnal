@@ -14,7 +14,8 @@
 <link rel="stylesheet" href="vendor/bootstrap-5.3.3.css?v=213">
 <link rel="stylesheet" href="vendor/bootstrap-icons-1.11.3.css?v=213">
 <link rel="stylesheet" href="app.css?v=264">
-<link rel="stylesheet" href="guruhlar.css?v=266">
+<link rel="stylesheet" href="guruhlar.css?v=267">
+<link rel="stylesheet" href="togarak.css?v=267">
 <link rel="stylesheet" href="tpt-mavzu.css?v=213">
 <link rel="stylesheet" href="tpt-tema.css?v=255">
 <link rel="stylesheet" href="dizayn.css?v=202">
@@ -62,7 +63,8 @@
 <script src="alifbo.js?v=213"></script>
 <script src="ikon.js?v=213"></script>
 <script src="tpt-mavzu.js?v=266"></script>
-<script src="guruhlar.js?v=266"></script>
+<script src="togarak.js?v=267"></script>
+<script src="guruhlar.js?v=267"></script>
 <script src="tugmalar.js?v=213"></script>
 <script src="shriftlar.js?v=248"></script>
 <script src="dizayn.js?v=255"></script>
@@ -96,7 +98,7 @@
 <script src="taxminiy.js?v=193"></script>
 <script src="summativ.js?v=265"></script>
 <script src="loyiha.js?v=231"></script>
-<script src="yangilik.js?v=262"></script>
+<script src="yangilik.js?v=267"></script>
 <script src="saqlash.js?v=216"></script>
 <script src="sinx.js?v=235"></script>
 <script src="telegram.js?v=216"></script>
@@ -293,7 +295,9 @@ const SAFE_ID = /^[\w.:-]{1,64}$/, ISO_D = /^\d{4}-\d{2}-\d{2}$/, ISO_M = /^\d{4
 const num0 = (v) => { v = Number(v); return isFinite(v) ? v : 0; };
 function cleanStudent(s) {
   if (!SAFE_ID.test(String(s.id))) s.id = newSid();
-  for (const k of ["joined", "off_at", "bday"]) if (s[k] != null && !(typeof s[k] === "string" && ISO_D.test(s[k]))) delete s[k];
+  for (const k of ["joined", "off_at", "bday", "ar"]) if (s[k] != null && !(typeof s[k] === "string" && ISO_D.test(s[k]))) delete s[k];
+  // to'garak a'zosi: sinfi (togarak.js)
+  if (s.cls != null) { const v = String(s.cls).trim().slice(0, 20); if (v) s.cls = v; else delete s.cls; }
   if (s.par && typeof s.par === "object") {
     const p = s.par = {name: s.par.name == null ? undefined : String(s.par.name), phone: s.par.phone, tg: s.par.tg};
     if (!(typeof p.phone === "string" && /^\+\d{9,15}$/.test(p.phone))) delete p.phone;
@@ -341,6 +345,12 @@ function cleanClass(c) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(c.gtime || ""))) delete c.gtime;
   { const n = Math.trunc(num0(c.gdur)); if (n >= 15 && n <= 600) c.gdur = n; else delete c.gdur; }
   if (c.garch !== true) delete c.garch;
+  // to'garak (togarak.js): turi, mashg'ulotlar davri, xona, sardor, jadval o'zgarishlari
+  if (!["kel", "mak", "mus"].includes(c.gkind)) delete c.gkind;
+  for (const k of ["gfrom", "gto"]) if (!ISO_D.test(String(c[k] || ""))) delete c[k];
+  if (c.groom != null) { const v = String(c.groom).trim().slice(0, 40); if (v) c.groom = v; else delete c.groom; }
+  if (!SAFE_ID.test(String(c.gsar || ""))) delete c.gsar;
+  if (Array.isArray(c.gchg)) { c.gchg = c.gchg.filter((x) => x && typeof x === "object" && ISO_D.test(String(x.d)) && String(x.t ?? "").trim()).map((x) => Object.assign({d: x.d, t: String(x.t).trim().slice(0, 200)}, x.why ? {why: String(x.why).slice(0, 120)} : {})).slice(-200); if (!c.gchg.length) delete c.gchg; } else delete c.gchg;
   // yillik mavzular (tpt-mavzu.js): c.gplan {topics: [{t, h}], start}, c.gtop {sana: {t} | {off: true}}
   { const p = c.gplan && typeof c.gplan === "object" ? c.gplan : null, tp = p && Array.isArray(p.topics) ? p.topics.filter((x) => x && typeof x === "object" && String(x.t ?? "").trim())
       .map((x) => ({t: String(x.t).trim().slice(0, 200), h: Math.max(1, Math.min(10, Math.trunc(num0(x.h)) || 1))})).slice(0, 600) : [];
@@ -355,6 +365,7 @@ function cleanClass(c) {
   { const g = c.grh && typeof c.grh === "object" ? c.grh : null, o = {};
     if (g) {
       for (const [k, n] of [["org", 160], ["tch", 160], ["sub", 160], ["cls", 160], ["dir", 160], ["reg", 1500], ["maq", 1500]]) if (typeof g[k] === "string") o[k] = g[k].slice(0, n);
+      if (ISO_D.test(String(g.dird || ""))) o.dird = g.dird;
       if (g.nat && typeof g.nat === "object") { const nt = {}; for (const q of ["0", "1", "2", "3", "4"]) if (typeof g.nat[q] === "string" && g.nat[q].trim()) nt[q] = g.nat[q].slice(0, 1500); if (Object.keys(nt).length) o.nat = nt; }
     }
     if (Object.keys(o).length) c.grh = o; else delete c.grh; }
