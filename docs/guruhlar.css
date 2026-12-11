@@ -108,6 +108,7 @@ body.tpt-on #main{background:#f3f5f9}
 .tpt .g-dc b{font-size:15px;font-weight:700;line-height:1.2}
 .tpt .g-dc i{font-style:normal;font-size:10.5px;font-weight:700;color:var(--g-ok);line-height:1.1;min-height:12px}
 .tpt .g-dc.les{background:var(--g-soft)}
+.tpt .g-dc.hol:not(.sel) b{color:var(--g-bad)}
 .tpt .g-dc.today{border-color:var(--g-acc)}
 .tpt .g-dc.fut{opacity:.4;cursor:default}
 .tpt .g-dc.sel{background:var(--g-acc);color:var(--g-acc-fg);border-color:var(--g-acc)}
