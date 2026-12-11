@@ -3840,6 +3840,60 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
     } finally { await browser.close(); }
   });
 
+  test(`${name}: To'garak — bayram kuni «belgilanmagan» emas, chiqarilgan a'zo davomati saqlanadi va qaytariladi`, async () => {
+    const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
+    try {
+      const page = await browser.newPage({viewport});
+      const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+      await page.clock.setFixedTime(new Date(2026, 11, 10, 10, 0));   // 10-dekabr, payshanba
+      await page.goto(APP);
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
+      await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
+      // 36 va 18 a'zoli to'garaklar (Se·Pa); 8-dekabr (seshanba) — bayram; 1-dekabr: hamma keldi
+      await page.evaluate(() => {
+        const mk = (n, p) => Array.from({length: n}, (_, i) => ({id: p + i, name: `${p} A'zo ${i + 1}`, marks: {"2026-12-01": "ot"}, joined: "2026-09-01"}));
+        D.settings.holidays = (D.settings.holidays || []).concat(["2026-12-08"]);
+        D.classes.push(...normalize({classes: [
+          {name: "Robototexnika", subject: "", kind: "club", gdays: [2, 4], dates: ["2026-12-01"], students: mk(36, "R")},
+          {name: "Shaxmat", subject: "", kind: "club", gdays: [2, 4], dates: ["2026-12-01"], students: mk(18, "S")}]}).classes);
+        save();
+      });
+      for (const [g, n] of [["Robototexnika", 36], ["Shaxmat", 18]]) {
+        await page.click(`${name === "telefon" ? ".tabbar" : ".side"} [data-go=groups]`);
+        if (await page.locator(".tpt [data-home]").count()) await page.click(".tpt [data-home]");
+        await page.click(`.g-gcard:has-text('${g}')`);
+        // bayram kuni: qizil, «belgilanmagan» nuqtasi yo'q va «Belgilanmagan darslar» ro'yxatida yo'q
+        const cls = await page.getAttribute("[data-pick='2026-12-08']", "class");
+        assert.ok(cls.includes("hol") && !cls.includes("miss") && !cls.includes(" les"), `${g}: 8-dekabr bayram (${cls})`);
+        assert.equal(await page.locator(".g-dlist [data-pick='2026-12-08']").count(), 0, `${g}: bayram «Belgilanmagan darslar»da yo'q`);
+        assert.equal(await page.locator(".g-dlist [data-pick='2026-12-03']").count(), 1, `${g}: 3-dekabr belgilanmagan`);
+        await page.click("[data-pick='2026-12-08']");
+        assert.match(await page.textContent(".g-dlist"), /Bu kun bayram/);
+        // 1-dekabr: n/n; bitta a'zo chiqariladi — 1-dekabr davomati o'zgarmaydi
+        assert.match(await page.textContent("[data-pick='2026-12-01']"), new RegExp(`${n}/${n}`));
+        await page.click("[data-tab=stu]");
+        await page.click(".g-srow >> nth=0 >> [data-open]");
+        await page.click(".g-drawer [data-off]"); await page.click(".g-dlg [data-yes]");
+        await page.click("[data-tab=att]");
+        await page.click("[data-pick='2026-12-01']");
+        assert.match(await page.textContent("[data-pick='2026-12-01']"), new RegExp(`${n}/${n}`), `${g}: chiqarilgan a'zo o'tgan dars davomatida qoladi`);
+        assert.match(await page.textContent(".g-daybar"), new RegExp(`Keldi: ${n} / ${n}`));
+        // bugun (10-dekabr) ro'yxatida yo'q; «Hammasi keldi» unga belgi qo'ymaydi
+        await page.click("[data-pick='2026-12-10']");
+        assert.match(await page.textContent(".g-daybar"), new RegExp(`Keldi: 0 / ${n - 1}`));
+        await page.click("[data-all]");
+        assert.equal(await page.evaluate((g) => { const c = D.classes.find((x) => x.name === g); return c.students_off[0].marks["2026-12-10"] || "-"; }, g), "-");
+        // qaytarish
+        await page.click("[data-tab=stu]");
+        await page.click("[data-offl]");
+        await page.click(".g-dlg [data-back='0']");
+        assert.equal(await page.evaluate((g) => { const c = D.classes.find((x) => x.name === g); return c.students.length + "|" + c.students_off.length; }, g), `${n}|0`);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      }
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+
   test(`${name}: TPT guruhlari — chorak mavzular hisoboti`, async () => {
     const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
     try {

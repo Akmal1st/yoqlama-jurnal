@@ -205,7 +205,7 @@ const TPTM = (() => {
     const topics = [...new Set(plan.map((r) => r.s.i))], last = plan.length ? plan[plan.length - 1].n : (L.rows.filter((r) => r.n && r.d < P.from).pop() || {}).n || 0;
     const first = plan.length ? plan[0].n : 0;
     const sumK = rows.reduce((a, r) => a + r.k, 0), sumN = rows.reduce((a, r) => a + r.na, 0);
-    const st = c.students.map((s) => { const ds = rows.filter((r) => H.inG(s, r.d)); const came = ds.filter((r) => (s.marks || {})[r.d] === "ot").length; return {name: s.name, all: ds.length, came, miss: ds.length - came}; }).filter((x) => x.all);
+    const st = c.students.concat((c.students_off || []).filter((s) => s && s.off_at)).map((s) => { const ds = rows.filter((r) => H.inG(s, r.d)); const came = ds.filter((r) => (s.marks || {})[r.d] === "ot").length; return {name: s.name, all: ds.length, came, miss: ds.length - came}; }).filter((x) => x.all);
     const nxt = q ? qPer(c, q + 1) : null, nrows = nxt ? L.rows.filter((r) => r.n && r.d >= nxt.from && r.d <= nxt.to) : L.rows.filter((r) => r.n && r.d > P.to);
     const partial = !qDone(c, q);
     return {P, rows, offs, plan, own, topics, first, last, total: L.total, nTopics: c.gplan.topics.length, att: sumN ? Math.round(sumK / sumN * 100) : 0,
