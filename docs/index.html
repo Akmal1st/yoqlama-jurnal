@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="guruhlar.css?v=267">
 <link rel="stylesheet" href="togarak.css?v=267">
 <link rel="stylesheet" href="tpt-mavzu.css?v=213">
+<link rel="stylesheet" href="tgr-prompt.css?v=269">
 <link rel="stylesheet" href="tpt-tema.css?v=255">
 <link rel="stylesheet" href="dizayn.css?v=202">
 <link rel="stylesheet" href="tugmalar.css?v=213">
@@ -62,9 +63,10 @@
 <script src="xato.js?v=212"></script>
 <script src="alifbo.js?v=213"></script>
 <script src="ikon.js?v=213"></script>
-<script src="tpt-mavzu.js?v=266"></script>
+<script src="tpt-mavzu.js?v=269"></script>
 <script src="togarak.js?v=267"></script>
-<script src="guruhlar.js?v=267"></script>
+<script src="tgr-prompt.js?v=269"></script>
+<script src="guruhlar.js?v=269"></script>
 <script src="tugmalar.js?v=213"></script>
 <script src="shriftlar.js?v=248"></script>
 <script src="dizayn.js?v=255"></script>
@@ -98,7 +100,7 @@
 <script src="taxminiy.js?v=193"></script>
 <script src="summativ.js?v=265"></script>
 <script src="loyiha.js?v=231"></script>
-<script src="yangilik.js?v=268"></script>
+<script src="yangilik.js?v=269"></script>
 <script src="saqlash.js?v=216"></script>
 <script src="sinx.js?v=235"></script>
 <script src="telegram.js?v=216"></script>
@@ -351,6 +353,11 @@ function cleanClass(c) {
   if (c.groom != null) { const v = String(c.groom).trim().slice(0, 40); if (v) c.groom = v; else delete c.groom; }
   if (!SAFE_ID.test(String(c.gsar || ""))) delete c.gsar;
   if (Array.isArray(c.gchg)) { c.gchg = c.gchg.filter((x) => x && typeof x === "object" && ISO_D.test(String(x.d)) && String(x.t ?? "").trim()).map((x) => Object.assign({d: x.d, t: String(x.t).trim().slice(0, 200)}, x.why ? {why: String(x.why).slice(0, 120)} : {})).slice(-200); if (!c.gchg.length) delete c.gchg; } else delete c.gchg;
+  // SI uchun prompt (tgr-prompt.js): c.gai {dir, lvl, eq, note} — to'garak ma'lumotlari
+  { const g = c.gai && typeof c.gai === "object" ? c.gai : {}, o = {};
+    for (const [k, n] of [["dir", 80], ["eq", 300], ["note", 500]]) { const v = String(g[k] ?? "").trim().slice(0, n); if (v) o[k] = v; }
+    if (["beg", "adv"].includes(g.lvl)) o.lvl = g.lvl;
+    if (Object.keys(o).length) c.gai = o; else delete c.gai; }
   // yillik mavzular (tpt-mavzu.js): c.gplan {topics: [{t, h}], start}, c.gtop {sana: {t} | {off: true}}
   { const p = c.gplan && typeof c.gplan === "object" ? c.gplan : null, tp = p && Array.isArray(p.topics) ? p.topics.filter((x) => x && typeof x === "object" && String(x.t ?? "").trim())
       .map((x) => ({t: String(x.t).trim().slice(0, 200), h: Math.max(1, Math.min(10, Math.trunc(num0(x.h)) || 1))})).slice(0, 600) : [];

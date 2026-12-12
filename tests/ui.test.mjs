@@ -3980,6 +3980,101 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
     } finally { await browser.close(); }
   });
 
+  test(`${name}: To'garak — Mavzular: SI uchun prompt (bitta / tanlangan / chorak, nusxalash, Word va matn yuklab olish)`, async () => {
+    const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
+    try {
+      const ctx = await browser.newContext({viewport, acceptDownloads: true});
+      await ctx.grantPermissions(["clipboard-read", "clipboard-write"], {origin: new URL(APP).origin}).catch(() => {});
+      const page = await ctx.newPage();
+      const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+      await page.clock.setFixedTime(new Date(2026, 11, 10, 10, 0));   // 10-dekabr, payshanba
+      await page.goto(APP);
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
+      await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
+      await page.evaluate(() => {
+        const cl = ["6-A", "7-B", "8-A"];
+        const mk = (n, p) => Array.from({length: n}, (_, i) => ({id: p + i, name: `${p} A'zo ${i + 1}`, cls: cl[i % 3], marks: {}, joined: "2026-09-15"}));
+        const topics = Array.from({length: 30}, (_, i) => ({t: `Mavzu ${i + 1}${i === 28 ? " | quvur" : ""}`, h: i === 2 ? 2 : 1}));
+        D.classes.push(...normalize({classes: [
+          {name: "Robototexnika", subject: "", kind: "club", gdays: [2, 4], gtime: "15:00", gdur: 90, dates: [], students: mk(36, "R"), gplan: {topics, start: "2026-09-15"}},
+          {name: "Shaxmat", subject: "", kind: "club", gdays: [1], gtime: "14:00", gdur: 45, dates: [], students: mk(18, "S"), gplan: {topics, start: "2026-09-15"}}]}).classes);
+        save();
+      });
+      const nav = name === "telefon" ? ".tabbar" : ".side";
+      const txt = () => page.textContent(".tgrp-txt");
+      for (const [g, n] of [["Robototexnika", 36], ["Shaxmat", 18]]) {
+        const C = (f) => page.evaluate(([g, f]) => { const c = D.classes.find((x) => x.name === g); return new Function("c", "TGRP", `return (${f})`)(c, TGRP); }, [g, f]);
+        await page.click(`${nav} [data-go=groups]`);
+        if (await page.locator(".tpt [data-home]").count()) await page.click(".tpt [data-home]");
+        await page.click(`.g-gcard:has-text('${g}')`);
+        await page.click("[data-tab=top]");
+        await page.click("[data-tpf=all]");
+        assert.equal(await page.locator("[data-tgrpa]").count(), 1, "«SI uchun prompt» tugmasi");
+        assert.equal(await page.locator("[data-tgrp1]").count(), 31, "har mavzu qatorida «Prompt» (30 mavzu, 31 dars)");
+        // bitta mavzu: avtomatik ma'lumotlar
+        await page.locator("[data-tgrp1]").nth(1).click();
+        await page.waitForSelector(".tgrp");
+        assert.match(await page.textContent(".tgrp-hint b"), /^2-mashg'ulot/);
+        let t = await txt();
+        assert.match(t, new RegExp(`To'garak: «${g}»`)); assert.match(t, new RegExp(`A'zolar: ${n} nafar, 6–8-sinf o'quvchilari \\(12–14 yosh\\)`));
+        assert.match(t, /Oldingi mashg'ulot mavzusi: «Mavzu 1»/); assert.match(t, /Keyingi mashg'ulot mavzusi: «Mavzu 3 \(1\/2\)»/);
+        assert.match(t, g === "Robototexnika" ? /90 daqiqa \(2 akademik soat, o'rtada 5 daqiqalik tanaffus bilan\)/ : /45 daqiqa \(1 akademik soat\)/);
+        assert.ok(t.includes("1-QISM. DARS ISHLANMA") && t.includes("2-QISM. TARQATMA MATERIALLAR"));
+        await page.click("[data-tgtp=tar]");
+        t = await txt(); assert.ok(!t.includes("1-QISM") && t.includes("VAZIFA. TARQATMA MATERIALLAR"));
+        await page.click("[data-tgtp=both]");
+        // to'garak ma'lumotlari — eslab qolinadi
+        if (!(await page.evaluate(() => document.querySelector(".tgrp-det").open))) await page.click(".tgrp-det summary");
+        await page.fill("#tg-dir", "Robototexnika va dasturlash"); await page.press("#tg-dir", "Tab");
+        await page.click("[data-tglv=adv]");
+        assert.ok(await page.evaluate(() => document.querySelector(".tgrp-det").open), "bo'lim ochiq qoladi");
+        assert.equal(await C("c.gai.dir + '|' + c.gai.lvl"), "Robototexnika va dasturlash|adv");
+        assert.match(await txt(), /yo'nalishi: Robototexnika va dasturlash/);
+        // nusxalash
+        await page.click("[data-tgcopy]");
+        await page.waitForSelector(".tgrp-msg");
+        const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ""));
+        if (clip) assert.equal(clip, await txt());
+        // qolganlari: mavzu-mavzu → bitta prompt
+        await page.click("[data-tgsc=next]");
+        const left = await C("TGRP.rowsOf(c).length");
+        assert.match(await page.textContent(".tgrp-nav b"), new RegExp(`^1 / ${left} · `));
+        await page.click("[data-tgpi='1']"); assert.match(await page.textContent(".tgrp-nav b"), new RegExp(`^2 / ${left} · `));
+        await page.click("[data-tgmd=big]");
+        t = await txt(); assert.ok(t.includes("MAVZULAR (jadvaldagi tartibda)") && t.includes("ISHLASH TARTIBI") && t.includes("Mavzu 29 / quvur"));
+        assert.equal(await page.locator(".tgrp-nav").count(), 0);
+        // chorak: 4-chorakda mavzu yo'q — o'chiq
+        assert.ok(await page.locator("[data-tgsc=q4]").isDisabled());
+        // tanlash: 2 ta mavzu — mavzu-mavzu, yuklab olish
+        await page.click("[data-tgsc=pick]");
+        assert.match(await page.textContent(".tgrp-hint.w"), /Mavzu tanlanmagan/);
+        await page.locator("[data-tgsel]").nth(5).check(); await page.locator("[data-tgsel]").nth(9).check();
+        await page.click("[data-tgmd=each]");
+        assert.equal(await C("TGRP.rowsOf(c).length"), 2);
+        assert.match(await page.textContent(".tgrp-nav b"), /^1 \/ 2 · /);
+        await page.click("[data-tgdl]");
+        const [dl] = await Promise.all([page.waitForEvent("download"), page.click("[data-tgsave=doc]")]);
+        assert.equal(dl.suggestedFilename(), `${g} — 2 mavzu prompt.doc`);
+        const doc = readFileSync(await dl.path(), "utf8");
+        assert.ok(doc.includes("<h3>1-QISM. DARS ISHLANMA</h3>") && doc.includes("page-break-before") && doc.includes("1/2 · "));
+        await page.waitForSelector(".tgrp-msg");
+        await page.click("[data-tgdl]");
+        const [dl2] = await Promise.all([page.waitForEvent("download"), page.click("[data-tgsave=txt]")]);
+        assert.equal(dl2.suggestedFilename(), `${g} — 2 mavzu prompt.txt`);
+        assert.match(readFileSync(await dl2.path(), "utf8"), /===== 2\/2 · /);
+        // hech bir tugma yozuvi toshib chiqmaydi, oyna ekrandan chiqmaydi
+        const bad = await page.evaluate(() => [...document.querySelectorAll(".tgrp button, .tgrp .g-chip small")].filter((b) => b.offsetWidth && b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent.trim()));
+        assert.deepEqual(bad, [], `${g}: toshgan tugmalar`);
+        assert.ok(await page.evaluate(() => { const r = document.querySelector(".tgrp").getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; }));
+        await page.click(".tgrp [data-x]");
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${g}: sahifa yon tomonga siljimaydi`);
+      }
+      await page.reload(); await page.waitForSelector(".tpt");
+      assert.equal(await page.evaluate(() => JSON.stringify(D.classes.find((x) => x.name === "Robototexnika").gai)), JSON.stringify({dir: "Robototexnika va dasturlash", lvl: "adv"}));
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+
   test(`${name}: TPT guruhlari — chorak mavzular hisoboti`, async () => {
     const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
     try {
