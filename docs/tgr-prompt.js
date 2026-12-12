@@ -172,6 +172,7 @@ const TGRP = (() => {
     redraw(true);
   }
   function redraw(fresh) {
+    const od = document.querySelector(".tgrp .tgrp-det"); if (od && !fresh) O.det = od.open;   // toggle hodisasi kechikishi mumkin — joriy holatni olamiz
     const old = document.querySelector(".tgrp"), st = old && !fresh ? old.scrollTop : 0, so = old && !fresh ? (old.querySelector(".tgrp-sel") || {}).scrollTop || 0 : 0;
     H.openLayer(dlgHtml(C), true, (w) => {
       const dl = H.q(".tgrp", w); dl.scrollTop = st; const sl = H.q(".tgrp-sel", w); if (sl) sl.scrollTop = so;
