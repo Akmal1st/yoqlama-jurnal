@@ -56,6 +56,7 @@ const TGRP = (() => {
       "- Hamma misol, masala va test javoblarini o'zingiz yechib tekshiring; formulalar va faktlar aniq bo'lsin.",
       `- Matn ${LANG[O.lang] || LANG.lat} bo'lsin, ${O.lang === "ru" ? "atamalar rus tilidagi darsliklarga mos" : "atamalar O'zbekiston maktab darsliklariga mos"}.`,
       O.fmt === "typ" ? "- Shakl: Typst hujjati — pastdagi «NATIJA SHAKLI» bo'limiga qarang; A4 ga chop etishga tayyor PDF chiqsin." : "- Shakl: sarlavhalar, raqamlangan ro'yxatlar va Markdown jadvallar — Word'ga ko'chirib, A4 ga chop etishga qulay.",
+      `- Sahifalar: dars ishlanma, har bir tarqatma material (har varianti alohida) va javoblar kaliti — har biri yangi sahifadan boshlansin; javoblar tarqatma bilan bir sahifada bo'lmasin${O.fmt === "typ" ? "" : " (sahifa uzilishi kerak joyga alohida qatorda «——— Yangi sahifa ———» deb yozing)"}.`,
       "- Ma'lumot yetmasa, savol berib to'xtamang: o'zingiz oqilona taxmin qiling va oxirida «Taxminlar» ro'yxatida ko'rsating.",
       O.len === "full" ? "- Batafsil yozing: o'qituvchining a'zolarga aytadigan asosiy gaplari va topshiriqlarning to'liq matni bilan." : "- Ixcham yozing: har bo'lim qisqa, faqat eng kerakli narsalar."];
   }
@@ -93,11 +94,11 @@ const TGRP = (() => {
     const nm = tyEsc(c.name), lg = O.lang === "ru" ? "ru" : "uz";
     return ["NATIJA SHAKLI: TYPST HUJJATI (PDF uchun)",
       `- ${multi ? "Har bir mashg'ulotni alohida, o'zi yetarli to'liq Typst fayli (.typ) qilib" : "Butun javobni bitta to'liq Typst fayli (.typ) qilib"}, bitta \`\`\`typst kod blokida bering. Kod blokidan tashqarida faqat 1–2 gaplik izoh yozing.`,
-      "- Fayl Typst 0.15 da tashqi paketlarsiz (#import yo'q) va rasmlarsiz xatosiz kompilyatsiya bo'lsin. Shriftlar Typst ichida bor: Libertinus Serif, New Computer Modern.",
+      "- Fayl Typst 0.15 da tashqi paketlarsiz (#import yo'q) va rasmlarsiz xatosiz kompilyatsiya bo'lsin. Shrift va uning o'lchamini o'zgartirmang: #set text(font: …) yoki size yozmang — Typst'ning o'z shrifti qolsin.",
       "- Faylni aynan shu boshlanma bilan boshlang (o'zgartirmang, faqat sarlavhani mavzuga moslang):", "",
       `#set document(title: "${nm} — mashg'ulot")`,
       `#set page(paper: "a4", margin: (x: 2cm, y: 1.8cm), numbering: "1 / 1")`,
-      `#set text(font: ("Libertinus Serif", "New Computer Modern"), size: 11.5pt, lang: "${lg}")`,
+      `#set text(lang: "${lg}")`,
       "#set par(justify: true, leading: 0.6em)",
       "#show heading.where(level: 1): set text(size: 16pt)",
       "#show heading.where(level: 2): set text(size: 13pt)",
@@ -106,7 +107,7 @@ const TGRP = (() => {
       `#let ism = [*To'garak:* ${nm} #h(1fr) *Ism:* #box(width: 4cm, repeat[.]) #h(1fr) *Sana:* #box(width: 2.5cm, repeat[.])]`,
       "#let joy(w) = box(width: w, repeat[.])", "",
       "- Tuzilish: har bo'lim «=» sarlavha bilan; texnologik xarita, kuzatuv mezonlari va javoblar kaliti — #table(...) va table.header(...) bilan.",
-      "- Har tarqatma material, har variant va javoblar kaliti yangi sahifadan (#pagebreak()); har tarqatma varag'i tepasida #ism.",
+      "- Sahifalar: dars ishlanma, har bir tarqatma material, uning har varianti va javoblar kaliti — har biri yangi sahifadan (oldidan #pagebreak()); javoblar kaliti oxirida, alohida sahifa(lar)da; har tarqatma varag'i tepasida #ism.",
       "- Javob yoziladigan bo'sh joylar — #joy(3cm); refleksiya kartochkalari bitta sahifada 2×2 #grid(...) ichida, kesish uchun uzuq chiziqli chegara bilan.",
       "- Krossvord — #table: raqamli va bo'sh kataklar, javoblarsiz; javoblari kalitda.",
       "- Formulalar $...$ ichida. Oddiy matndagi # $ * _ @ < > belgilarini teskari chiziq bilan yozing (\\#, \\$, \\*, \\_, \\@).",
@@ -117,7 +118,7 @@ const TGRP = (() => {
   const parts = (c) => [...(O.typ !== "tar" ? [...partIsh(c), ""] : []), ...(O.typ !== "ish" ? [...partTar(c), ""] : [])];
   function one(c, R, r) {
     return [role(), "", `Quyidagi mashg'ulot uchun ${TYPN[O.typ]} tayyorlang.`, "", "KIRISH MA'LUMOTLARI", ...info(c, R, r), "", ...rules(c), "", ...parts(c), ...(O.fmt === "typ" ? typst(c, false) : []),
-      "JAVOB SHAKLI", `- Avval ${O.typ === "tar" ? "tarqatma materiallarni" : "dars ishlanmani"} yozing${O.typ === "both" ? ", keyin tarqatma materiallarni" : ""}; har bo'lim yangi sarlavhadan boshlansin.`,
+      "JAVOB SHAKLI", `- Avval ${O.typ === "tar" ? "tarqatma materiallarni" : "dars ishlanmani"} yozing${O.typ === "both" ? ", keyin tarqatma materiallarni" : ""}; dars ishlanma, har tarqatma va javoblar kaliti alohida sahifadan boshlansin.`,
       "- Oxirida: «Taxminlar» (agar bo'lsa) va chop etish ro'yxati (nima, necha nusxa)."].join("\n");
   }
   const perAns = () => O.typ === "both" && O.len === "full" ? 1 : O.typ === "both" || O.len === "full" ? 2 : 3;
