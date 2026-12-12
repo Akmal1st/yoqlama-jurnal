@@ -6,9 +6,9 @@
    Tanlovlar (tur, hajm, til, shakl) — localStorage «yoqlama_tgrp». */
 const TGRP = (() => {
   let H = null;
-  const O = {sc: "one", one: "", sel: {}, mode: "each", pi: 0, typ: "both", len: "full", lang: "lat", det: false, dl: false, msg: ""};
-  try { const p = JSON.parse(localStorage.getItem("yoqlama_tgrp")) || {}; for (const k of ["typ", "len", "lang", "mode"]) if (typeof p[k] === "string") O[k] = p[k]; } catch (err) { /* sozlama yo'q */ }
-  const keep = () => { try { localStorage.setItem("yoqlama_tgrp", JSON.stringify({typ: O.typ, len: O.len, lang: O.lang, mode: O.mode})); } catch (err) { /* saqlanmadi */ } };
+  const O = {sc: "one", one: "", sel: {}, mode: "each", pi: 0, typ: "both", len: "full", lang: "lat", fmt: "txt", det: false, dl: false, msg: ""};
+  try { const p = JSON.parse(localStorage.getItem("yoqlama_tgrp")) || {}; for (const k of ["typ", "len", "lang", "mode", "fmt"]) if (typeof p[k] === "string") O[k] = p[k]; } catch (err) { /* sozlama yo'q */ }
+  const keep = () => { try { localStorage.setItem("yoqlama_tgrp", JSON.stringify({typ: O.typ, len: O.len, lang: O.lang, mode: O.mode, fmt: O.fmt})); } catch (err) { /* saqlanmadi */ } };
   const on = (c) => !!c && c.kind === "club" && typeof TPTM !== "undefined" && TPTM.has(c);
   const ICO = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 2l1.9 5.6L17.5 9.5l-5.6 1.9L10 17l-1.9-5.6L2.5 9.5l5.6-1.9zM18.5 13l.95 2.55L22 16.5l-2.55.95L18.5 20l-.95-2.55L15 16.5l2.55-.95z"/></svg>`;
   const MG = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
@@ -55,7 +55,7 @@ const TGRP = (() => {
       "- Hayotiy misollar O'zbekiston hayotidan bo'lsin (ism, joy nomlari, narsalar).",
       "- Hamma misol, masala va test javoblarini o'zingiz yechib tekshiring; formulalar va faktlar aniq bo'lsin.",
       `- Matn ${LANG[O.lang] || LANG.lat} bo'lsin, ${O.lang === "ru" ? "atamalar rus tilidagi darsliklarga mos" : "atamalar O'zbekiston maktab darsliklariga mos"}.`,
-      "- Shakl: sarlavhalar, raqamlangan ro'yxatlar va Markdown jadvallar — Word'ga ko'chirib, A4 ga chop etishga qulay.",
+      O.fmt === "typ" ? "- Shakl: Typst hujjati — pastdagi «NATIJA SHAKLI» bo'limiga qarang; A4 ga chop etishga tayyor PDF chiqsin." : "- Shakl: sarlavhalar, raqamlangan ro'yxatlar va Markdown jadvallar — Word'ga ko'chirib, A4 ga chop etishga qulay.",
       "- Ma'lumot yetmasa, savol berib to'xtamang: o'zingiz oqilona taxmin qiling va oxirida «Taxminlar» ro'yxatida ko'rsating.",
       O.len === "full" ? "- Batafsil yozing: o'qituvchining a'zolarga aytadigan asosiy gaplari va topshiriqlarning to'liq matni bilan." : "- Ixcham yozing: har bo'lim qisqa, faqat eng kerakli narsalar."];
   }
@@ -87,10 +87,36 @@ const TGRP = (() => {
       ...(L ? [b("Rag'batlantirish kartochkasi yoki kichik sertifikat matni: «Mashg'ulot faoli».")] : []),
       b("Javoblar kaliti: hamma variantlar, test va krossvord javoblari — alohida, oxirida (a'zolarga tarqatilmaydi).")];
   }
+  // Typst → PDF: SI to'liq .typ fayl yozadi (Typst 0.15, paketsiz); boshlanma typst 0.15.2 da tekshirilgan
+  const tyEsc = (t) => String(t).replace(/[\\#$*_@<>[\]`~"]/g, (x) => "\\" + x);
+  function typst(c, multi) {
+    const nm = tyEsc(c.name), lg = O.lang === "ru" ? "ru" : "uz";
+    return ["NATIJA SHAKLI: TYPST HUJJATI (PDF uchun)",
+      `- ${multi ? "Har bir mashg'ulotni alohida, o'zi yetarli to'liq Typst fayli (.typ) qilib" : "Butun javobni bitta to'liq Typst fayli (.typ) qilib"}, bitta \`\`\`typst kod blokida bering. Kod blokidan tashqarida faqat 1–2 gaplik izoh yozing.`,
+      "- Fayl Typst 0.15 da tashqi paketlarsiz (#import yo'q) va rasmlarsiz xatosiz kompilyatsiya bo'lsin. Shriftlar Typst ichida bor: Libertinus Serif, New Computer Modern.",
+      "- Faylni aynan shu boshlanma bilan boshlang (o'zgartirmang, faqat sarlavhani mavzuga moslang):", "",
+      `#set document(title: "${nm} — mashg'ulot")`,
+      `#set page(paper: "a4", margin: (x: 2cm, y: 1.8cm), numbering: "1 / 1")`,
+      `#set text(font: ("Libertinus Serif", "New Computer Modern"), size: 11.5pt, lang: "${lg}")`,
+      "#set par(justify: true, leading: 0.6em)",
+      "#show heading.where(level: 1): set text(size: 16pt)",
+      "#show heading.where(level: 2): set text(size: 13pt)",
+      "#set table(stroke: 0.5pt, inset: 5pt)",
+      "#show table.cell.where(y: 0): strong",
+      `#let ism = [*To'garak:* ${nm} #h(1fr) *Ism:* #box(width: 4cm, repeat[.]) #h(1fr) *Sana:* #box(width: 2.5cm, repeat[.])]`,
+      "#let joy(w) = box(width: w, repeat[.])", "",
+      "- Tuzilish: har bo'lim «=» sarlavha bilan; texnologik xarita, kuzatuv mezonlari va javoblar kaliti — #table(...) va table.header(...) bilan.",
+      "- Har tarqatma material, har variant va javoblar kaliti yangi sahifadan (#pagebreak()); har tarqatma varag'i tepasida #ism.",
+      "- Javob yoziladigan bo'sh joylar — #joy(3cm); refleksiya kartochkalari bitta sahifada 2×2 #grid(...) ichida, kesish uchun uzuq chiziqli chegara bilan.",
+      "- Krossvord — #table: raqamli va bo'sh kataklar, javoblarsiz; javoblari kalitda.",
+      "- Formulalar $...$ ichida. Oddiy matndagi # $ * _ @ < > belgilarini teskari chiziq bilan yozing (\\#, \\$, \\*, \\_, \\@).",
+      "- Kod ishga tushira olsangiz (Python yoki typst), faylni PDF ga kompilyatsiya qiling, xato bo'lsa tuzating va PDF faylni ham bering.",
+      "- Kod ishga tushira olmasangiz, oxirida shu yo'riqnomani yozing: typst.app → «New project» → kodni main.typ ga qo'ying → «Export» → PDF.", ""];
+  }
   const role = () => `Siz tajribali o'qituvchi-metodist va maktab to'garagi rahbarisiz. O'zbekiston umumta'lim maktabidagi to'garak mashg'ulotlari uchun ${TYPN[O.typ]} tayyorlaysiz.`;
   const parts = (c) => [...(O.typ !== "tar" ? [...partIsh(c), ""] : []), ...(O.typ !== "ish" ? [...partTar(c), ""] : [])];
   function one(c, R, r) {
-    return [role(), "", `Quyidagi mashg'ulot uchun ${TYPN[O.typ]} tayyorlang.`, "", "KIRISH MA'LUMOTLARI", ...info(c, R, r), "", ...rules(c), "", ...parts(c),
+    return [role(), "", `Quyidagi mashg'ulot uchun ${TYPN[O.typ]} tayyorlang.`, "", "KIRISH MA'LUMOTLARI", ...info(c, R, r), "", ...rules(c), "", ...parts(c), ...(O.fmt === "typ" ? typst(c, false) : []),
       "JAVOB SHAKLI", `- Avval ${O.typ === "tar" ? "tarqatma materiallarni" : "dars ishlanmani"} yozing${O.typ === "both" ? ", keyin tarqatma materiallarni" : ""}; har bo'lim yangi sarlavhadan boshlansin.`,
       "- Oxirida: «Taxminlar» (agar bo'lsa) va chop etish ro'yxati (nima, necha nusxa)."].join("\n");
   }
@@ -102,7 +128,7 @@ const TGRP = (() => {
       "ISHLASH TARTIBI", `- Javob uzun bo'lgani uchun bitta javobda ${p === 1 ? "faqat 1 ta" : `${p} tadan`} mashg'ulot yozing, keyin to'xtab: «Keyingisi uchun “davom et” deb yozing» deng.`,
       "- Har mashg'ulot «№. Mavzu — sana» sarlavhasi bilan boshlansin va quyidagi tuzilishda to'liq bo'lsin (qisqartirmang, «yuqoridagi kabi» demang).",
       "- Mavzular ketma-ket: har biri oldingisiga tayansin, misol, o'yin va topshiriqlar takrorlanmasin.", "",
-      ...rules(c), "", ...parts(c), "JAVOB SHAKLI", "- Oxirida: «Taxminlar» (agar bo'lsa) va chop etish ro'yxati (nima, necha nusxa)."].join("\n");
+      ...rules(c), "", ...parts(c), ...(O.fmt === "typ" ? typst(c, true) : []), "JAVOB SHAKLI", "- Oxirida: «Taxminlar» (agar bo'lsa) va chop etish ro'yxati (nima, necha nusxa)."].join("\n");
   }
   function rowsOf(c) {
     const R = rowsAll(c), t = H.today();
@@ -145,6 +171,8 @@ const TGRP = (() => {
       <div class="g-fld"><span class="g-lbl">Nima tayyorlansin</span><div class="g-chips eq3">${chip("tgtp", "ish", O.typ, "Dars ishlanma")}${chip("tgtp", "tar", O.typ, "Tarqatma")}${chip("tgtp", "both", O.typ, "Ikkalasi")}</div></div>
       <div class="g-fld"><span class="g-lbl">Hajmi</span><div class="g-chips eq2">${chip("tgln", "short", O.len, "Qisqa")}${chip("tgln", "full", O.len, "Batafsil")}</div></div>
       <div class="g-fld"><span class="g-lbl">Javob tili</span><div class="g-chips eq3">${chip("tglg", "lat", O.lang, "Lotin")}${chip("tglg", "kir", O.lang, "Кирилл")}${chip("tglg", "ru", O.lang, "Rus")}</div></div>
+      <div class="g-fld"><span class="g-lbl">Natija shakli</span><div class="g-chips eq2">${chip("tgfm", "txt", O.fmt, "Matn", "Word'ga ko'chiriladi")}${chip("tgfm", "typ", O.fmt, "Typst → PDF", "A4 ga tayyor PDF")}</div>
+        ${O.fmt === "typ" ? `<div class="tgrp-hint">SI to'liq <b>Typst</b> kodi yozadi (kod ishga tushira olsa — tayyor PDF ham beradi). Kodni <a href="https://typst.app" target="_blank" rel="noopener">typst.app</a> ga qo'yib, bepul PDF qilasiz.</div>` : ""}</div>
       <details class="tgrp-det" ${O.det ? "open" : ""}><summary>To'garak ma'lumotlari <span class="tgrp-auto">o'zi to'ldirildi</span></summary><div>
         <div class="tgrp-kv"><span><i>To'garak:</i> <b>${H.e(c.name)}</b></span><span><i>A'zolar:</i> <b>${mem(c).length} nafar</b></span><span><i>Sinflar:</i> <b>${ag ? H.e(ag.replace(" o'quvchilari", "")) : "a'zolarga sinf yozilmagan"}</b></span><span><i>Davomiylik:</i> <b>${dur(c)} daqiqa</b></span></div>
         <span class="g-muted tgrp-tip">Bular A'zolar va Sozlamalar bo'limidan olinadi.</span>
@@ -155,8 +183,8 @@ const TGRP = (() => {
         <span class="g-muted tgrp-tip">Yo'nalish, daraja, jihozlar va istak shu to'garak uchun eslab qolinadi.</span></div></details>`;
     const prev = cur ? `<div class="g-row" style="flex-wrap:nowrap"><b style="flex:1">Prompt</b><span class="g-muted g-num" style="font-size:12.5px">≈ ${cur.t.length.toLocaleString("ru")} belgi</span></div>
         ${P.length > 1 ? `<div class="tgrp-nav"><button class="g-btn sm" type="button" data-tgpi="-1" ${O.pi ? "" : "disabled"} aria-label="Oldingi">‹</button><b class="g-num">${O.pi + 1} / ${P.length} · ${H.e(cur.h)}</b><button class="g-btn sm" type="button" data-tgpi="1" ${O.pi < P.length - 1 ? "" : "disabled"} aria-label="Keyingi">›</button></div>` : ""}
-        <pre class="tgrp-txt">${H.e(cur.t).replace(/^([0-9]-QISM\.[^\n]*|VAZIFA\.[^\n]*|KIRISH MA'LUMOTLARI[^\n]*|UMUMIY TALABLAR|JAVOB SHAKLI|MAVZULAR[^\n]*|ISHLASH TARTIBI)$/gm, "<b>$1</b>")}</pre>
-        <div class="tgrp-steps"><div><b>1. Nusxalang</b>yoki yuklab oling</div><div><b>2. SI'ga qo'ying</b>ChatGPT, Claude yoki Gemini chatiga</div><div><b>3. Natijani Word'ga</b>ko'chirib, A4 ga chop eting</div></div>`
+        <pre class="tgrp-txt">${H.e(cur.t).replace(/^([0-9]-QISM\.[^\n]*|VAZIFA\.[^\n]*|KIRISH MA'LUMOTLARI[^\n]*|UMUMIY TALABLAR|JAVOB SHAKLI|MAVZULAR[^\n]*|ISHLASH TARTIBI|NATIJA SHAKLI[^\n]*)$/gm, "<b>$1</b>")}</pre>
+        <div class="tgrp-steps"><div><b>1. Nusxalang</b>yoki yuklab oling</div><div><b>2. SI'ga qo'ying</b>ChatGPT, Claude yoki Gemini chatiga</div>${O.fmt === "typ" ? `<div><b>3. PDF qiling</b>Typst kodini typst.app → Export → PDF</div>` : `<div><b>3. Natijani Word'ga</b>ko'chirib, A4 ga chop eting</div>`}</div>`
       : `<div class="tgrp-hint w"><b>Mavzu tanlanmagan.</b> Ro'yxatdan kamida bittasini belgilang.</div>`;
     const foot = O.dl ? `<span class="g-muted tgrp-q">Qaysi shaklda yuklab olinsin?${P.length > 1 ? ` (${P.length} ta prompt bitta faylda)` : ""}</span><button class="g-btn" type="button" data-tgsave="doc">Word (.doc)</button><button class="g-btn" type="button" data-tgsave="txt">Matn (.txt)</button><button class="g-btn ghost" type="button" data-tgdl aria-label="Bekor qilish">✕</button>`
       : `${O.msg ? `<span class="tgrp-msg" role="status">✓ ${H.e(O.msg)}</span>` : `<span class="g-muted tgrp-q tgrp-nosend">Dastur SI'ga hech narsa yubormaydi.</span>`}<button class="g-btn" type="button" data-tgdl ${cur ? "" : "disabled"}>Yuklab olish</button><button class="g-btn tgrp-go" type="button" data-tgcopy ${cur ? "" : "disabled"}>${P.length > 1 ? `<span class="tgrp-long">Shu promptni nusxalash</span><span class="tgrp-short">Nusxalash</span>` : "Nusxalash"}</button>`;
@@ -182,6 +210,7 @@ const TGRP = (() => {
       act("[data-tgtp]", (b) => { O.typ = b.dataset.tgtp; keep(); });
       act("[data-tgln]", (b) => { O.len = b.dataset.tgln; keep(); });
       act("[data-tglg]", (b) => { O.lang = b.dataset.tglg; keep(); });
+      act("[data-tgfm]", (b) => { O.fmt = b.dataset.tgfm; keep(); });
       act("[data-tglv]", (b) => { setAi("lvl", b.dataset.tglv); });
       act("[data-tgpi]", (b) => { O.pi += +b.dataset.tgpi; });
       act("[data-tgdl]", () => { O.dl = !O.dl; O.msg = ""; });
@@ -207,7 +236,7 @@ const TGRP = (() => {
   }
   // Word: HTML hujjat (.doc) — Word, LibreOffice, WPS ochadi; Markdown jadval — haqiqiy jadval
   function docHtml(P) {
-    const e = H.e, head = /^([0-9]-QISM\.|VAZIFA\.|KIRISH MA'LUMOTLARI|UMUMIY TALABLAR|JAVOB SHAKLI|MAVZULAR|ISHLASH TARTIBI)/;
+    const e = H.e, head = /^([0-9]-QISM\.|VAZIFA\.|KIRISH MA'LUMOTLARI|UMUMIY TALABLAR|JAVOB SHAKLI|MAVZULAR|ISHLASH TARTIBI|NATIJA SHAKLI)/;
     const body = P.map((p, i) => {
       let h = "", tb = [];
       const flush = () => { if (!tb.length) return; const rows = tb.filter((r) => !/^\|[-| ]+\|$/.test(r)).map((r) => r.replace(/^\||\|$/g, "").split("|").map((x) => x.trim()));
