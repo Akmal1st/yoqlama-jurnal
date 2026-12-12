@@ -4597,6 +4597,22 @@ test("Alifbo: yangi alifbo ekran, Excel va Telegram'da, ma'lumot o'zgarmaydi (al
       });
       assert.deepEqual(xl, ["2-çorak", "F.I.Ş.", "Özlaştiriş"]);
       assert.deepEqual(tgb, ["Örtaça", "zaxira.json"]);
+      // Telegram'ga PDF: fayl nomidagi yangi harflar (ö ğ ş ç) tushib qolmaydi — «Telegram xabarlari» o'chiq bo'lsa ham (eksport fayli)
+      const pdfNames = [];
+      await page.route("https://api.telegram.org/**", async (route) => {
+        const t = (route.request().postDataBuffer() || Buffer.alloc(0)).toString("utf8"), m = t.match(/filename="([^"]+)"/);
+        if (m) pdfNames.push(m[1]);
+        return route.fulfill({status: 200, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify({ok: true, result: {message_id: 1}})});
+      });
+      for (const tgOpt of [true, false]) {
+        await page.evaluate(async (t) => {
+          D.web.alf.tg = t; tgSet({token: "123456789:AAHabcdefghijklmnopqrstuvwxyz", chat: 777});
+          await PTG.run(async () => new Blob(["%PDF-1.4"], {type: "application/pdf"}), "7-A Shodmonov Cho'lpon O'g'il 2-chorak", "📄 O'rtacha");
+          tgSet({token: "", chat: ""}); D.web.alf.tg = true;
+        }, tgOpt);
+      }
+      assert.deepEqual(pdfNames, ["7-A Şodmonov Çölpon Öğil 2-çorak.pdf", "7-A Şodmonov Çölpon Öğil 2-çorak.pdf"]);
+      await page.unroute("https://api.telegram.org/**");
       // qaytarish
       await page.evaluate(() => { D.web.alf.m = "h"; save(); render(); });
       assert.ok((await page.evaluate(() => document.querySelector("#main").textContent)).includes("Shodmonov Cho'lpon 1"));

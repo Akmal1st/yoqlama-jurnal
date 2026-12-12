@@ -121,7 +121,7 @@ test("havola: Telegram xabari kechikib qayta ishlansa ham eskirmaydi (xabar vaqt
     S.ctx.tick();
     assert.ok(S.log.some((x) => x.m === "sendMessage" && x.p.chat_id === T2 && /Havola eskirgan/.test(x.p.text)));
   } finally { vm.runInContext("Date.now = this.__now", S.ctx); }
-  assert.equal(S.get({}).v, 7); assert.equal(S.get({}).tick, true);
+  assert.equal(S.get({}).v, 8); assert.equal(S.get({}).tick, true);
 });
 
 test("eski Cloudflare webhook'i qolgan bo'lsa (409), server uni o'zi o'chiradi va xabarni oladi", () => {
@@ -148,7 +148,7 @@ test("eMaktab: server faqat emaktab.uz so'rovlarini uzatadi, cookie va qayta yo'
   assert.equal(S.log.filter((x) => x.m === "fetchAll").length, 1, "bir yo'la (parallel)");
   assert.equal(calls.length, 3); assert.equal(calls[2].p.cookie, "a=1"); assert.ok(calls.every((x) => x.p.redirects === false));
   assert.equal(S.log.filter((x) => x.m === "fetchAll").length, 1, "bir yo'la (parallel)");
-  assert.equal(S.get({}).v, 7);
+  assert.equal(S.get({}).v, 8);
   assert.ok(![...S.props.keys()].some((k) => /emk|pass|cook/i.test(k)), "hech narsa saqlanmaydi");
 });
 
@@ -160,4 +160,15 @@ test("admin: ulanishda va whoAmI bilan ilova adminni o'zi aniqlaydi (Ota-onalar 
   assert.deepEqual(api(S, t.key, "whoAmI").result, {adm: false});
   assert.equal(api(S, "soxta", "whoAmI").error_code, 401);
   assert.equal(S.log.filter((x) => x.m === "whoAmI").length, 0, "Telegram'ga so'rov ketmaydi");
+});
+
+test("fayl nomi: yangi alifbo harflari (ö ğ ş ç), kirill va tutuq Telegram'ga UTF-8 bo'lib boradi", () => {
+  const S = mk();
+  const {key} = connect(S, T1, "tE1234567890abcdefXY");
+  const name = "7-A Çorak hisoboti — Ödamlar, Ğalaba, Şarq, Ma'rifat, Кирилл \"q\".pdf", pdf = Buffer.from("%PDF-1.4 ö");
+  const r = api(S, key, "sendDocument", {chat_id: String(T1), caption: "📄 Ç ş"}, {document: {n: name, t: "application/pdf", b: pdf.toString("base64")}});
+  assert.equal(r.ok, true);
+  const sd = S.log.at(-1);
+  assert.deepEqual(sd.p.document, {size: pdf.length, type: "application/pdf", name: name.replace(/"/g, "%22")});
+  assert.equal(sd.p.caption, "📄 Ç ş"); assert.equal(sd.p.chat_id, String(T1));
 });

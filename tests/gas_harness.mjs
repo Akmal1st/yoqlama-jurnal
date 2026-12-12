@@ -6,6 +6,23 @@ import {createHash, randomUUID} from "node:crypto";
 const CODE = readFileSync(new URL("../bot-server/gas/Code.gs", import.meta.url), "utf8");
 const signed = (buf) => [...buf].map((b) => (b > 127 ? b - 256 : b));
 
+// Code.gs multipart_ yig'gan forma → {p: maydonlar (fayl: {size, type, name}), raw: {maydon: {bytes}}}; nom brauzerdagi kabi UTF-8 baytlarda
+export function parseMultipart(buf, bd) {
+  const p = {}, raw = {}, sep = Buffer.from("--" + bd);
+  let i = buf.indexOf(sep);
+  if (i !== 0) throw new Error("multipart boshi noto'g'ri");
+  for (;;) {
+    i += sep.length;
+    if (buf.slice(i, i + 4).toString() === "--\r\n") return {p, raw};
+    if (buf.slice(i, i + 2).toString() !== "\r\n") throw new Error("multipart chegarasi noto'g'ri");
+    const he = buf.indexOf("\r\n\r\n", i), head = buf.slice(i + 2, he).toString("utf8"), next = buf.indexOf(sep, he);
+    const body = buf.slice(he + 4, next - 2), name = head.match(/ name="([^"]*)"/)[1], fn = head.match(/ filename="([^"]*)"/);
+    if (fn) { const type = (head.match(/Content-Type: (.+)/) || [])[1]; p[name] = {size: body.length, type, name: fn[1]}; raw[name] = {bytes: body}; }
+    else p[name] = body.toString("utf8");
+    i = next;
+  }
+}
+
 // emk(url, opt) → {status, headers, body} — soxta emaktab.uz (ilovaning o'zidan import sinovlari uchun)
 export function makeGas({token = "TOK", admins = "100", secret = "sir", bot = "YoqlamaJurnalbot", emk = null} = {}) {
   const props = new Map([["BOT_TOKEN", token], ["ADMIN_IDS", admins], ["SETUP_SECRET", secret]]);
@@ -32,7 +49,12 @@ export function makeGas({token = "TOK", admins = "100", secret = "sir", bot = "Y
       getUuid: () => randomUUID(),
       base64Decode: (b) => signed(Buffer.from(b, "base64")),
       base64Encode: (b) => Buffer.from(b.map((x) => (x + 256) % 256)).toString("base64"),
-      newBlob: (bytes, type, name) => ({blob: true, size: bytes.length, type, name, bytes: Buffer.from(bytes.map((b) => (b + 256) % 256))}),
+      newBlob: (bytes, type, name) => {
+        const o = {blob: true, type, name, bytes: Buffer.from(typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes.map((b) => (b + 256) % 256))};
+        o.size = o.bytes.length;
+        return Object.assign(o, {getName: () => o.name, getContentType: () => o.type, getBytes: () => signed(o.bytes),
+          setDataFromString: (s, cs) => { if (!/^utf-?8$/i.test(cs)) throw new Error("charset"); o.bytes = Buffer.from(String(s), "utf8"); o.size = o.bytes.length; return o; }});
+      },
     },
     ContentService: {MimeType: {JSON: "json"}, createTextOutput: (t) => ({t, setMimeType() { return this; }})},
     LockService: {getScriptLock: () => ({tryLock: () => true, releaseLock() {}})},
@@ -48,8 +70,9 @@ export function makeGas({token = "TOK", admins = "100", secret = "sir", bot = "Y
       if (fm) { log.push({m: "file", p: {id: fm[2]}}); const b = fm[1] === token && files[fm[2]]; return {getResponseCode: () => (b ? 200 : 404), getContentText: () => (b ? b.toString("utf8") : "")}; }
       const m = String(url).match(/\/bot([^/]+)\/(\w+)$/);
       if (!m || m[1] !== token) throw new Error("faqat Telegram'ga: " + url);
-      let p = {}; const raw = opt.payload || {};
+      let p = {}, raw = opt.payload || {};
       if (opt.contentType === "application/json") p = JSON.parse(opt.payload);
+      else if (/^multipart\/form-data; boundary=/.test(opt.contentType || "")) { const f = parseMultipart(Buffer.from(opt.payload.map((b) => (b + 256) % 256)), opt.contentType.split("boundary=")[1]); p = f.p; raw = f.raw; }
       else for (const [k, v] of Object.entries(opt.payload || {})) p[k] = v && v.blob ? {size: v.size, type: v.type, name: v.name} : v;
       log.push({m: m[2], p});
       if (m[2] === "getUpdates" && hook.url) return {getResponseCode: () => 409, getContentText: () => JSON.stringify({ok: false, error_code: 409, description: "Conflict: can't use getUpdates method while webhook is active"})};

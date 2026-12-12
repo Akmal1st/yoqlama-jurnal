@@ -509,7 +509,7 @@ const PTG = (() => {
   async function run(make, name, caption, btn) {
     if (!tgOn()) { if (await confirmBox("Telegram ulanmagan", "PDF hisobot «Telegram'ga zaxira» ulangan botingizga boradi. Hozir ulaysizmi?", "Ulash")) { S.sec = 5; go("settings"); } return; }
     if (busy) return; busy = true; const t0 = btn && btn.textContent; if (btn) { btn.disabled = true; btn.textContent = "⏳ PDF…"; }
-    try { toast("PDF tayyorlanmoqda…"); const b = await make(); await send(b, name, caption); toast("📄 PDF hisobot Telegram'ga yuborildi"); return true; }
+    try { toast("PDF tayyorlanmoqda…"); const b = await make(); await PTG.send(b, name, caption); toast("📄 PDF hisobot Telegram'ga yuborildi"); return true; }
     catch (e) { console.warn("PDF/Telegram:", e); toast(e.net ? tgErrTxt(e) : e.message && /Telegram|Bad Request|Forbidden|Unauthorized/.test(e.message) ? tgErrTxt(e) : `PDF yuborilmadi: ${e.message}`); }
     finally { busy = false; if (btn) { btn.disabled = false; btn.textContent = t0; } }
   }
