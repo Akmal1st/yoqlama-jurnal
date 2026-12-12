@@ -12,7 +12,7 @@
    Script Properties (qo'lda kiritiladi): BOT_TOKEN, ADMIN_IDS ("123,456"), SETUP_SECRET.  Yo'riqnoma: bot-server/gas/README.md */
 
 var APP_URL = "https://akmal1st.github.io/yoqlama-jurnal/";
-var VER = 7;   // kod versiyasi: manzil ochilganda ko'rinadi — Apps Script'da yangilangani shu bilan tekshiriladi
+var VER = 8;   // kod versiyasi: manzil ochilganda ko'rinadi — Apps Script'da yangilangani shu bilan tekshiriladi
 var LINK_TTL = 30 * 60;   // soniya: tugma bosilgandan «Boshlash» xabarigacha (xabar vaqti bo'yicha, serverga yetib kelish vaqti emas)
 var T_RE = /^[A-Za-z0-9_-]{16,64}$/;
 var METHODS = {sendMessage: 0, sendPhoto: 0, sendDocument: 0, pinChatMessage: 0, unpinChatMessage: 0, deleteMessage: 0,
@@ -196,10 +196,28 @@ function relay_(b) {
   var payload = {}, f = b.f || {}, files = false;
   for (var k in p) payload[k] = typeof p[k] === "string" ? p[k] : JSON.stringify(p[k]);
   for (var n in f) { payload[n] = Utilities.newBlob(Utilities.base64Decode(f[n].b), f[n].t || "application/octet-stream", f[n].n || n); files = true; }
-  var opt = {method: "post", payload: payload, muteHttpExceptions: true};
+  var opt = files ? multipart_(payload) : {method: "post", payload: payload, muteHttpExceptions: true};
   if (!files && !Object.keys(payload).length) opt = {method: "post", muteHttpExceptions: true};
   var r = UrlFetchApp.fetch("https://api.telegram.org/bot" + env_("BOT_TOKEN") + "/" + m, opt);
   return ContentService.createTextOutput(r.getContentText()).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Faylli so'rov forma (multipart) qilib qo'lda yig'iladi: UrlFetchApp o'zi yig'sa fayl nomidagi ASCII bo'lmagan harflar
+// (yangi alifboning ö ğ ş ç, kirill …) yo'qolardi, Telegram esa nomni faqat UTF-8 baytlarda (filename="…") tushunadi — brauzer ham shunday yuboradi.
+function multipart_(payload) {
+  var bd = "yj" + Utilities.getUuid().replace(/-/g, ""), out = [];
+  function add(s) { var b = Utilities.newBlob("").setDataFromString(s, "UTF-8").getBytes(); for (var i = 0; i < b.length; i += 8192) Array.prototype.push.apply(out, b.slice(i, i + 8192)); }
+  function q(s) { return String(s).replace(/"/g, "%22").replace(/\r/g, "%0D").replace(/\n/g, "%0A"); }
+  for (var k in payload) {
+    var v = payload[k];
+    add("--" + bd + "\r\nContent-Disposition: form-data; name=\"" + q(k) + "\"");
+    if (typeof v === "string") { add("\r\n\r\n" + v + "\r\n"); continue; }
+    add("; filename=\"" + q(v.getName() || k) + "\"\r\nContent-Type: " + (v.getContentType() || "application/octet-stream") + "\r\n\r\n");
+    var b = v.getBytes(); for (var i = 0; i < b.length; i += 8192) Array.prototype.push.apply(out, b.slice(i, i + 8192));
+    add("\r\n");
+  }
+  add("--" + bd + "--\r\n");
+  return {method: "post", contentType: "multipart/form-data; boundary=" + bd, payload: out, muteHttpExceptions: true};
 }
 
 // O'qituvchining o'z chatida qadalgan zaxira faylini o'qib berish. Brauzer api.telegram.org/file/… ni o'qiy olmaydi (CORS),
