@@ -4023,6 +4023,15 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
         await page.click("[data-tgtp=tar]");
         t = await txt(); assert.ok(!t.includes("1-QISM") && t.includes("VAZIFA. TARQATMA MATERIALLAR"));
         await page.click("[data-tgtp=both]");
+        // natija shakli: Typst → PDF
+        await page.click("[data-tgfm=typ]");
+        t = await txt();
+        assert.ok(t.includes("NATIJA SHAKLI: TYPST HUJJATI (PDF uchun)") && t.includes('#set page(paper: "a4"') && t.includes(`#let ism = [*To'garak:* ${g} #h(1fr)`) && t.includes('lang: "uz"'));
+        assert.ok(!t.includes("Markdown jadvallar"));
+        assert.match(await page.textContent(".tgrp-steps"), /typst\.app/);
+        await page.click("[data-tglg=ru]"); assert.ok((await txt()).includes('lang: "ru"')); await page.click("[data-tglg=lat]");
+        await page.click("[data-tgfm=txt]");
+        assert.ok(!(await txt()).includes("TYPST"));
         // to'garak ma'lumotlari — eslab qolinadi
         if (!(await page.evaluate(() => document.querySelector(".tgrp-det").open))) await page.click(".tgrp-det summary");
         await page.fill("#tg-dir", "Robototexnika va dasturlash"); await page.press("#tg-dir", "Tab");
