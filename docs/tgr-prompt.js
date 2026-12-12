@@ -1,0 +1,237 @@
+/* ───────── To'garak → Mavzular: «SI uchun prompt» (alohida fayl) ─────────
+   guruhlar.js dan oldin yuklanadi; guruhlar.js o'z yordamchilarini TGRP.init(...) bilan beradi. Faqat c.kind === "club" va yillik reja bor bo'lsa.
+   Dastur SI'ga hech narsa yubormaydi: o'qituvchi promptni nusxalaydi yoki yuklab oladi (Word .doc / matn .txt) va o'zi ChatGPT, Claude yoki Gemini'ga qo'yadi.
+
+   Ma'lumot: c.gai = {dir: "yo'nalishi", lvl: "beg"|"mix"|"adv", eq: "jihozlar", note: "qo'shimcha istak"} — to'garak uchun eslab qolinadi.
+   Tanlovlar (tur, hajm, til, shakl) — localStorage «yoqlama_tgrp». */
+const TGRP = (() => {
+  let H = null;
+  const O = {sc: "one", one: "", sel: {}, mode: "each", pi: 0, typ: "both", len: "full", lang: "lat", det: false, dl: false, msg: ""};
+  try { const p = JSON.parse(localStorage.getItem("yoqlama_tgrp")) || {}; for (const k of ["typ", "len", "lang", "mode"]) if (typeof p[k] === "string") O[k] = p[k]; } catch (err) { /* sozlama yo'q */ }
+  const keep = () => { try { localStorage.setItem("yoqlama_tgrp", JSON.stringify({typ: O.typ, len: O.len, lang: O.lang, mode: O.mode})); } catch (err) { /* saqlanmadi */ } };
+  const on = (c) => !!c && c.kind === "club" && typeof TPTM !== "undefined" && TPTM.has(c);
+  const ICO = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 2l1.9 5.6L17.5 9.5l-5.6 1.9L10 17l-1.9-5.6L2.5 9.5l5.6-1.9zM18.5 13l.95 2.55L22 16.5l-2.55.95L18.5 20l-.95-2.55L15 16.5l2.55-.95z"/></svg>`;
+  const MG = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
+  const WL = ["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"];
+  const dm = (d) => `${+d.slice(8, 10)}-${MG[+d.slice(5, 7) - 1]}`;
+  const sTxt = (s) => s.h > 1 ? `${s.t} (${s.k + 1}/${s.h})` : s.t;
+  const qOf = (d) => { try { return typeof quarterOf === "function" ? quarterOf(d) || 0 : 0; } catch (err) { return 0; } };
+  const rowsAll = (c) => TPTM.layout(c).rows.filter((r) => r.n);
+  const ai = (c) => Object.assign({dir: "", lvl: "mix", eq: "", note: ""}, c.gai || {});
+  const mem = (c) => (c.students || []).filter((s) => !s.off);
+
+  /* ── kirish ma'lumotlari ── */
+  function ages(c) {
+    const g = [...new Set(mem(c).map((s) => parseInt(String(s.cls || ""), 10)).filter((x) => x >= 1 && x <= 11))].sort((a, b) => a - b);
+    if (!g.length) return "";
+    const lo = g[0], hi = g[g.length - 1];
+    return lo === hi ? `${lo}-sinf o'quvchilari (${lo + 6}–${lo + 7} yosh)` : `${lo}–${hi}-sinf o'quvchilari (${lo + 6}–${hi + 6} yosh)`;
+  }
+  const grp = (n) => { if (n < 8) return "juftliklarda ishlash"; const g = Math.max(2, Math.round(n / 6)), a = Math.floor(n / g), b = Math.ceil(n / g); return `${g} ta guruh, har birida ${a}${a !== b ? `–${b}` : ""} nafar`; };
+  const kindName = (c) => { try { return TGR.KIND[TGR.kindOf(c)][0].toLowerCase(); } catch (err) { return "maktab to'garagi"; } };
+  const dur = (c) => +c.gdur || 90;
+  const durTxt = (c) => { const m = dur(c), h = Math.round(m / 45 * 10) / 10; return `${m} daqiqa (${String(h).replace(".", ",")} akademik soat${m >= 80 ? ", o'rtada 5 daqiqalik tanaffus bilan" : ""})`; };
+  const LANG = {lat: "o'zbek tilida, lotin yozuvida", kir: "o'zbek tilida, kirill yozuvida (ўзбек тилида, кирилл ёзувида)", ru: "rus tilida (на русском языке)"};
+  const LVL = {beg: "boshlang'ich — mavzu bilan birinchi marta tanishadi", mix: "aralash — boshlang'ich va o'rta darajadagi a'zolar birga", adv: "yuqori — olimpiada va tanlovlarga tayyorlanayotgan, qiziquvchan a'zolar"};
+  const TYPN = {ish: "dars ishlanma", tar: "tarqatma materiallar", both: "dars ishlanma va tarqatma materiallar"};
+  const clubLine = (c) => { const a = ai(c); return `- To'garak: «${c.name}» (${a.dir.trim() ? `yo'nalishi: ${a.dir.trim()}; ` : ""}${kindName(c)})`; };
+  function common(c) {
+    const a = ai(c), n = mem(c).length, ag = ages(c);
+    return [`- A'zolar: ${n} nafar${ag ? `, ${ag}` : ""}; guruh ishi uchun: ${grp(n)}`, `- Davomiyligi: ${durTxt(c)}`, `- Daraja: ${LVL[a.lvl] || LVL.mix}`,
+      `- Mavjud jihozlar: ${a.eq.trim() || "oddiy sinf xonasi: doska, marker, qog'oz"}`, ...(a.note.trim() ? [`- Rahbarning qo'shimcha istagi: ${a.note.trim()}`] : [])];
+  }
+  function info(c, R, r) {
+    const i = R.findIndex((x) => x.d === r.d), pv = R[i - 1], nx = R[i + 1], q = qOf(r.d);
+    return [clubLine(c), `- Mashg'ulot mavzusi: «${sTxt(r.s)}»`,
+      `- Rejadagi o'rni: ${r.n}-mashg'ulot (jami ${R.length} ta)${q ? `, ${q}-chorak` : ""}, sana: ${dm(r.d)} ${r.d.slice(0, 4)}, ${WL[H.pd(r.d).getDay()]}`,
+      pv ? `- Oldingi mashg'ulot mavzusi: «${sTxt(pv.s)}»` : "- Bu birinchi mashg'ulot", nx ? `- Keyingi mashg'ulot mavzusi: «${sTxt(nx.s)}»` : "- Bu oxirgi mashg'ulot", ...common(c)];
+  }
+  function rules(c) {
+    const m = dur(c);
+    return ["UMUMIY TALABLAR",
+      "- Bu baho qo'yiladigan dars emas, to'garak mashg'uloti: qiziqish uyg'otadigan, amaliy, o'yin va ijodga asoslangan bo'lsin; a'zolarning ko'pchilik vaqti o'zi ishlashga ketsin.",
+      `- Barcha bosqichlar vaqti jami ${m} daqiqaga teng bo'lsin${m >= 80 ? " (tanaffus ham hisobga olinsin)" : ""}.`,
+      "- Oldingi mavzu bilan bog'lang va keyingi mavzuga zamin yarating; boshqa mashg'ulotlardagi narsalarni takrorlamang.",
+      "- Hayotiy misollar O'zbekiston hayotidan bo'lsin (ism, joy nomlari, narsalar).",
+      "- Hamma misol, masala va test javoblarini o'zingiz yechib tekshiring; formulalar va faktlar aniq bo'lsin.",
+      `- Matn ${LANG[O.lang] || LANG.lat} bo'lsin, ${O.lang === "ru" ? "atamalar rus tilidagi darsliklarga mos" : "atamalar O'zbekiston maktab darsliklariga mos"}.`,
+      "- Shakl: sarlavhalar, raqamlangan ro'yxatlar va Markdown jadvallar — Word'ga ko'chirib, A4 ga chop etishga qulay.",
+      "- Ma'lumot yetmasa, savol berib to'xtamang: o'zingiz oqilona taxmin qiling va oxirida «Taxminlar» ro'yxatida ko'rsating.",
+      O.len === "full" ? "- Batafsil yozing: o'qituvchining a'zolarga aytadigan asosiy gaplari va topshiriqlarning to'liq matni bilan." : "- Ixcham yozing: har bo'lim qisqa, faqat eng kerakli narsalar."];
+  }
+  function partIsh(c) {
+    const L = O.len === "full", n = mem(c).length; let k = 0; const b = (t) => `${++k}) ${t}`;
+    return ["1-QISM. DARS ISHLANMA",
+      b("Sarlavha jadvali: to'garak nomi, mavzu, sana, a'zolar soni, davomiyligi, rahbar F.I.Sh. (bo'sh joy: ________)."),
+      b("Maqsadlar: ta'limiy, tarbiyaviy, rivojlantiruvchi — har biri 1–2 gap."),
+      b(`Kutilgan natijalar: «A'zo … qila oladi» shaklida ${L ? "4–5" : "3"} ta, tekshirsa bo'ladigan fe'llar bilan.`),
+      b(`Jihozlar va tayyorgarlik: nimani oldindan tayyorlash va chop etish kerak, necha nusxa (${n} a'zo uchun).`),
+      ...(L ? [b("Asosiy tushunchalar: 5–8 atama va ularning sodda izohi.")] : []),
+      b("Texnologik xarita — jadval ustunlari: № | Bosqich | Vaqt (daq) | O'qituvchi faoliyati | A'zolar faoliyati | Usul va shakl | Natija."),
+      `   Bosqichlar: tashkiliy qism → qiziqtirish (muammoli savol yoki hayotiy vaziyat) → yangi bilim → amaliy ish (guruhlarda)${dur(c) >= 80 ? " → tanaffus" : ""} → o'yin → mustahkamlash → refleksiya → yakun va ixtiyoriy uy topshirig'i.`,
+      b(`Savollar: ${L ? "8" : "5"} ta, osondan qiyinga, har birining qisqa javobi bilan.`),
+      b(`O'yin yoki interaktiv mashq: nomi, qoidasi, vaqti, guruhlarga bo'lish (${grp(n)}), kerakli jihozlar, g'olibni aniqlash.`),
+      b("Differensial yondashuv: tez bajaradiganlar uchun qo'shimcha topshiriq; qiynalayotganlar uchun yordamchi savol yoki namuna."),
+      b("Baholash: baho emas — kuzatuv mezonlari jadvali (Mezon | Boshlang'ich | Yaxshi | A'lo) va rag'batlantirish usuli (yulduzcha, ball, sertifikat)."),
+      b("Xavfsizlik va tartib: ishlatiladigan jihozlar (o'tkir, elektr, kimyoviy va h.k.) va harakatli o'yinlar bo'yicha qoidalar."),
+      ...(L ? [b("Rahbar uchun eslatma: bo'lishi mumkin bo'lgan qiyinchiliklar va ularning yechimi; vaqt yetmasa nimani qisqartirish mumkin.")] : [])];
+  }
+  function partTar(c) {
+    const L = O.len === "full", n = mem(c).length, v = L ? 3 : 2; let k = 0; const b = (t) => `${++k}) ${t}`;
+    return [`${O.typ === "both" ? "2-QISM" : "VAZIFA"}. TARQATMA MATERIALLAR`,
+      `Har bir material A4 varaqqa chop etishga tayyor bo'lsin; tepasida: «To'garak: ${c.name} · Ism: ________ · Sana: ______».`,
+      b(`Ishchi varaq: ${L ? "6–8" : "5"} ta topshiriq, osondan qiyinga. ${v} ta variant (${["A", "B", "C"].slice(0, v).join(", ")}) — qiyinligi bir xil, son va ma'lumotlari boshqa (yonma-yon o'tirganlar ko'chirmasligi uchun)${n ? `. Har variant ~${Math.ceil(n / v)} nusxa` : ""}.`),
+      b("Yodnoma: mavzuning asosiy qoida va tushunchalari yarim betda, sxema yoki jadval bilan — a'zolar o'zi bilan olib ketadi."),
+      b(L ? "Test: 10 ta savol, har birida 4 ta javob varianti (A–D). Krossvord: 8–10 so'z — raqamlangan katakli jadval (Markdown) va «Gorizontal / Vertikal» savollari." : "Test: 6 ta savol, har birida 4 ta javob varianti (A–D)."),
+      b(`Refleksiya kartochkasi: 3–4 savol (Bugun nimani bildim? Nima qiyin bo'ldi? Nimani o'rganmoqchiman?) — A4 ga 4 tadan sig'adigan qilib${n ? `; ${Math.ceil(n / 4)} varaq kerak bo'ladi` : ""}.`),
+      ...(L ? [b("Rag'batlantirish kartochkasi yoki kichik sertifikat matni: «Mashg'ulot faoli».")] : []),
+      b("Javoblar kaliti: hamma variantlar, test va krossvord javoblari — alohida, oxirida (a'zolarga tarqatilmaydi).")];
+  }
+  const role = () => `Siz tajribali o'qituvchi-metodist va maktab to'garagi rahbarisiz. O'zbekiston umumta'lim maktabidagi to'garak mashg'ulotlari uchun ${TYPN[O.typ]} tayyorlaysiz.`;
+  const parts = (c) => [...(O.typ !== "tar" ? [...partIsh(c), ""] : []), ...(O.typ !== "ish" ? [...partTar(c), ""] : [])];
+  function one(c, R, r) {
+    return [role(), "", `Quyidagi mashg'ulot uchun ${TYPN[O.typ]} tayyorlang.`, "", "KIRISH MA'LUMOTLARI", ...info(c, R, r), "", ...rules(c), "", ...parts(c),
+      "JAVOB SHAKLI", `- Avval ${O.typ === "tar" ? "tarqatma materiallarni" : "dars ishlanmani"} yozing${O.typ === "both" ? ", keyin tarqatma materiallarni" : ""}; har bo'lim yangi sarlavhadan boshlansin.`,
+      "- Oxirida: «Taxminlar» (agar bo'lsa) va chop etish ro'yxati (nima, necha nusxa)."].join("\n");
+  }
+  const perAns = () => O.typ === "both" && O.len === "full" ? 1 : O.typ === "both" || O.len === "full" ? 2 : 3;
+  function many(c, rows) {
+    const p = perAns();
+    return [role(), "", `Quyidagi ${rows.length} ta mashg'ulotning har biri uchun ${TYPN[O.typ]} tayyorlang.`, "", "KIRISH MA'LUMOTLARI (hamma mashg'ulotlar uchun bir xil)", clubLine(c), ...common(c), "",
+      "MAVZULAR (jadvaldagi tartibda)", "| № | Sana | Chorak | Mavzu |", "|---|---|---|---|", ...rows.map((r) => `| ${r.n} | ${dm(r.d)} | ${qOf(r.d) || "—"} | ${sTxt(r.s).replace(/\|/g, "/")} |`), "",
+      "ISHLASH TARTIBI", `- Javob uzun bo'lgani uchun bitta javobda ${p === 1 ? "faqat 1 ta" : `${p} tadan`} mashg'ulot yozing, keyin to'xtab: «Keyingisi uchun “davom et” deb yozing» deng.`,
+      "- Har mashg'ulot «№. Mavzu — sana» sarlavhasi bilan boshlansin va quyidagi tuzilishda to'liq bo'lsin (qisqartirmang, «yuqoridagi kabi» demang).",
+      "- Mavzular ketma-ket: har biri oldingisiga tayansin, misol, o'yin va topshiriqlar takrorlanmasin.", "",
+      ...rules(c), "", ...parts(c), "JAVOB SHAKLI", "- Oxirida: «Taxminlar» (agar bo'lsa) va chop etish ro'yxati (nima, necha nusxa)."].join("\n");
+  }
+  function rowsOf(c) {
+    const R = rowsAll(c), t = H.today();
+    if (O.sc === "one") return R.filter((r) => r.d === O.one);
+    if (O.sc === "all") return R;
+    if (O.sc === "next") return R.filter((r) => r.d >= t);
+    if (/^q[1-4]$/.test(O.sc)) return R.filter((r) => qOf(r.d) === +O.sc[1]);
+    return R.filter((r) => O.sel[r.d]);
+  }
+  function prompts(c) {
+    const R = rowsAll(c), rows = rowsOf(c);
+    if (!rows.length) return [];
+    if (rows.length === 1) return [{h: `${rows[0].n}. ${sTxt(rows[0].s)}`, t: one(c, R, rows[0])}];
+    if (O.mode === "big") return [{h: `${rows.length} ta mavzu — bitta prompt`, t: many(c, rows)}];
+    return rows.map((r) => ({h: `${r.n}. ${sTxt(r.s)}`, t: one(c, R, r)}));
+  }
+
+  /* ── Mavzular bo'limidagi tugmalar ── */
+  const rowBtn = (c, r) => on(c) && r.n ? `<button class="g-btn sm tgrp-b" type="button" data-tgrp1="${r.d}" aria-label="Shu mavzu uchun SI prompt" title="Shu mavzu uchun SI prompt">${ICO}<span>Prompt</span></button>` : "";
+  const box = (c) => on(c) ? `<div class="tgrp-box"><span class="tgrp-ic">${ICO}</span><div><b>Dars ishlanma va tarqatma uchun prompt</b><small>Hamma, qolgan, chorak yoki tanlangan mavzular uchun · ChatGPT, Claude, Gemini'ga qo'yiladi</small></div><button class="g-btn tgrp-go" type="button" data-tgrpa>SI uchun prompt</button></div>` : "";
+
+  /* ── oyna ── */
+  const chip = (attr, v, cur, lab, sm, dis) => `<button type="button" class="g-chip ${cur === v ? "on" : ""}" data-${attr}="${v}" aria-pressed="${cur === v}" ${dis ? "disabled" : ""}><b>${lab}</b>${sm != null ? `<small>${sm}</small>` : ""}</button>`;
+  function dlgHtml(c) {
+    const R = rowsAll(c), rows = rowsOf(c), P = prompts(c), multi = rows.length > 1, t = H.today(), a = ai(c);
+    if (O.pi >= P.length) O.pi = 0;
+    const cur = P[O.pi], qc = (q) => R.filter((r) => qOf(r.d) === q).length, ns = R.filter((r) => O.sel[r.d]).length;
+    const r1 = O.sc === "one" ? R.find((r) => r.d === O.one) : null;
+    const scope = r1 ? `<div class="tgrp-hint"><b>${r1.n}-mashg'ulot</b> · ${dm(r1.d)} · ${H.e(sTxt(r1.s))}<br><button class="g-btn sm ghost tgrp-lnk" type="button" data-tgsc="next">Boshqa mavzularni tanlash ›</button></div>`
+      : `<div class="g-fld"><span class="g-lbl">Qaysi mavzular</span><div class="g-chips tgrp-c4">
+        ${[["all", "Hammasi", R.length], ["next", "Qolganlari", R.filter((r) => r.d >= t).length], ["pick", "Tanlash", ns || "…"], ["q1", "1-chorak", qc(1)], ["q2", "2-chorak", qc(2)], ["q3", "3-chorak", qc(3)], ["q4", "4-chorak", qc(4)]]
+          .map(([k, l, n]) => chip("tgsc", k, O.sc, l, n === 0 ? "mavzu yo'q" : `${n} ta`, n === 0)).join("")}</div>
+        ${O.sc === "pick" ? `<div class="tgrp-sel">${R.map((r) => `<label><input type="checkbox" data-tgsel="${r.d}" ${O.sel[r.d] ? "checked" : ""}><small>${+r.d.slice(8, 10)} ${MG[+r.d.slice(5, 7) - 1].slice(0, 3)}</small><span>${r.n}. ${H.e(sTxt(r.s))}</span></label>`).join("")}</div>` : ""}</div>`;
+    const mode = multi ? `<div class="g-fld"><span class="g-lbl">Prompt shakli</span><div class="g-chips eq2">${chip("tgmd", "each", O.mode === "big" ? "big" : "each", "Mavzu-mavzu", `${rows.length} ta alohida prompt`)}${chip("tgmd", "big", O.mode === "big" ? "big" : "each", "Bitta prompt", "SI ketma-ket yozadi")}</div>
+      ${O.mode === "big" && rows.length > 12 ? `<div class="tgrp-hint w"><b>${rows.length} ta mavzu ko'p.</b> SI bitta suhbatda oxirigacha yozmasligi mumkin — chorak bo'yicha tanlang yoki «Mavzu-mavzu» qiling.</div>`
+        : O.mode === "big" ? `<div class="tgrp-hint">SI har javobda ${perAns() === 1 ? "1 ta" : `${perAns()} ta`} mavzu yozib to'xtaydi — «davom et» deb yozsangiz keyingisini beradi.</div>`
+          : `<div class="tgrp-hint">Har mavzu — o'z prompti (eng sifatli natija). ‹ › bilan o'tib, birma-bir nusxalaysiz; yuklab olsangiz hammasi bitta faylda.</div>`}</div>` : "";
+    const ag = ages(c);
+    const opts = `${scope}${mode}
+      <div class="g-fld"><span class="g-lbl">Nima tayyorlansin</span><div class="g-chips eq3">${chip("tgtp", "ish", O.typ, "Dars ishlanma")}${chip("tgtp", "tar", O.typ, "Tarqatma")}${chip("tgtp", "both", O.typ, "Ikkalasi")}</div></div>
+      <div class="g-fld"><span class="g-lbl">Hajmi</span><div class="g-chips eq2">${chip("tgln", "short", O.len, "Qisqa")}${chip("tgln", "full", O.len, "Batafsil")}</div></div>
+      <div class="g-fld"><span class="g-lbl">Javob tili</span><div class="g-chips eq3">${chip("tglg", "lat", O.lang, "Lotin")}${chip("tglg", "kir", O.lang, "Кирилл")}${chip("tglg", "ru", O.lang, "Rus")}</div></div>
+      <details class="tgrp-det" ${O.det ? "open" : ""}><summary>To'garak ma'lumotlari <span class="tgrp-auto">o'zi to'ldirildi</span></summary><div>
+        <div class="tgrp-kv"><span><i>To'garak:</i> <b>${H.e(c.name)}</b></span><span><i>A'zolar:</i> <b>${mem(c).length} nafar</b></span><span><i>Sinflar:</i> <b>${ag ? H.e(ag.replace(" o'quvchilari", "")) : "a'zolarga sinf yozilmagan"}</b></span><span><i>Davomiylik:</i> <b>${dur(c)} daqiqa</b></span></div>
+        <span class="g-muted tgrp-tip">Bular A'zolar va Sozlamalar bo'limidan olinadi.</span>
+        <div class="g-fld"><label for="tg-dir">Yo'nalishi / fan <span class="g-muted">(ixtiyoriy)</span></label><input id="tg-dir" class="g-inp" data-tgai="dir" maxlength="80" value="${H.e(a.dir)}" placeholder="Masalan: matematika, robototexnika, ingliz tili"></div>
+        <div class="g-fld"><span class="g-lbl">A'zolar darajasi</span><div class="g-chips eq3 tgrp-lv">${chip("tglv", "beg", a.lvl, "Boshlang'ich")}${chip("tglv", "mix", a.lvl, "Aralash")}${chip("tglv", "adv", a.lvl, "Yuqori")}</div></div>
+        <div class="g-fld"><label for="tg-eq">Mavjud jihozlar</label><textarea id="tg-eq" class="g-inp tgrp-ta" rows="2" data-tgai="eq" maxlength="300" placeholder="Doska, proyektor, kompyuter, rangli qog'oz…">${H.e(a.eq)}</textarea></div>
+        <div class="g-fld"><label for="tg-nt">Qo'shimcha istak <span class="g-muted">(ixtiyoriy)</span></label><textarea id="tg-nt" class="g-inp tgrp-ta" rows="2" data-tgai="note" maxlength="500" placeholder="Masalan: ko'proq o'yin bo'lsin">${H.e(a.note)}</textarea></div>
+        <span class="g-muted tgrp-tip">Yo'nalish, daraja, jihozlar va istak shu to'garak uchun eslab qolinadi.</span></div></details>`;
+    const prev = cur ? `<div class="g-row" style="flex-wrap:nowrap"><b style="flex:1">Prompt</b><span class="g-muted g-num" style="font-size:12.5px">≈ ${cur.t.length.toLocaleString("ru")} belgi</span></div>
+        ${P.length > 1 ? `<div class="tgrp-nav"><button class="g-btn sm" type="button" data-tgpi="-1" ${O.pi ? "" : "disabled"} aria-label="Oldingi">‹</button><b class="g-num">${O.pi + 1} / ${P.length} · ${H.e(cur.h)}</b><button class="g-btn sm" type="button" data-tgpi="1" ${O.pi < P.length - 1 ? "" : "disabled"} aria-label="Keyingi">›</button></div>` : ""}
+        <pre class="tgrp-txt">${H.e(cur.t).replace(/^([0-9]-QISM\.[^\n]*|VAZIFA\.[^\n]*|KIRISH MA'LUMOTLARI[^\n]*|UMUMIY TALABLAR|JAVOB SHAKLI|MAVZULAR[^\n]*|ISHLASH TARTIBI)$/gm, "<b>$1</b>")}</pre>
+        <div class="tgrp-steps"><div><b>1. Nusxalang</b>yoki yuklab oling</div><div><b>2. SI'ga qo'ying</b>ChatGPT, Claude yoki Gemini chatiga</div><div><b>3. Natijani Word'ga</b>ko'chirib, A4 ga chop eting</div></div>`
+      : `<div class="tgrp-hint w"><b>Mavzu tanlanmagan.</b> Ro'yxatdan kamida bittasini belgilang.</div>`;
+    const foot = O.dl ? `<span class="g-muted tgrp-q">Qaysi shaklda yuklab olinsin?${P.length > 1 ? ` (${P.length} ta prompt bitta faylda)` : ""}</span><button class="g-btn" type="button" data-tgsave="doc">Word (.doc)</button><button class="g-btn" type="button" data-tgsave="txt">Matn (.txt)</button><button class="g-btn ghost" type="button" data-tgdl aria-label="Bekor qilish">✕</button>`
+      : `${O.msg ? `<span class="tgrp-msg" role="status">✓ ${H.e(O.msg)}</span>` : `<span class="g-muted tgrp-q tgrp-nosend">Dastur SI'ga hech narsa yubormaydi.</span>`}<button class="g-btn" type="button" data-tgdl ${cur ? "" : "disabled"}>Yuklab olish</button><button class="g-btn tgrp-go" type="button" data-tgcopy ${cur ? "" : "disabled"}>${P.length > 1 ? `<span class="tgrp-long">Shu promptni nusxalash</span><span class="tgrp-short">Nusxalash</span>` : "Nusxalash"}</button>`;
+    return `<div class="g-dlg tgrp" role="dialog" aria-modal="true" aria-label="SI uchun prompt">
+      <div class="tgrp-hd"><span class="tgrp-hic">${ICO}</span><h2>SI uchun prompt</h2><button class="g-btn sm ghost" type="button" data-x aria-label="Yopish">✕</button></div>
+      <div class="tgrp-grid"><div class="tgrp-opt">${opts}</div><div class="tgrp-prev">${prev}</div></div>
+      <div class="tgrp-ft">${foot}</div></div>`;
+  }
+  let C = null, mt = 0;
+  function open(c, sc, d) {
+    C = c; O.sc = sc; O.pi = 0; O.dl = false; O.msg = "";
+    if (sc === "one") O.one = d;
+    redraw(true);
+  }
+  function redraw(fresh) {
+    const old = document.querySelector(".tgrp"), st = old && !fresh ? old.scrollTop : 0, so = old && !fresh ? (old.querySelector(".tgrp-sel") || {}).scrollTop || 0 : 0;
+    H.openLayer(dlgHtml(C), true, (w) => {
+      const dl = H.q(".tgrp", w); dl.scrollTop = st; const sl = H.q(".tgrp-sel", w); if (sl) sl.scrollTop = so;
+      const act = (sel, fn) => H.qa(sel, w).forEach((b) => b.onclick = () => { fn(b); redraw(); });
+      act("[data-tgsc]", (b) => { if (b.dataset.tgsc === "pick" && O.sc === "one" && O.one) O.sel = {[O.one]: true}; O.sc = b.dataset.tgsc; O.pi = 0; });
+      act("[data-tgmd]", (b) => { O.mode = b.dataset.tgmd; O.pi = 0; keep(); });
+      act("[data-tgtp]", (b) => { O.typ = b.dataset.tgtp; keep(); });
+      act("[data-tgln]", (b) => { O.len = b.dataset.tgln; keep(); });
+      act("[data-tglg]", (b) => { O.lang = b.dataset.tglg; keep(); });
+      act("[data-tglv]", (b) => { setAi("lvl", b.dataset.tglv); });
+      act("[data-tgpi]", (b) => { O.pi += +b.dataset.tgpi; });
+      act("[data-tgdl]", () => { O.dl = !O.dl; O.msg = ""; });
+      H.qa("[data-tgsel]", w).forEach((i) => i.onchange = () => { if (i.checked) O.sel[i.dataset.tgsel] = true; else delete O.sel[i.dataset.tgsel]; O.pi = 0; redraw(); });
+      H.qa("[data-tgai]", w).forEach((i) => i.onchange = () => { setAi(i.dataset.tgai, i.value); redraw(); });
+      const det = H.q(".tgrp-det", w); if (det) det.ontoggle = () => { O.det = det.open; };
+      const cp = H.q("[data-tgcopy]", w); if (cp) cp.onclick = () => { const p = prompts(C)[O.pi]; if (p) copy(p.t); };
+      H.qa("[data-tgsave]", w).forEach((b) => b.onclick = () => save(b.dataset.tgsave));
+    });
+  }
+  function setAi(k, v) {
+    const g = Object.assign({}, C.gai || {}), lim = {dir: 80, eq: 300, note: 500}[k];
+    v = lim ? String(v).trim().slice(0, lim) : v;
+    if (v && !(k === "lvl" && v === "mix")) g[k] = v; else delete g[k];
+    if (Object.keys(g).length) C.gai = g; else delete C.gai;
+    H.save();
+  }
+  const say = (m) => { O.msg = m; redraw(); clearTimeout(mt); mt = setTimeout(() => { if (O.msg === m && document.querySelector(".tgrp")) { O.msg = ""; redraw(); } }, 3500); };
+  function copy(t) {
+    const ok = () => say("Nusxalandi — endi ChatGPT, Claude yoki Gemini'ga qo'ying");
+    const fb = () => { const a = document.createElement("textarea"); a.value = t; a.style.position = "fixed"; a.style.opacity = "0"; document.body.append(a); a.select(); let r = false; try { r = document.execCommand("copy"); } catch (err) { /* bo'lmadi */ } a.remove(); if (r) ok(); else say("Nusxalab bo'lmadi — «Yuklab olish» dan foydalaning"); };
+    try { navigator.clipboard.writeText(t).then(ok, fb); } catch (err) { fb(); }
+  }
+  // Word: HTML hujjat (.doc) — Word, LibreOffice, WPS ochadi; Markdown jadval — haqiqiy jadval
+  function docHtml(P) {
+    const e = H.e, head = /^([0-9]-QISM\.|VAZIFA\.|KIRISH MA'LUMOTLARI|UMUMIY TALABLAR|JAVOB SHAKLI|MAVZULAR|ISHLASH TARTIBI)/;
+    const body = P.map((p, i) => {
+      let h = "", tb = [];
+      const flush = () => { if (!tb.length) return; const rows = tb.filter((r) => !/^\|[-| ]+\|$/.test(r)).map((r) => r.replace(/^\||\|$/g, "").split("|").map((x) => x.trim()));
+        h += `<table>${rows.map((r, k) => `<tr>${r.map((x) => k ? `<td>${e(x)}</td>` : `<th>${e(x)}</th>`).join("")}</tr>`).join("")}</table>`; tb = []; };
+      for (const l of p.t.split("\n")) { if (/^\|/.test(l)) { tb.push(l); continue; } flush(); h += head.test(l) ? `<h3>${e(l)}</h3>` : l.trim() ? `<p>${e(l)}</p>` : ""; }
+      flush();
+      return `${i ? `<br clear="all" style="page-break-before:always">` : ""}${P.length > 1 ? `<h2>${i + 1}/${P.length} · ${e(p.h)}</h2>` : ""}${h}`;
+    }).join("");
+    return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>SI uchun prompt</title>
+<style>body{font:12pt "Times New Roman",serif}h2{font-size:14pt}h3{font-size:12pt;margin:12pt 0 4pt}p{margin:0 0 3pt}table{border-collapse:collapse;margin:4pt 0}td,th{border:1px solid #000;padding:2pt 5pt;font-size:11pt}</style></head><body>${body}</body></html>`;
+  }
+  const fname = (s) => String(s).replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  function save(kind) {
+    const P = prompts(C), rows = rowsOf(C); if (!P.length) return;
+    const nm = `${fname(C.name)} — ${rows.length === 1 ? `${rows[0].n}-mavzu` : `${rows.length} mavzu`} prompt.${kind}`;
+    const txt = P.length > 1 ? P.map((p, i) => `===== ${i + 1}/${P.length} · ${p.h} =====\n\n${p.t}`).join("\n\n\n") : P[0].t;
+    try {
+      if (kind === "doc") download(nm, "﻿" + docHtml(P), "application/msword"); else download(nm, "﻿" + txt, "text/plain;charset=utf-8");
+      O.dl = false; say(`«${nm}» yuklab olindi`);
+    } catch (err) { O.dl = false; say("Yuklab bo'lmadi"); }
+  }
+  function bind(m, c) {
+    if (!on(c)) return;
+    H.qa("[data-tgrp1]", m).forEach((b) => b.onclick = () => open(c, "one", b.dataset.tgrp1));
+    H.qa("[data-tgrpa]", m).forEach((b) => b.onclick = () => open(c, O.sc === "one" ? "next" : O.sc));
+  }
+  return {init: (h) => { H = h; }, on, rowBtn, box, bind, prompts, rowsOf, docHtml, ages, _O: O};
+})();

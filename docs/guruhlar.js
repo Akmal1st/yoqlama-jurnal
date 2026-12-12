@@ -74,6 +74,7 @@ const TPT = (() => {
     save: () => save(), draw: () => draw(), toast: (x) => toast(x)});
   TGR.init({e, q, qa, pd, iso, dm, wdOf, today, isLesson, WDS, MN, MG, timeOf, daysOf: (c) => daysOf(c), lessonDay: (c, d) => lessonDay(c, d), holi: (d) => holi(d),
     allOf: (c) => allOf(c), inG: (s, d) => inG(s, d), since: (s) => since(s), actOn: (c, d) => actOn(c, d), cntOn: (c, d) => cntOn(c, d), save: () => save(), draw: () => draw(), toast: (x) => toast(x)});
+  TGRP.init({e, q, qa, pd, today, openLayer: (...a) => openLayer(...a), save: () => save(), toast: (x) => toast(x)});
   const T = {scr: "home", gi: -1, tab: "att", day: "", mo: "", av: "day", flt: "all", arch: false, rqo: false, cf: null};
   const G = () => D.classes[T.gi];
 
@@ -653,6 +654,7 @@ const TPT = (() => {
       if (c.kind === "club") { const nx = {"": "c", c: "sb", sb: "sz", sz: ""}[TGR.st(s, d)]; setClub(c, s, d, nx); } else mark(c, s, d, (s.marks || {})[d] !== "ot"); save(); draw(); });
     qa("[data-came]", m).forEach((b) => b.onclick = () => { const c = G(), s = c.students[+b.dataset.came]; mark(c, s, T.day, s.marks[T.day] !== "ot"); save(); draw(); });
     if (T.scr === "grp" && isG(G())) TPTM.bind(m, G());
+    if (T.scr === "grp" && isG(G()) && T.tab === "top") TGRP.bind(m, G());
     qa("[data-all]", m).forEach((al) => al.onclick = () => { const c = G(), club = c.kind === "club"; c.students.filter((s) => inG(s, T.day) && (!club || !TGR.st(s, T.day))).forEach((s) => club ? setClub(c, s, T.day, "c") : mark(c, s, T.day, true)); save(); draw(); toast(club ? "Belgisizlar «keldi» deb belgilandi" : "Hammasi keldi deb belgilandi"); });
     // to'garak
     const gc = () => G();

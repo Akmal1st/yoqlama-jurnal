@@ -87,6 +87,7 @@ const TPTM = (() => {
         <span class="g-tno g-num">${r.n || (r.off ? "—" : "＊")}</span>
         <span class="g-ttx">${r.off ? `<i>Dars bo'lmadi</i>` : r.own ? `${H.e(r.own)} <small>boshqa mavzu</small>` : H.e(sTxt(r.s))}</span>
         ${st === "now" ? `<span class="g-pill p-acc">Bugun</span>` : st === "past" && !r.off ? `<span class="g-tok" aria-label="o'tildi">✓</span>` : ""}
+        ${typeof TGRP !== "undefined" ? TGRP.rowBtn(c, r) : ""}
         <button class="g-btn sm ghost" type="button" data-tpe="${r.d}" aria-label="O'zgartirish">✎</button></div>`;
     }
     return `<div class="g-card g-tsum">
@@ -96,6 +97,7 @@ const TPTM = (() => {
         <div class="g-tbar"><i style="width:${pct}%"></i></div>
         <div class="g-row g-num" style="font-size:13px;gap:6px 14px"><span><b>${done}</b> / ${L.total} dars o'tildi</span><span class="g-muted">${left > 0 ? `${left} darsga kun yetmadi` : L.end ? `reja ${H.dm(L.end)} ${L.end.slice(0, 4)} da tugaydi` : ""}</span></div>
         ${cur ? `<div class="g-tnext"><small>${cur.d === t ? "Bugungi mavzu" : `Keyingi dars — ${H.dm(cur.d)}, ${H.WL[H.wdOf(cur.d)]}`}</small><b>${cur.n}. ${H.e(sTxt(cur.s))}</b></div>` : `<div class="g-tnext"><small>Reja</small><b>Hamma mavzular o'tildi</b></div>`}
+        ${typeof TGRP !== "undefined" ? TGRP.box(c) : ""}
       </div>
       <div class="g-row"><div class="g-seg"><button type="button" data-tpf="next" class="${T.flt === "next" ? "on" : ""}">Qolganlari</button><button type="button" data-tpf="past" class="${T.flt === "past" ? "on" : ""}">O'tilganlar</button><button type="button" data-tpf="all" class="${T.flt === "all" ? "on" : ""}">Hammasi</button></div></div>
       <div class="g-card g-tlist">${body || `<div class="g-muted">${T.flt === "past" ? "Hali o'tilgan mavzu yo'q." : "Qolgan mavzu yo'q."}</div>`}</div>
