@@ -72,7 +72,9 @@ const TPT = (() => {
   TPTM.init({e, q, qa, pd, iso, dm, wdOf, today, isLesson, sched, WDS, WL, MN, cntOn: (c, d) => cntOn(c, d), actOn: (c, d) => actOn(c, d), acct: (c, s) => acct(c, s), inG: (s, d) => inG(s, d),
     openLayer: (...a) => openLayer(...a), closeLayer: () => closeLayer(), hdr: (t) => hdr(t), confirmG: (...a) => confirmG(...a), dayPicker: (o) => dayPicker(o),
     save: () => save(), draw: () => draw(), toast: (x) => toast(x)});
-  const T = {scr: "home", gi: -1, tab: "att", day: "", mo: "", av: "day", flt: "all", arch: false};
+  TGR.init({e, q, qa, pd, iso, dm, wdOf, today, isLesson, WDS, MN, MG, timeOf, daysOf: (c) => daysOf(c), lessonDay: (c, d) => lessonDay(c, d), holi: (d) => holi(d),
+    allOf: (c) => allOf(c), inG: (s, d) => inG(s, d), since: (s) => since(s), actOn: (c, d) => actOn(c, d), cntOn: (c, d) => cntOn(c, d), save: () => save(), draw: () => draw(), toast: (x) => toast(x)});
+  const T = {scr: "home", gi: -1, tab: "att", day: "", mo: "", av: "day", flt: "all", arch: false, rqo: false, cf: null};
   const G = () => D.classes[T.gi];
 
   function statusPill(c, s) {
@@ -114,7 +116,7 @@ const TPT = (() => {
       const dueN = c.kind === "paid" ? c.students.filter((s) => acct(c, s).due).length : 0;
       return `<button class="g-gcard" type="button" data-g="${ci}">
         <div class="g-row" style="gap:8px;flex-wrap:nowrap"><h2 style="flex:1;min-width:0">${e(c.name)}</h2>${c.kind === "paid" ? `<span class="g-pill p-acc">Pullik</span>` : `<span class="g-pill p-club">To'garak</span>`}</div>
-        <div class="g-meta">${!c.garch && lessonDay(c, t) ? `<span class="g-pill p-ok">Bugun${timeOf(c) ? " " + timeOf(c) : ""}</span>` : ""}${dueN ? `<span class="g-pill p-bad">${dueN} ta to'lov kutilmoqda</span>` : ""}</div>
+        <div class="g-meta">${!c.garch && lessonDay(c, t) ? `<span class="g-pill p-ok">Bugun${timeOf(c) ? " " + timeOf(c) : ""}</span>` : ""}${dueN ? `<span class="g-pill p-bad">${dueN} ta to'lov kutilmoqda</span>` : ""}${c.kind === "club" && !c.garch && TGR.badN(c) ? `<span class="g-pill p-warn">${TGR.badN(c)} ta talab bajarilmagan</span>` : ""}</div>
         ${!c.garch && lessonDay(c, t) && TPTM.todayLine(c) ? `<div class="g-muted g-ttoday">Bugun: ${e(TPTM.todayLine(c))}</div>` : ""}
         <div class="g-foot"><span>${e(sched(c))}</span><span class="g-sp"></span><span class="g-num">${c.students.length} o'quvchi</span></div></button>`;
     }).join("")}${T.arch ? "" : `<button class="g-add" type="button" data-new>＋ Guruh qo'shish</button>`}</div>
@@ -123,18 +125,20 @@ const TPT = (() => {
 
   /* ── 2. guruh ── */
   function groupHtml() {
-    const c = G(), paid = c.kind === "paid";
-    const tabs = [["att", "Yo'qlama"], ["stu", "O'quvchilar"]].concat(paid ? [["pay", "To'lovlar"]] : [], [["top", "Mavzular"]]);
+    const c = G(), paid = c.kind === "paid", club = c.kind === "club";
+    const tabs = club ? [["att", "Yo'qlama"], ["stu", "A'zolar"], ["top", "Mavzular"], ["jur", "Jurnal"], ["set", "Sozlamalar"]]
+      : [["att", "Yo'qlama"], ["stu", "O'quvchilar"]].concat(paid ? [["pay", "To'lovlar"]] : [], [["top", "Mavzular"]]);
     if (!tabs.some(([k]) => k === T.tab)) T.tab = "att";
     return `<div class="g-head"><div class="g-t">
       <button class="g-back" type="button" data-home>‹ Guruhlar</button>
       <h1>${e(c.name)}</h1>
-      <div class="g-row" style="gap:6px">${paid ? `<span class="g-pill p-acc">Pullik</span>` : `<span class="g-pill p-club">To'garak</span>`}${c.garch ? `<span class="g-pill p-warn">Arxivda</span>` : ""}<span class="g-pill p-mut">${e(sched(c))}</span><span class="g-pill p-mut">${c.students.length} o'quvchi</span>
+      <div class="g-row" style="gap:6px">${paid ? `<span class="g-pill p-acc">Pullik</span>` : `<span class="g-pill p-club">To'garak</span>`}${club ? `<span class="g-pill p-mut">${TGR.KIND[TGR.kindOf(c)][0]}</span>` : ""}${c.garch ? `<span class="g-pill p-warn">Arxivda</span>` : ""}<span class="g-pill p-mut">${e(sched(c))}</span><span class="g-pill p-mut">${c.students.length} ${club ? "a'zo" : "o'quvchi"}</span>
       ${paid ? (c.packs || []).map((p) => `<span class="g-pill p-mut">${e(p.name)} — ${som(p.sum)}</span>`).join("") : ""}</div></div>
-      <button class="g-btn" type="button" data-set>Guruh sozlamalari</button></div>
-    <div class="g-row"><div class="g-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${T.tab === k}" data-tab="${k}" class="${T.tab === k ? "on" : ""}">${t}</button>`).join("")}</div>
+      ${club ? "" : `<button class="g-btn" type="button" data-set>Guruh sozlamalari</button>`}</div>
+    ${club ? TGR.reqBar(c, T.rqo) : ""}
+    <div class="g-row"><div class="g-tabs ${club ? "tg-tabs" : ""}" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${T.tab === k}" data-tab="${k}" class="${T.tab === k ? "on" : ""}">${t}</button>`).join("")}</div>
       ${T.tab === "att" && c.students.length ? `<span class="g-sp"></span><div class="g-seg" role="group" aria-label="Ko'rinish"><button type="button" data-av="day" class="${T.av !== "grid" ? "on" : ""}">Kun</button><button type="button" data-av="grid" class="${T.av === "grid" ? "on" : ""}">Oy jadvali</button></div>` : ""}</div>
-    ${T.tab === "att" ? attHtml(c) : T.tab === "stu" ? stuHtml(c) : T.tab === "top" ? TPTM.tabHtml(c) : payHtml(c)}`;
+    ${T.tab === "att" ? attHtml(c) : T.tab === "stu" ? (club ? clubStuHtml(c) : stuHtml(c)) : T.tab === "top" ? TPTM.tabHtml(c) : T.tab === "jur" ? TGR.jurHtml(c) : T.tab === "set" ? `<div class="g-card tg-set" id="tg-set"></div>` : payHtml(c)}`;
   }
   // o'quvchi guruhda qaysi kundan bor: qo'shilgan sana (s.joined) yoki birinchi kelgan kuni — qaysi biri oldin bo'lsa
   const since = (s) => { const f = Object.keys(s.marks || {}).filter((d) => s.marks[d] === "ot").sort()[0] || "", j = /^\d{4}-\d\d-\d\d$/.test(String(s.joined || "")) ? s.joined : ""; return j && f ? (f < j ? f : j) : j || f; };
@@ -159,20 +163,21 @@ const TPT = (() => {
   }
   // Kun: oylik kalendar + tanlangan kun ro'yxati
   function dayHtml(c) {
-    const d = T.day, t = today(), n = cntOn(c, d), mo = T.mo, ds = daysOf(c), f = pd(mo + "-01"), off = (f.getDay() + 6) % 7;
+    const d = T.day, t = today(), n = cntOn(c, d), mo = T.mo, ds = daysOf(c), f = pd(mo + "-01"), off = (f.getDay() + 6) % 7, club = c.kind === "club";
+    const mk = (x) => club ? TGR.marked(c, x) : cntOn(c, x) > 0;
     let cal = [1, 2, 3, 4, 5, 6, 0].map((w) => `<span class="h ${ds.includes(w) ? "ls" : ""}">${WDS[w]}</span>`).join("");
     for (let i = 0; i < off; i++) cal += "<span></span>";
     for (const x of monthDays(mo)) {
       const k = cntOn(c, x), fut = x > t, l = lessonDay(c, x), na = actOn(c, x).length;
-      const cls = ["g-dc", l ? "les" : "", isLesson(c, x) && holi(x) ? "hol" : "", x === t ? "today" : "", fut ? "fut" : "", x === d ? "sel" : "", !fut && l && k ? "done" : "", !fut && l && !k && na && x !== t ? "miss" : ""].join(" ");
+      const cls = ["g-dc", l ? "les" : "", isLesson(c, x) && holi(x) ? "hol" : "", x === t ? "today" : "", fut ? "fut" : "", x === d ? "sel" : "", !fut && l && mk(x) ? "done" : "", !fut && l && !mk(x) && na && x !== t ? "miss" : ""].join(" ");
       cal += `<button type="button" class="${cls}" ${fut ? "disabled" : ""} data-pick="${x}" aria-pressed="${x === d}" aria-label="${dm(x)}${k ? `, ${k} kishi keldi` : ""}"><b class="g-num">${+x.slice(8, 10)}</b><i class="g-num">${k ? k + "/" + na : ""}</i></button>`;
     }
-    const miss = lastLessons(c, 4).filter((x) => x !== t && !cntOn(c, x) && actOn(c, x).length), act = c.students.map((s, si) => ({s, si})).filter(({s}) => inG(s, d)), gone = offOf(c).filter((s) => inG(s, d)), na = act.length + gone.length;
+    const miss = lastLessons(c, 4).filter((x) => x !== t && !mk(x) && actOn(c, x).length), act = c.students.map((s, si) => ({s, si})).filter(({s}) => inG(s, d)), gone = offOf(c).filter((s) => inG(s, d)), na = act.length + gone.length;
     return `<div class="g-dayv">
       <div class="g-card"><div class="g-mh"><h2>${MN[+mo.slice(5) - 1]} ${mo.slice(0, 4)}</h2>${mnav(mo)}</div>
         <div class="g-mcal">${cal}</div>
         <div class="g-legend" style="margin-top:10px"><span><i style="background:var(--g-soft)"></i>dars kuni</span><span><i style="background:var(--g-ok);border-radius:50%;width:8px;height:8px"></i>yo'qlama qilingan</span><span><i style="background:var(--g-warn);border-radius:50%;width:8px;height:8px"></i>dars bo'lgan, belgilanmagan</span>${monthDays(mo).some((x) => isLesson(c, x) && holi(x)) ? `<span><b style="color:var(--g-bad)">12</b> bayram — dars yo'q</span>` : ""}</div></div>
-      <div class="g-card g-dlist"><div class="g-daybar"><span class="g-d">${d === t ? "Bugun, " : ""}${dm(d)}, ${WL[wdOf(d)]}</span>
+      ${club ? clubDay(c, d, miss) : `<div class="g-card g-dlist"><div class="g-daybar"><span class="g-d">${d === t ? "Bugun, " : ""}${dm(d)}, ${WL[wdOf(d)]}</span>
         <span class="g-pill ${n ? "p-ok" : "p-mut"} g-num">Keldi: ${n} / ${na}</span>
         ${act.length ? `<button class="g-btn sm" type="button" data-all>Hammasi keldi</button>` : ""}</div>
         ${TPTM.dayStrip(c, d)}
@@ -185,18 +190,47 @@ const TPT = (() => {
         }).join("")}</div>
         ${gone.length ? `<span class="g-muted" style="font-size:12.5px">Keyinroq guruhdan chiqarilgan: ${gone.map((s) => `${e(s.name)} (${(s.marks || {})[d] === "ot" ? "keldi" : "kelmadi"})`).join(", ")}.</span>` : ""}
         ${act.length < c.students.length ? `<span class="g-muted" style="font-size:12.5px">${c.students.length - act.length} o'quvchi bu kundan keyin qo'shilgan — ro'yxatda yo'q.</span>` : ""}
-        ${miss.length ? `<div class="g-row" style="gap:6px"><span class="g-muted" style="font-size:12.5px">Belgilanmagan darslar:</span>${miss.map((x) => `<button class="g-btn sm" type="button" data-pick="${x}">${dm(x)}</button>`).join("")}</div>` : ""}</div></div>`;
+        ${miss.length ? `<div class="g-row" style="gap:6px"><span class="g-muted" style="font-size:12.5px">Belgilanmagan darslar:</span>${miss.map((x) => `<button class="g-btn sm" type="button" data-pick="${x}">${dm(x)}</button>`).join("")}</div>` : ""}</div>`}</div>`;
+  }
+  // to'garak: dars kunlari orasida ‹ › (bugungacha; bayram — o'tkaziladi, lekin belgilangan bo'lsa qoladi)
+  function stepLesson(c, d, k) {
+    const x = pd(d), t = today();
+    for (let i = 0; i < 120; i++) { x.setDate(x.getDate() + k); const y = iso(x); if (y > t) return ""; if (lessonDay(c, y) || TGR.marked(c, y) || !daysOf(c).length) return y; }
+    return "";
+  }
+  // to'garak yo'qlamasi: har a'zoga ✓ keldi / + sababli / − sababsiz — bitta bosish; tepadagi sonlar — filtr
+  function clubDay(c, d, miss) {
+    const t = today(), act = c.students.map((s, si) => ({s, si})).filter(({s}) => inG(s, d)), gone = offOf(c).filter((s) => inG(s, d)), sd = TGR.sardor(c);
+    const cnt = {c: 0, sb: 0, sz: 0, "": 0}; act.forEach(({s}) => cnt[TGR.st(s, d)]++); gone.forEach((s) => { const v = TGR.st(s, d); if (v) cnt[v]++; });
+    const L = T.cf == null ? act : act.filter(({s}) => TGR.st(s, d) === T.cf), pv = stepLesson(c, d, -1), nx = stepLesson(c, d, 1), ds = daysOf(c);
+    const lab = {c: "keldi", sb: "+ sababli", sz: "− sababsiz", "": "belgisiz"};
+    return `<div class="g-card g-dlist tg-day">
+      <div class="tg-dnav"><button class="g-btn tg-nv" type="button" data-pick="${pv}" ${pv ? "" : "disabled"} aria-label="Oldingi dars">‹</button><b>${d === t ? "Bugun, " : ""}${dm(d)}, ${WL[wdOf(d)]}</b><button class="g-btn tg-nv" type="button" data-pick="${nx}" ${nx ? "" : "disabled"} aria-label="Keyingi dars">›</button></div>
+      ${TPTM.dayStrip(c, d)}
+      ${lessonDay(c, d) || !ds.length ? "" : `<div class="g-note warn"><b>${isLesson(c, d) ? "Bu kun bayram (dam olish kuni)." : "Bu kun jadvalda dars yo'q."}</b> Belgilasangiz — qo'shimcha dars sifatida hisoblanadi.</div>`}
+      ${act.length ? `<div class="tg-cnt">${["c", "sb", "sz", ""].map((k) => `<button type="button" class="k-${k || "un"} ${T.cf === k ? "on" : ""}" data-tgcf="${k}" aria-pressed="${T.cf === k}"><b class="g-num">${cnt[k]}</b><small>${lab[k]}</small></button>`).join("")}</div>
+      ${T.cf != null ? `<div class="g-row"><span class="g-muted" style="font-size:12.5px">Faqat «${lab[T.cf]}» ko'rsatilmoqda</span><button class="g-btn sm ghost" type="button" data-tgcf="x">Hammasini ko'rsatish</button></div>` : ""}
+      <div class="g-row tg-bulk"><button class="g-btn sm pri" type="button" data-all ${cnt[""] ? "" : "disabled"}>Belgisizlar — keldi</button><button class="g-btn sm" type="button" data-allsz ${cnt[""] ? "" : "disabled"}>Belgisizlar — sababsiz</button></div>` : `<div class="g-muted">Bu kunda guruhda hali a'zo bo'lmagan. A'zolar guruhga qo'shilgan kunidan boshlab ko'rinadi.</div>`}
+      <div class="tg-lst">${L.map(({s, si}) => { const v = TGR.st(s, d);
+        return `<div class="tg-mr ${v ? "" : "un"}"><span class="tg-n g-num">${si + 1}</span><span class="tg-t"><b>${e(s.name)}${s === sd ? " ★" : ""}</b><small>${e(s.cls || "")}</small></span>
+          <span class="tg-tri" role="group" aria-label="${e(s.name)}">${[["c", "✓", "Keldi"], ["sb", "+", "Sababli kelmadi"], ["sz", "−", "Sababsiz kelmadi"]].map(([k, x, l]) => `<button type="button" class="${k} ${v === k ? "on" : ""}" data-tgm="${si}|${k}" aria-pressed="${v === k}" aria-label="${l}" title="${l}">${x}</button>`).join("")}</span></div>`; }).join("") || (act.length ? `<div class="g-muted" style="padding:8px 0">Bunday a'zo yo'q.</div>` : "")}</div>
+      ${gone.length ? `<span class="g-muted" style="font-size:12.5px">Keyinroq guruhdan chiqarilgan: ${gone.map((s) => `${e(s.name)} (${({c: "keldi", sb: "sababli", sz: "sababsiz"})[TGR.st(s, d)] || "belgisiz"})`).join(", ")}.</span>` : ""}
+      ${act.length < c.students.length ? `<span class="g-muted" style="font-size:12.5px">${c.students.length - act.length} a'zo bu kundan keyin qo'shilgan — ro'yxatda yo'q.</span>` : ""}
+      ${miss.length ? `<div class="g-row" style="gap:6px"><span class="g-muted" style="font-size:12.5px">Belgilanmagan darslar:</span>${miss.map((x) => `<button class="g-btn sm" type="button" data-pick="${x}">${dm(x)}</button>`).join("")}</div>` : ""}
+      <div class="g-legend"><span>✓ keldi</span><span>+ sababli kelmadi</span><span>− sababsiz kelmadi</span></div>
+      ${act.length ? `<div class="tg-dock"><span class="g-num"><b style="color:var(--g-ok)">${cnt.c}</b> keldi · <b style="color:var(--g-warn)">${cnt.sb}</b> + · <b style="color:var(--g-bad)">${cnt.sz}</b> −${cnt[""] ? ` · <b>${cnt[""]}</b> belgisiz` : ""}</span><button class="g-btn sm pri" type="button" data-all ${cnt[""] ? "" : "disabled"}>Qolgani keldi</button></div>` : ""}</div>`;
   }
   // Oy jadvali: o'quvchilar × dars kunlari (+ kimdir kelgan qo'shimcha kunlar)
   function gridHtml(c) {
-    const t = today(), mo = T.mo, paid = c.kind === "paid";
-    const days = monthDays(mo).filter((x) => x <= t && (lessonDay(c, x) || cntOn(c, x) || !daysOf(c).length) && actOn(c, x).length);
+    const t = today(), mo = T.mo, paid = c.kind === "paid", club = c.kind === "club";
+    const days = monthDays(mo).filter((x) => x <= t && (lessonDay(c, x) || cntOn(c, x) || (club && TGR.marked(c, x)) || !daysOf(c).length) && actOn(c, x).length);
     return `<div class="g-card" style="padding:12px 16px;display:flex;flex-direction:column;gap:4px"><div class="g-mh" style="margin:0"><h2>${MN[+mo.slice(5) - 1]} ${mo.slice(0, 4)} — oylik jadval</h2>${mnav(mo)}</div>
-      <span class="g-muted" style="font-size:13px;line-height:1.4">Har bir katak — bitta dars kuni. Bosish: keldi, yana bosish: bekor. Sariq sarlavha — jadvaldan tashqari qo'shimcha dars. «·» — o'quvchi hali guruhga qo'shilmagan.</span></div>
+      <span class="g-muted" style="font-size:13px;line-height:1.4">Har bir katak — bitta dars kuni. ${club ? "Bosish: ✓ keldi → + sababli → − sababsiz → bo'sh." : "Bosish: keldi, yana bosish: bekor."} Sariq sarlavha — jadvaldan tashqari qo'shimcha dars. «·» — o'quvchi hali guruhga qo'shilmagan.</span></div>
     ${days.length ? `<div class="g-tw"><table class="g-mtab"><thead><tr><th class="nm">O'quvchi</th>${days.map((x) => `<th class="${lessonDay(c, x) ? "" : "ex"} ${x === t ? "td" : ""}" ${TPTM.has(c) ? `title="${e(TPTM.topicOf(c, x))}"` : ""}>${WDS[wdOf(x)]}<b class="g-num">${+x.slice(8, 10)}</b></th>`).join("")}<th class="r">Oyda</th>${paid ? `<th class="r">Qoldiq</th>` : ""}</tr></thead>
       <tbody>${c.students.map((s, si) => {
         const a = paid ? acct(c, s) : null;
-        return `<tr><td class="nm">${e(s.name)}</td>${days.map((x) => { const on = (s.marks || {})[x] === "ot"; if (!inG(s, x)) return `<td><span class="g-pre" title="${e(s.name)} ${dm(since(s))} dan guruhda">·</span></td>`; return `<td><button type="button" class="g-cell ${on ? "on" : ""}" data-cell="${si}|${x}" aria-pressed="${on}" aria-label="${e(s.name)}, ${dm(x)}"><span>✓</span></button></td>`; }).join("")}
+        return `<tr><td class="nm">${e(s.name)}</td>${days.map((x) => { const on = (s.marks || {})[x] === "ot"; if (!inG(s, x)) return `<td><span class="g-pre" title="${e(s.name)} ${dm(since(s))} dan guruhda">·</span></td>`; if (club) { const v = TGR.st(s, x); return `<td><button type="button" class="g-cell ${v === "c" ? "on" : v ? "tg-" + v : ""}" data-cell="${si}|${x}" aria-label="${e(s.name)}, ${dm(x)}: ${({c: "keldi", sb: "sababli", sz: "sababsiz"})[v] || "belgisiz"}"><span>${({c: "✓", sb: "+", sz: "−"})[v] || "✓"}</span></button></td>`; }
+          return `<td><button type="button" class="g-cell ${on ? "on" : ""}" data-cell="${si}|${x}" aria-pressed="${on}" aria-label="${e(s.name)}, ${dm(x)}"><span>✓</span></button></td>`; }).join("")}
           <td class="r g-num"><b>${days.filter((x) => (s.marks || {})[x] === "ot").length}</b></td>${paid ? `<td class="r g-num"><b style="color:${!a.k ? "var(--g-muted)" : a.left < 0 ? "var(--g-bad)" : a.left <= 1 ? "var(--g-warn)" : "var(--g-ok)"}">${a.k ? (a.left > 0 ? "+" : "") + a.left : "—"}</b></td>` : ""}</tr>`;
       }).join("")}</tbody>
       <tfoot><tr><td class="nm">Keldi</td>${days.map((x) => `<td class="g-num">${cntOn(c, x)}/${actOn(c, x).length}</td>`).join("")}<td></td>${paid ? "<td></td>" : ""}</tr></tfoot></table></div>` : `<div class="g-card g-muted">Bu oyda guruhda o'quvchi bo'lgan dars kuni yo'q.</div>`}
@@ -285,7 +319,7 @@ const TPT = (() => {
     const mo = month || t.slice(0, 7), first = pd(mo + "-01"), off = (first.getDay() + 6) % 7, dim = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
     let cal = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"].map((x) => `<span class="h">${x}</span>`).join("");
     for (let i = 0; i < off; i++) cal += "<span></span>";
-    for (let i = 1; i <= dim; i++) { const d = `${mo}-${String(i).padStart(2, "0")}`, on = (s.marks || {})[d] === "ot", pre = !inG(s, d), cls = on ? "c" : pre ? "g-fut" : lessonDay(c, d) && d <= t ? "l" : "";
+    for (let i = 1; i <= dim; i++) { const d = `${mo}-${String(i).padStart(2, "0")}`, on = (s.marks || {})[d] === "ot", pre = !inG(s, d), ab = c.kind === "club" ? (s.abs || {})[d] : "", cls = on ? "c" : pre ? "g-fut" : ab ? "tg-" + ab : lessonDay(c, d) && d <= t ? "l" : "";
       // o'tgan kunlar — bosiladi: keldi / bekor (tezkor yo'qlama); guruhga qo'shilishdan oldingi kunlar — xira
       cal += d <= t && !pre ? `<button type="button" class="${cls} g-num" data-cd="${d}" aria-pressed="${on}" aria-label="${dm(d)}${on ? " — keldi" : ""}">${i}</button>` : `<span class="${cls} g-num">${i}</span>`; }
     let big = "";
@@ -308,26 +342,76 @@ const TPT = (() => {
       <div class="g-card" style="display:flex;flex-direction:column;gap:10px"><div class="g-row" style="flex-wrap:nowrap"><h3 style="flex:1">${MN[+mo.slice(5) - 1]}: kelgan kunlar</h3>
         <span class="g-mnav"><button class="g-btn sm ghost" type="button" data-m="${prevM}" aria-label="Oldingi oy">‹</button><span class="g-pill p-ok g-num">${came(s).filter((d) => d.startsWith(mo)).length} kun</span><button class="g-btn sm ghost" type="button" data-m="${nextM}" aria-label="Keyingi oy" ${nextM > t.slice(0, 7) ? "disabled" : ""}>›</button></span></div>
         <div class="g-cal">${cal}</div>
-        <div class="g-legend"><span><i style="background:var(--g-ok)"></i>keldi</span><span><i style="background:var(--g-soft)"></i>dars bo'lgan, kelmagan</span><span>kunni bosing — keldi / bekor</span></div></div>
+        <div class="g-legend"><span><i style="background:var(--g-ok)"></i>keldi</span><span><i style="background:var(--g-soft)"></i>dars bo'lgan, kelmagan</span>${c.kind === "club" ? `<span><i style="background:var(--g-warn)"></i>sababli</span><span><i style="background:var(--g-bad)"></i>sababsiz</span>` : ""}<span>kunni bosing — keldi / bekor</span></div></div>
       ${paid ? `<div class="g-card" style="display:flex;flex-direction:column;gap:8px"><h3>To'lovlar</h3>${(s.pays || []).length ? s.pays.slice().sort((x, y) => String(y.d).localeCompare(String(x.d))).map((p) => `<div class="g-kv g-num"><span>${p.d ? dm(p.d) : "—"}${p.how ? " · " + e(p.how) : ""}</span><span>${payLessons(c, s, p)} dars · <b>${som(p.sum)}</b> <button class="g-btn sm ghost" type="button" data-pdel="${e(p.id)}" aria-label="To'lovni o'chirish" title="O'chirish">✕</button></span></div>`).join("") : `<span class="g-muted">Hali to'lov yo'q</span>`}</div>` : ""}
       <div class="g-row"><button class="g-btn sm" type="button" data-edit>Ma'lumotni tahrirlash</button><span class="g-sp"></span><button class="g-btn sm dang" type="button" data-off>Guruhdan chiqarish</button></div>
     </aside>`, false, (w) => {
       const pb = q("[data-pay]", w); if (pb) pb.onclick = () => payDialog(si);
       qa("[data-m]", w).forEach((b) => b.onclick = () => studentCard(si, b.dataset.m));
-      qa("[data-cd]", w).forEach((b) => b.onclick = () => { const d = b.dataset.cd; mark(c, s, d, (s.marks || {})[d] !== "ot"); save(); draw(); studentCard(si, mo); });
+      qa("[data-cd]", w).forEach((b) => b.onclick = () => { const d = b.dataset.cd; if (c.kind === "club") setClub(c, s, d, TGR.st(s, d) === "c" ? "" : "c"); else mark(c, s, d, (s.marks || {})[d] !== "ot"); save(); draw(); studentCard(si, mo); });
       const rm = q("[data-remind]", w); if (rm) rm.onclick = () => remind(c, s);
       q("[data-edit]", w).onclick = () => studentDialog(si);
-      q("[data-off]", w).onclick = () => confirmG("Guruhdan chiqarish", `${s.name} guruhdan chiqariladi. Kelgan kunlari va to'lovlari saqlanib qoladi.`, "Chiqarish", () => {
-        const i = c.students.indexOf(s); if (i < 0) return;
-        c.students.splice(i, 1); s.off_at = today(); (c.students_off = c.students_off || []).push(s);
-        save(); draw(); toast(`${s.name} guruhdan chiqarildi`);
-      });
+      q("[data-off]", w).onclick = () => removeStu(c, s);
       qa("[data-pdel]", w).forEach((b) => b.onclick = () => {
         const p = s.pays.find((x) => x.id === b.dataset.pdel); if (!p) return;
         confirmG("To'lovni o'chirish", `${p.d ? dm(p.d) : ""} · ${som(p.sum)} to'lov o'chiriladi.`, "O'chirish", () => {
           s.pays.splice(s.pays.indexOf(p), 1); save(); draw(); studentCard(si, mo); toast("To'lov o'chirildi");
         });
       });
+    });
+  }
+  function removeStu(c, s) {
+    confirmG("Guruhdan chiqarish", c.kind === "club" ? `${s.name} guruhdan chiqariladi. Kelgan kunlari va o'tgan darslar davomati saqlanadi, jurnaldagi «Chiqqan» ustuniga bugungi sana yoziladi. Keyin «Guruhdan chiqarilganlar»dan qaytarish mumkin.` : `${s.name} guruhdan chiqariladi. Kelgan kunlari va to'lovlari saqlanib qoladi.`, "Chiqarish", () => {
+      const i = c.students.indexOf(s); if (i < 0) return;
+      c.students.splice(i, 1); s.off_at = today(); (c.students_off = c.students_off || []).push(s);
+      if (c.gsar === s.id) delete c.gsar;
+      save(); draw(); toast(`${s.name} guruhdan chiqarildi`);
+    });
+  }
+  // to'garak a'zolari: sinfi, ota-ona arizasi, sardor (★), davomat — bitta ro'yxatda
+  const schoolCls = () => D.classes.filter((x) => !isG(x) && x.students && x.students.length);
+  function attPct(c, s) {
+    const P = TGR.period(c), t = today(); let n = 0, k = 0;
+    for (const d of Object.keys(Object.assign({}, s.marks, s.abs))) if (d >= P.from && d <= t && inG(s, d)) { n++; if (s.marks && s.marks[d] === "ot") k++; }
+    return n ? Math.round(k / n * 100) + "%" : "—";
+  }
+  function clubStuHtml(c) {
+    const sd = TGR.sardor(c), ar = c.students.filter((s) => s.ar).length, off = offOf(c).length;
+    return `<div class="g-card tg-stu">
+      <div class="g-row"><b class="g-num">${c.students.length} a'zo</b><span class="g-muted" style="font-size:12.5px">· arizasi bor: ${ar} · sardor: ${sd ? e(sd.name) : "yo'q"}</span><span class="g-sp"></span>
+        ${schoolCls().length ? `<button class="g-btn sm" type="button" data-tgpick>＋ Sinfdan tanlash</button>` : ""}<button class="g-btn sm" type="button" data-addst>＋ Bittasini qo'shish</button></div>
+      ${c.students.length ? `<div class="tg-bulk2"><b style="font-size:12.5px">Hammasiga:</b><button class="g-btn sm" type="button" data-tgallar ${ar === c.students.length ? "disabled" : ""}>Ariza bor</button><span class="g-muted" style="font-size:12.5px">yoki qatordagi tugmani bosing · ★ — sardor</span></div>
+      <datalist id="tg-cls">${[...new Set(schoolCls().map((x) => x.name))].map((n) => `<option value="${e(n)}"></option>`).join("")}</datalist>
+      <div class="tg-sl"><div class="tg-sr tg-sh"><span>№</span><span>A'zo</span><span>Sinfi</span><span>Ota-ona arizasi</span><span>Sardor</span><span>Davomat</span><span></span></div>
+      ${c.students.map((s, si) => `<div class="tg-sr"><span class="tg-n g-num">${si + 1}</span><button class="tg-nm" type="button" data-open="${si}"><b>${e(s.name)}</b></button>
+        <input class="g-inp tg-cl" list="tg-cls" data-tgcl="${si}" value="${e(s.cls || "")}" placeholder="sinf" aria-label="${e(s.name)} — sinfi" maxlength="20">
+        <button class="tg-ar ${s.ar ? "on" : ""}" type="button" data-tgar="${si}" aria-pressed="${!!s.ar}">${s.ar ? `✓ bor · ${s.ar.slice(8, 10)}.${s.ar.slice(5, 7)}` : "Ariza yo'q"}</button>
+        <button class="tg-star ${s === sd ? "on" : ""}" type="button" data-tgsd="${si}" aria-pressed="${s === sd}" aria-label="${e(s.name)} — sardor" title="Sardor">★</button>
+        <span class="tg-pc g-num">${attPct(c, s)}</span>
+        <button class="g-btn sm ghost tg-out" type="button" data-tgout="${si}">Chiqarish</button></div>`).join("")}</div>` : `<div class="g-muted">Guruhda hali a'zo yo'q.</div>`}
+      ${off ? `<button class="g-link" type="button" data-offl>Guruhdan chiqarilganlar (${off})</button>` : ""}</div>`;
+  }
+  // maktab sinflaridan belgilab qo'shish — sinfi o'zi yoziladi
+  function pickDialog(ci0) {
+    const c = G(), L = schoolCls(); if (!L.length) return;
+    const x = L.find((k) => D.classes.indexOf(k) === ci0) || L[0];
+    const have = new Set(allOf(c).map((s) => normName(s.name))), sel = new Set();
+    const rows = x.students.map((s) => ({n: s.name, in: have.has(normName(s.name))}));
+    openLayer(`<div class="g-dlg" role="dialog" aria-modal="true" aria-label="Sinfdan tanlash">${hdr("Sinfdan tanlash")}
+      <div class="tg-mos">${L.map((k) => `<button type="button" class="g-btn sm ${k === x ? "pri" : ""}" data-pc="${D.classes.indexOf(k)}">${e(k.name)}</button>`).join("")}</div>
+      <div class="g-row"><span class="g-muted" style="flex:1;font-size:12.5px">${e(x.name)} · ${x.students.length} o'quvchi · ${rows.filter((r) => r.in).length} tasi allaqachon a'zo</span><button class="g-btn sm ghost" type="button" data-pall>Hammasini belgilash</button></div>
+      <div class="tg-pl">${rows.map((r, i) => `<label class="tg-ck"><input type="checkbox" data-pi="${i}" ${r.in ? "checked disabled" : ""}><span>${e(r.n)}</span>${r.in ? `<span class="g-pill p-ok">a'zo</span>` : ""}</label>`).join("")}</div>
+      <span class="g-muted" style="font-size:12.5px">Sinfi «${e(x.name)}» bo'lib yoziladi, guruhga qo'shilgan sana — bugun.</span>
+      <div class="g-foot2"><button class="g-btn" type="button" data-x>Bekor qilish</button><button class="g-btn pri" type="button" data-padd disabled>Qo'shish</button></div></div>`, true, (w) => {
+      const upd = () => { const b = q("[data-padd]", w); b.disabled = !sel.size; b.textContent = sel.size ? `${sel.size} tasini qo'shish` : "Qo'shish"; };
+      qa("[data-pc]", w).forEach((b) => b.onclick = () => pickDialog(+b.dataset.pc));
+      qa("[data-pi]", w).forEach((i) => i.onchange = () => { if (i.checked) sel.add(+i.dataset.pi); else sel.delete(+i.dataset.pi); upd(); });
+      q("[data-pall]", w).onclick = () => { qa("[data-pi]:not(:disabled)", w).forEach((i) => { i.checked = true; sel.add(+i.dataset.pi); }); upd(); };
+      q("[data-padd]", w).onclick = () => {
+        const t = today(); let n = 0;
+        for (const i of sel) { const r = rows[i]; if (!r || r.in || c.students.some((s) => normName(s.name) === normName(r.n))) continue; c.students.push({id: newSid(), name: r.n, marks: {}, joined: t, cls: x.name}); n++; }
+        save(); closeLayer(); draw(); toast(`${n} a'zo qo'shildi (${x.name})`);
+      };
     });
   }
   function remind(c, s) {
@@ -385,29 +469,56 @@ const TPT = (() => {
   }
 
   // guruh sozlamalari / yangi guruh
-  function setDialog(isNew) {
-    const c0 = isNew ? null : G();
+  // host — to'garakda «Sozlamalar» tabi ichida (oyna emas)
+  function setDialog(isNew, host) {
+    const c0 = isNew ? null : G(), P0 = c0 ? TGR.period(c0) : TGR.period({}), h0 = c0 ? TGR.head(c0) : TGR.head({});
     const F = {name: c0 ? c0.name : "", kind: c0 ? c0.kind : "paid", days: c0 ? daysOf(c0).slice() : [1, 3, 5], time: c0 && timeOf(c0) ? timeOf(c0) : "15:00", dur: c0 && c0.gdur ? c0.gdur : 90,
-      packs: c0 && c0.packs ? c0.packs.map((p) => Object.assign({}, p)) : [{id: "pk" + newSid(), name: "8 dars", n: 8, sum: 400000}]};
+      packs: c0 && c0.packs ? c0.packs.map((p) => Object.assign({}, p)) : [{id: "pk" + newSid(), name: "8 dars", n: 8, sum: 400000}],
+      gk: c0 ? TGR.kindOf(c0) : "mak", from: P0.from, to: P0.to, room: c0 && c0.groom || "", tch: h0.tch || "", dir: h0.dir || "", dird: h0.dird || "", org: h0.org || "", jo: false};
+    const show = (html, bind) => { if (host) { if (!host.isConnected) return; host.innerHTML = html; bind(host); } else openLayer(html, true, bind); };
     const read = (w) => {
-      F.name = q("#g-n", w).value; F.time = q("#g-t", w).value; F.dur = +q("#g-l", w).value;
+      F.name = q("#g-n", w).value; F.time = q("#g-t", w).value; if (q("#g-l", w)) F.dur = +q("#g-l", w).value;
+      for (const [id, k] of [["#g-rm", "room"], ["#g-th", "tch"], ["#g-dr", "dir"], ["#g-or", "org"]]) { const i = q(id, w); if (i) F[k] = i.value; }
+      const dt = q("#g-jo", w); if (dt) F.jo = dt.open;
       qa("[data-pki]", w).forEach((r) => { const p = F.packs[+r.dataset.pki]; if (!p) return; p.name = q(".pn", r).value; p.n = Math.trunc(+q(".pc", r).value.replace(/\D/g, "")) || 0; p.sum = +q(".ps", r).value.replace(/\D/g, "") || 0; });
     };
-    const draw2 = () => openLayer(`<div class="g-dlg" role="dialog" aria-modal="true" aria-label="${isNew ? "Yangi guruh" : "Guruh sozlamalari"}">${hdr(isNew ? "Yangi guruh" : "Guruh sozlamalari")}
+    const club = () => F.kind === "club", K = TGR.KIND;
+    const fd = (d) => `${dm(d)} ${d.slice(0, 4)}`;
+    const clubF = () => `<div class="g-fld"><span class="g-lbl">To'garak turi</span><div class="g-chips tg-kd">${Object.entries(K).map(([kk, v]) => `<button type="button" class="g-chip ${F.gk === kk ? "on" : ""}" data-gk="${kk}" aria-pressed="${F.gk === kk}">${v[0]}<small>${v[1]}</small></button>`).join("")}</div>
+        <span class="g-muted" style="font-size:12.5px">Turini tanlasangiz, dars kunlari va davomiylik talabga mos qilib qo'yiladi — keyin o'zgartirsa bo'ladi.</span></div>`;
+    const clubF2 = () => { const k = K[F.gk], h = Math.round(F.days.length * F.dur / 45 * 10) / 10, ok = !k[2] || h === k[2];
+      return `<div class="tg-calc">Haftasiga <b class="${ok ? "ok" : "bad"}">${String(h).replace(".", ",")} akademik soat</b>${k[2] ? (ok ? " — talabga mos ✓" : ` — ${k[0]} uchun ${k[2]} soat kerak`) : ""}</div>
+      <div class="g-frow"><div class="g-fld"><span class="g-lbl">Mashg'ulotlar boshlanadi</span><button type="button" class="g-inp g-jn g-num" id="g-pf">${fd(F.from)}</button></div><div class="g-fld"><span class="g-lbl">Tugaydi</span><button type="button" class="g-inp g-jn g-num" id="g-pt">${fd(F.to)}</button></div></div>
+      <div class="g-fld"><label for="g-rm">Xona (ixtiyoriy)</label><input id="g-rm" class="g-inp" value="${e(F.room)}" placeholder="Masalan: 24-xona" maxlength="40"></div>
+      <details class="tg-sec" id="g-jo" ${F.jo || !(F.tch && F.dir && F.dird) ? "open" : ""}><summary>Jurnal sarlavhasi uchun ${F.tch && F.dir && F.dird ? `<span class="g-pill p-ok">to'ldirilgan</span>` : `<span class="g-pill p-warn">to'ldiring</span>`}</summary><div>
+        <div class="g-fld"><label for="g-th">To'garak rahbari (F.I.Sh. to'liq)</label><input id="g-th" class="g-inp" value="${e(F.tch)}" placeholder="Masalan: Otaboboyev Akmal" maxlength="160"></div>
+        <div class="g-frow"><div class="g-fld"><label for="g-dr">Jadvalni tasdiqlagan direktor</label><input id="g-dr" class="g-inp" value="${e(F.dir)}" placeholder="Masalan: Karimov B." maxlength="160"></div>
+          <div class="g-fld"><span class="g-lbl">Tasdiq sanasi</span><button type="button" class="g-inp g-jn g-num" id="g-dd">${F.dird ? fd(F.dird) : "Tanlang"}</button></div></div>
+        <div class="g-fld"><label for="g-or">Maktab</label><input id="g-or" class="g-inp" value="${e(F.org)}" placeholder="Masalan: 81-son umumiy o'rta ta'lim maktabi" maxlength="160"></div></div></details>
+      <span class="g-muted" style="font-size:12.5px;line-height:1.4">Kunlar, vaqt yoki davomiylik o'zgarsa — sanasi bilan jurnalning «Jadval o'zgarishlari» betiga o'zi yoziladi. Sardor — A'zolar ro'yxatida ★.</span>`; };
+    const durF = () => club() ? `<div class="g-fld"><span class="g-lbl">Davomiyligi</span><div class="g-chips tg-du">${[45, 90, 135].concat([45, 90, 135].includes(F.dur) ? [] : [F.dur]).map((x) => `<button type="button" class="g-chip ${F.dur === x ? "on" : ""}" data-du="${x}" aria-pressed="${F.dur === x}">${x} daq<small>${String(Math.round(x / 45 * 10) / 10).replace(".", ",")} soat</small></button>`).join("")}</div></div>`
+      : `<div class="g-fld"><label for="g-l">Dars davomiyligi</label><select id="g-l" class="g-inp">${DURS.map((x) => `<option value="${x}" ${x === F.dur ? "selected" : ""}>${x} daqiqa</option>`).join("")}</select></div>`;
+    const draw2 = () => show(`<div class="g-dlg ${host ? "tg-inl" : ""}" ${host ? "" : `role="dialog" aria-modal="true" aria-label="${isNew ? "Yangi guruh" : "Guruh sozlamalari"}"`}>${host ? "" : hdr(isNew ? "Yangi guruh" : "Guruh sozlamalari")}
       <div class="g-fld"><label for="g-n">Nomi</label><input id="g-n" class="g-inp" value="${e(F.name)}" placeholder="Masalan: Ingliz tili A1" ${isNew ? "autofocus" : ""}></div>
       <div class="g-fld"><span class="g-lbl">Turi</span><div class="g-chips eq"><button type="button" class="g-chip ${F.kind === "paid" ? "on" : ""}" data-kind="paid">Pullik ta'lim<small>paket va to'lov bor</small></button><button type="button" class="g-chip ${F.kind === "club" ? "on" : ""}" data-kind="club">To'garak<small>bepul, faqat kelgan kunlar</small></button></div></div>
+      ${club() ? clubF() : ""}
       <div class="g-fld"><span class="g-lbl">Dars kunlari</span><div class="g-chips wd">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button type="button" class="g-chip ${F.days.includes(d) ? "on" : ""}" data-wd="${d}" aria-pressed="${F.days.includes(d)}">${WDS[d]}</button>`).join("")}</div></div>
       <div class="g-frow"><div class="g-fld"><label for="g-t">Dars vaqti</label><select id="g-t" class="g-inp g-num">${TIMES.concat(TIMES.includes(F.time) ? [] : [F.time]).map((x) => `<option ${x === F.time ? "selected" : ""}>${x}</option>`).join("")}</select></div>
-        <div class="g-fld"><label for="g-l">Dars davomiyligi</label><select id="g-l" class="g-inp">${DURS.map((x) => `<option value="${x}" ${x === F.dur ? "selected" : ""}>${x} daqiqa</option>`).join("")}</select></div></div>
+        ${club() ? "" : durF()}</div>
+      ${club() ? durF() + clubF2() : ""}
       ${F.kind === "paid" ? `<div class="g-fld"><span class="g-lbl">Paketlar (narxlar)</span>
         <div style="display:flex;flex-direction:column;gap:8px">${F.packs.map((p, i) => `<div class="g-pk" data-pki="${i}"><div class="g-pkh"><input class="g-inp pn" value="${e(p.name)}" placeholder="Masalan: 8 dars" aria-label="Paket nomi"><button class="g-btn sm ghost" type="button" aria-label="Paketni o'chirish" data-pdel="${i}">✕</button></div>
           <div class="g-frow"><div class="g-fld"><label>Darslar soni</label><input class="g-inp g-num pc" inputmode="numeric" value="${p.n || ""}"></div><div class="g-fld"><label>Narxi, so'm</label><input class="g-inp g-num ps" inputmode="numeric" value="${p.sum ? sp3(p.sum) : ""}"></div></div></div>`).join("")}
         <button class="g-btn" type="button" data-padd>＋ Paket qo'shish</button></div>
         <span class="g-muted" style="font-size:12.5px;line-height:1.4">Narxni o'zgartirsangiz, eski to'lovlar o'zgarmaydi — ular nechta dars sotib olingani bilan saqlangan.</span></div>` : ""}
-      <div class="g-foot2"><button class="g-btn" type="button" data-x>Bekor qilish</button><button class="g-btn pri" type="button" data-save>Saqlash</button></div>
-      ${isNew ? "" : `<button class="g-btn ghost dang" type="button" data-arch>${c0.garch ? "Arxivdan chiqarish" : "Guruhni arxivlash"}</button>`}</div>`, true, (w) => {
-      qa("[data-kind]", w).forEach((b) => b.onclick = () => { read(w); F.kind = b.dataset.kind; draw2(); });
-      qa("[data-wd]", w).forEach((b) => b.onclick = () => { const d = +b.dataset.wd, on = F.days.includes(d); F.days = on ? F.days.filter((x) => x !== d) : F.days.concat(d); b.classList.toggle("on", !on); b.setAttribute("aria-pressed", String(!on)); });
+      <div class="g-foot2"><button class="g-btn" type="button" ${host ? "data-reset" : "data-x"}>Bekor qilish</button><button class="g-btn pri" type="button" data-save>Saqlash</button></div>
+      ${isNew ? "" : `<button class="g-btn ghost dang" type="button" data-arch>${c0.garch ? "Arxivdan chiqarish" : "Guruhni arxivlash"}</button>`}</div>`, (w) => {
+      qa("[data-kind]", w).forEach((b) => b.onclick = () => { read(w); F.kind = b.dataset.kind; if (club() && ![45, 90, 135].includes(F.dur)) F.dur = 90; draw2(); });
+      qa("[data-wd]", w).forEach((b) => b.onclick = () => { const d = +b.dataset.wd, on = F.days.includes(d); F.days = on ? F.days.filter((x) => x !== d) : F.days.concat(d); if (club()) { read(w); draw2(); return; } b.classList.toggle("on", !on); b.setAttribute("aria-pressed", String(!on)); });
+      qa("[data-gk]", w).forEach((b) => b.onclick = () => { read(w); F.gk = b.dataset.gk; const k = K[F.gk]; if (k[4]) { F.days = k[4].slice(); F.dur = k[5]; } draw2(); });
+      qa("[data-du]", w).forEach((b) => b.onclick = () => { read(w); F.dur = +b.dataset.du; draw2(); });
+      for (const [id, k, tt] of [["#g-pf", "from", "Mashg'ulotlar boshlanadi"], ["#g-pt", "to", "Mashg'ulotlar tugaydi"], ["#g-dd", "dird", "Jadval tasdiqlangan sana"]]) { const b = q(id, w); if (b) b.onclick = () => { read(w); dayPicker({title: tt, cur: F[k] || today(), future: true, pick: (x) => { F[k] = x; draw2(); }, back: () => { if (!host) draw2(); else closeLayer(); }}); }; }
+      const rs = q("[data-reset]", w); if (rs) rs.onclick = () => draw();
       qa("[data-pdel]", w).forEach((b) => b.onclick = () => { read(w); F.packs.splice(+b.dataset.pdel, 1); draw2(); });
       const pa = q("[data-padd]", w); if (pa) pa.onclick = () => { read(w); F.packs.push({id: "pk" + newSid(), name: "", n: 12, sum: 0}); draw2(); };
       qa(".ps", w).forEach((inp) => inp.oninput = () => { const v = inp.value.replace(/\D/g, ""); inp.value = v ? sp3(+v) : ""; });
@@ -418,10 +529,19 @@ const TPT = (() => {
         if (D.classes.some((x) => x !== c0 && x.name === name && isG(x))) { toast("Bunday nomli guruh bor"); return; }
         const packs = F.packs.filter((p) => p.n > 0 && p.sum > 0).map((p) => ({id: p.id, name: p.name.trim() || `${p.n} dars`, n: Math.min(9999, p.n), sum: p.sum}));
         if (F.kind === "paid" && !packs.length) { toast("Kamida bitta paket kiriting: darslar soni va narxi"); return; }
+        if (F.kind === "club" && F.from > F.to) { toast("Mashg'ulotlar boshlanishi tugashidan keyin bo'lmasin"); return; }
+        // to'garak jadvali o'zgarsa — jurnalning 2-beti uchun yozuv (sana bilan)
+        const was = c0 && c0.kind === "club" ? `${sched(c0)}, ${c0.gdur || 90} daqiqa` : "";
         let c = c0;
         if (!c) { c = normalize({classes: [{name, subject: "", dates: [], students: []}]}).classes[0]; D.classes.push(c); }
         c.name = name; c.kind = F.kind; c.gdays = [...new Set(F.days)].sort(); c.gtime = F.time; c.gdur = F.dur;
         if (F.kind === "paid") c.packs = packs;
+        if (F.kind === "club") {
+          c.gkind = F.gk; c.gfrom = F.from; c.gto = F.to; const rm = F.room.trim().slice(0, 40); if (rm) c.groom = rm; else delete c.groom;
+          c.grh = Object.assign({}, c.grh, {tch: F.tch.trim().slice(0, 160), dir: F.dir.trim().slice(0, 160), org: F.org.trim().slice(0, 160)}); if (F.dird) c.grh.dird = F.dird;
+          const now = `${sched(c)}, ${c.gdur} daqiqa`;
+          if (was && was !== now) (c.gchg = c.gchg || []).push({d: today(), t: `Jadval o'zgardi: ${was} → ${now}`});
+        }
         save(); closeLayer();
         if (isNew) { T.gi = D.classes.indexOf(c); T.scr = "grp"; T.tab = "stu"; T.day = startDay(c); T.mo = T.day.slice(0, 7); }
         draw(); toast(isNew ? `«${name}» guruhi qo'shildi — endi o'quvchilarni qo'shing` : "Saqlandi");
@@ -433,15 +553,19 @@ const TPT = (() => {
   // o'quvchi qo'shish / tahrirlash
   function studentDialog(si) {
     const c = G(), s0 = si == null ? null : c.students[si], paid = c.kind === "paid";
-    const F = {pkg: s0 ? s0.pkg || "" : ((c.packs || [])[0] || {}).id || "", first: true, jn: s0 ? since(s0) || today() : today()};
+    const club = c.kind === "club";
+    const F = {pkg: s0 ? s0.pkg || "" : ((c.packs || [])[0] || {}).id || "", first: true, jn: s0 ? since(s0) || today() : today(), ar: s0 ? !!s0.ar : true};
     const draw2 = (keep) => openLayer(`<div class="g-dlg" role="dialog" aria-modal="true" aria-label="${s0 ? "Ma'lumotni tahrirlash" : "O'quvchi qo'shish"}">${hdr(s0 ? "Ma'lumotni tahrirlash" : "O'quvchi qo'shish")}
       <div class="g-fld"><label for="g-an">Ism familiya</label><input id="g-an" class="g-inp" value="${e(keep ? keep.name : s0 ? s0.name : "")}" placeholder="Masalan: Kamola Saidova" autofocus></div>
       <div class="g-fld"><label for="g-ap">Ota-ona telefoni (ixtiyoriy)</label><input id="g-ap" class="g-inp g-num" type="tel" value="${e(keep ? keep.phone : s0 && s0.par && s0.par.phone || "")}" placeholder="+998 __ ___ __ __"></div>
-      <div class="g-fld"><span class="g-lbl">Guruhga qo'shilgan sana</span><button type="button" class="g-inp g-jn g-num" id="g-aj">${dm(F.jn)} ${F.jn.slice(0, 4)}</button></div>
+      ${club ? `<div class="g-frow"><div class="g-fld"><label for="g-ac">Sinfi</label><input id="g-ac" class="g-inp" list="tg-cls2" value="${e(keep ? keep.cls : s0 && s0.cls || "")}" placeholder="Masalan: 7-A" maxlength="20"><datalist id="tg-cls2">${[...new Set(schoolCls().map((x) => x.name))].map((n) => `<option value="${e(n)}"></option>`).join("")}</datalist></div>
+        <div class="g-fld"><span class="g-lbl">Guruhga qo'shilgan sana</span><button type="button" class="g-inp g-jn g-num" id="g-aj">${dm(F.jn)} ${F.jn.slice(0, 4)}</button></div></div>
+      <label class="g-check"><input type="checkbox" id="g-aa" ${F.ar ? "checked" : ""}> Ota-ona arizasi bor</label>`
+      : `<div class="g-fld"><span class="g-lbl">Guruhga qo'shilgan sana</span><button type="button" class="g-inp g-jn g-num" id="g-aj">${dm(F.jn)} ${F.jn.slice(0, 4)}</button></div>`}
       ${paid && (c.packs || []).length ? `<div class="g-fld"><span class="g-lbl">Paket</span><div class="g-chips eq">${c.packs.map((x) => `<button type="button" class="g-chip ${F.pkg === x.id ? "on" : ""}" data-pk="${e(x.id)}">${e(x.name)}<small>${som(x.sum)}</small></button>`).join("")}</div></div>
       ${s0 ? "" : `<label class="g-check"><input type="checkbox" id="g-af" ${F.first ? "checked" : ""}> Birinchi to'lovni hozir qabul qilish</label>`}` : ""}
       <div class="g-foot2"><button class="g-btn" type="button" data-x>Bekor qilish</button><button class="g-btn pri" type="button" data-save>${s0 ? "Saqlash" : "Qo'shish"}</button></div></div>`, true, (w) => {
-      const cur = () => ({name: q("#g-an", w).value, phone: q("#g-ap", w).value});
+      const cur = () => { const aa = q("#g-aa", w); if (aa) F.ar = aa.checked; return {name: q("#g-an", w).value, phone: q("#g-ap", w).value, cls: q("#g-ac", w) ? q("#g-ac", w).value : ""}; };
       qa("[data-pk]", w).forEach((b) => b.onclick = () => { const af = q("#g-af", w); if (af) F.first = af.checked; F.pkg = b.dataset.pk; draw2(cur()); });
       q("#g-aj", w).onclick = () => { const af = q("#g-af", w); if (af) F.first = af.checked; const k = cur(); dayPicker({title: "Guruhga qo'shilgan sana", cur: F.jn, pick: (x) => { F.jn = x; draw2(k); }, back: () => draw2(k)}); };
       q("#g-an", w).onkeydown = (ev) => { if (ev.key === "Enter") q("[data-save]", w).click(); };
@@ -457,6 +581,7 @@ const TPT = (() => {
         if (f0 && f0 < F.jn) { toast(`${dm(f0)} da kelgan belgisi bor — sana ${dm(f0)} qilib saqlandi`); }
         s.joined = f0 && f0 < F.jn ? f0 : F.jn;
         if (ph) s.par = Object.assign({}, s.par, {phone: "+" + ph}); else if (s.par) { delete s.par.phone; if (!Object.keys(s.par).length) delete s.par; }
+        if (club) { const k = cur(), cl = k.cls.trim().slice(0, 20); if (cl) s.cls = cl; else delete s.cls; if (F.ar) { if (!s.ar) s.ar = today(); } else delete s.ar; }
         if (paid && F.pkg) {
           // paket almashsa, eski to'lovlarning dars soni avvalgi narxda qotiriladi
           if (s.pkg !== F.pkg) (s.pays || []).forEach((p) => { if (!p.pk) p.pk = payLessons(c, s, p) || undefined; });
@@ -521,14 +646,31 @@ const TPT = (() => {
     qa("[data-offl]", m).forEach((b) => b.onclick = offDialog);
     qa("[data-open]", m).forEach((b) => b.onclick = () => studentCard(+b.dataset.open));
     qa("[data-payfor]", m).forEach((b) => b.onclick = () => payDialog(+b.dataset.payfor));
-    qa("[data-pick]", m).forEach((b) => b.onclick = () => { T.day = b.dataset.pick; T.mo = T.day.slice(0, 7); draw(); });
+    qa("[data-pick]", m).forEach((b) => b.onclick = () => { if (!b.dataset.pick) return; T.day = b.dataset.pick; T.mo = T.day.slice(0, 7); T.cf = null; draw(); });
     qa("[data-mo]", m).forEach((b) => b.onclick = () => { const x = shiftM(T.mo || today().slice(0, 7), +b.dataset.mo); if (x <= today().slice(0, 7)) { T.mo = x; draw(); } });
     qa("[data-av]", m).forEach((b) => b.onclick = () => { T.av = b.dataset.av; draw(); });
-    qa("[data-cell]", m).forEach((b) => b.onclick = () => { const [si, d] = b.dataset.cell.split("|"), c = G(), s = c.students[+si]; if (!s) return; mark(c, s, d, (s.marks || {})[d] !== "ot"); save(); draw(); });
+    qa("[data-cell]", m).forEach((b) => b.onclick = () => { const [si, d] = b.dataset.cell.split("|"), c = G(), s = c.students[+si]; if (!s) return;
+      if (c.kind === "club") { const nx = {"": "c", c: "sb", sb: "sz", sz: ""}[TGR.st(s, d)]; setClub(c, s, d, nx); } else mark(c, s, d, (s.marks || {})[d] !== "ot"); save(); draw(); });
     qa("[data-came]", m).forEach((b) => b.onclick = () => { const c = G(), s = c.students[+b.dataset.came]; mark(c, s, T.day, s.marks[T.day] !== "ot"); save(); draw(); });
     if (T.scr === "grp" && isG(G())) TPTM.bind(m, G());
-    const al = q("[data-all]", m); if (al) al.onclick = () => { const c = G(); c.students.filter((s) => inG(s, T.day)).forEach((s) => mark(c, s, T.day, true)); save(); draw(); toast("Hammasi keldi deb belgilandi"); };
+    qa("[data-all]", m).forEach((al) => al.onclick = () => { const c = G(), club = c.kind === "club"; c.students.filter((s) => inG(s, T.day) && (!club || !TGR.st(s, T.day))).forEach((s) => club ? setClub(c, s, T.day, "c") : mark(c, s, T.day, true)); save(); draw(); toast(club ? "Belgisizlar «keldi» deb belgilandi" : "Hammasi keldi deb belgilandi"); });
+    // to'garak
+    const gc = () => G();
+    qa("[data-tgrq]", m).forEach((b) => b.onclick = () => { T.rqo = !T.rqo; draw(); });
+    qa("[data-tgfix]", m).forEach((b) => b.onclick = () => { T.tab = b.dataset.tgfix; T.rqo = false; if (T.tab === "att") { T.av = "day"; const u = TGR.unmarkedLessons(gc(), 30); if (u.length) { T.day = u[0]; T.mo = T.day.slice(0, 7); } } draw(); window.scrollTo(0, 0); });
+    qa("[data-tgcf]", m).forEach((b) => b.onclick = () => { const v = b.dataset.tgcf; T.cf = v === "x" || T.cf === v ? null : v; draw(); });
+    qa("[data-tgm]", m).forEach((b) => b.onclick = () => { const [si, k] = b.dataset.tgm.split("|"), c = gc(), s = c.students[+si]; if (!s) return; setClub(c, s, T.day, TGR.st(s, T.day) === k ? "" : k); save(); draw(); });
+    qa("[data-allsz]", m).forEach((b) => b.onclick = () => { const c = gc(); c.students.filter((s) => inG(s, T.day) && !TGR.st(s, T.day)).forEach((s) => setClub(c, s, T.day, "sz")); save(); draw(); toast("Belgisizlar «sababsiz» deb belgilandi"); });
+    qa("[data-tgcl]", m).forEach((i) => i.onchange = () => { const s = gc().students[+i.dataset.tgcl]; if (!s) return; const v = i.value.trim().slice(0, 20); if (v) s.cls = v; else delete s.cls; save(); });
+    qa("[data-tgar]", m).forEach((b) => b.onclick = () => { const s = gc().students[+b.dataset.tgar]; if (!s) return; if (s.ar) delete s.ar; else s.ar = today(); save(); draw(); });
+    qa("[data-tgallar]", m).forEach((b) => b.onclick = () => { gc().students.forEach((s) => { if (!s.ar) s.ar = today(); }); save(); draw(); toast("Hamma a'zoga «ariza bor» belgilandi"); });
+    qa("[data-tgsd]", m).forEach((b) => b.onclick = () => { const c = gc(), s = c.students[+b.dataset.tgsd]; if (!s) return; if (c.gsar === s.id) delete c.gsar; else c.gsar = s.id; save(); draw(); });
+    qa("[data-tgout]", m).forEach((b) => b.onclick = () => { const c = gc(), s = c.students[+b.dataset.tgout]; if (s) removeStu(c, s); });
+    qa("[data-tgpick]", m).forEach((b) => b.onclick = () => pickDialog(-1));
+    if (T.scr === "grp" && gc() && gc().kind === "club" && T.tab === "jur") TGR.jurBind(m, gc());
+    const hs = q("#tg-set", m); if (hs) setDialog(false, hs);
   }
+  function setClub(c, s, d, v) { TGR.setSt(s, d, v); if (v === "c" && !c.dates.includes(d)) { c.dates.push(d); c.dates.sort(); } }
   function mark(c, s, d, on) {
     s.marks = s.marks || {};
     if (on) { s.marks[d] = "ot"; if (!c.dates.includes(d)) { c.dates.push(d); c.dates.sort(); } } else delete s.marks[d];

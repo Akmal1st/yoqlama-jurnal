@@ -3865,23 +3865,22 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
         // bayram kuni: qizil, «belgilanmagan» nuqtasi yo'q va «Belgilanmagan darslar» ro'yxatida yo'q
         const cls = await page.getAttribute("[data-pick='2026-12-08']", "class");
         assert.ok(cls.includes("hol") && !cls.includes("miss") && !cls.includes(" les"), `${g}: 8-dekabr bayram (${cls})`);
-        assert.equal(await page.locator(".g-dlist [data-pick='2026-12-08']").count(), 0, `${g}: bayram «Belgilanmagan darslar»da yo'q`);
-        assert.equal(await page.locator(".g-dlist [data-pick='2026-12-03']").count(), 1, `${g}: 3-dekabr belgilanmagan`);
-        await page.click("[data-pick='2026-12-08']");
+        assert.equal(await page.locator(".g-dlist [data-pick='2026-12-08']:not(.tg-nv)").count(), 0, `${g}: bayram «Belgilanmagan darslar»da yo'q`);
+        assert.equal(await page.locator(".g-dlist [data-pick='2026-12-03']:not(.tg-nv)").count(), 1, `${g}: 3-dekabr belgilanmagan`);
+        await page.click(".g-mcal [data-pick='2026-12-08']");
         assert.match(await page.textContent(".g-dlist"), /Bu kun bayram/);
         // 1-dekabr: n/n; bitta a'zo chiqariladi — 1-dekabr davomati o'zgarmaydi
         assert.match(await page.textContent("[data-pick='2026-12-01']"), new RegExp(`${n}/${n}`));
         await page.click("[data-tab=stu]");
-        await page.click(".g-srow >> nth=0 >> [data-open]");
-        await page.click(".g-drawer [data-off]"); await page.click(".g-dlg [data-yes]");
+        await page.click("[data-tgout='0']"); await page.click(".g-dlg [data-yes]");
         await page.click("[data-tab=att]");
-        await page.click("[data-pick='2026-12-01']");
+        await page.click(".g-mcal [data-pick='2026-12-01']");
         assert.match(await page.textContent("[data-pick='2026-12-01']"), new RegExp(`${n}/${n}`), `${g}: chiqarilgan a'zo o'tgan dars davomatida qoladi`);
-        assert.match(await page.textContent(".g-daybar"), new RegExp(`Keldi: ${n} / ${n}`));
-        // bugun (10-dekabr) ro'yxatida yo'q; «Hammasi keldi» unga belgi qo'ymaydi
-        await page.click("[data-pick='2026-12-10']");
-        assert.match(await page.textContent(".g-daybar"), new RegExp(`Keldi: 0 / ${n - 1}`));
-        await page.click("[data-all]");
+        assert.match(await page.textContent(".tg-dock"), new RegExp(`^${n} keldi`));
+        // bugun (10-dekabr) ro'yxatida yo'q; «Qolgani keldi» unga belgi qo'ymaydi
+        await page.click(".g-mcal [data-pick='2026-12-10']");
+        assert.match(await page.textContent(".tg-dock"), new RegExp(`^0 keldi.* ${n - 1} belgisiz`));
+        await page.click("[data-all]:visible");
         assert.equal(await page.evaluate((g) => { const c = D.classes.find((x) => x.name === g); return c.students_off[0].marks["2026-12-10"] || "-"; }, g), "-");
         // qaytarish
         await page.click("[data-tab=stu]");
@@ -3890,6 +3889,93 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
         assert.equal(await page.evaluate((g) => { const c = D.classes.find((x) => x.name === g); return c.students.length + "|" + c.students_off.length; }, g), `${n}|0`);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       }
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+
+  test(`${name}: To'garak — maktab talablari: ✓/+/− yo'qlama, a'zolar (sinf, ariza, sardor), sozlamalar, To'garak jurnali`, async () => {
+    const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
+    try {
+      const page = await browser.newPage({viewport});
+      const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+      await page.clock.setFixedTime(new Date(2026, 11, 10, 10, 0));   // 10-dekabr, payshanba
+      await page.goto(APP);
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
+      await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
+      await page.evaluate(() => {
+        const mk = (n, p) => Array.from({length: n}, (_, i) => ({id: p + i, name: `${p} A'zo ${i + 1}`, marks: {"2026-12-01": "ot", "2026-12-03": "ot"}, joined: "2026-09-15"}));
+        D.classes.push(...normalize({classes: [
+          {name: "Robototexnika", subject: "", kind: "club", gdays: [2, 4], gtime: "15:00", gdur: 90, dates: [], students: mk(36, "R")},
+          {name: "Shaxmat", subject: "", kind: "club", gdays: [1], gtime: "14:00", gdur: 45, dates: [], students: mk(18, "S")}]}).classes);
+        save();
+      });
+      const nav = name === "telefon" ? ".tabbar" : ".side";
+      for (const [g, n] of [["Robototexnika", 36], ["Shaxmat", 18]]) {
+        const C = (f) => page.evaluate(([g, f]) => { const c = D.classes.find((x) => x.name === g); return new Function("c", "TGR", `return (${f})`)(c, TGR); }, [g, f]);
+        await page.click(`${nav} [data-go=groups]`);
+        if (await page.locator(".tpt [data-home]").count()) await page.click(".tpt [data-home]");
+        await page.click(`.g-gcard:has-text('${g}')`);
+        // talablar chizig'i: sardor, ariza, rahbar, reja — kamchilik
+        assert.match(await page.textContent(".tg-rq"), /Maktab talablari/);
+        if (await page.getAttribute("[data-tgrq]", "aria-expanded") !== "true") await page.click("[data-tgrq]");
+        assert.ok(await page.locator(".tg-rql [data-tgfix=stu]").count() >= 1);
+        // yo'qlama: dars kuni bo'lsa — bugun; ✓ / + / −
+        const d = await page.evaluate(() => TPT._state.day);
+        if (g === "Robototexnika") assert.equal(d, "2026-12-10");
+        await page.click("[data-tgm='0|sb']"); await page.click("[data-tgm='1|sz']"); await page.click("[data-tgm='2|c']");
+        assert.equal(await C(`[TGR.st(c.students[0], "${d}"), TGR.st(c.students[1], "${d}"), TGR.st(c.students[2], "${d}"), c.students[0].abs["${d}"]].join()`), "sb,sz,c,sb");
+        await page.click("[data-tgm='2|c']");   // qayta bosish — bekor
+        assert.equal(await C(`TGR.st(c.students[2], "${d}")`), "");
+        await page.click("[data-tgcf=sb]");
+        assert.equal(await page.locator(".tg-mr").count(), 1, "filtr: faqat sababli");
+        await page.click("[data-tgcf=x]");
+        await page.locator("[data-all]:visible").first().click();
+        assert.equal(await C(`c.students.filter((s) => TGR.st(s, "${d}") === "c").length + "|" + TGR.st(c.students[0], "${d}")`), `${n - 2}|sb`);
+        assert.match(await page.textContent(".tg-cnt"), new RegExp(`${n - 2}\\s*keldi`));
+        // A'zolar: sinf, ariza (hammasiga), sardor
+        await page.click("[data-tab=stu]");
+        await page.fill("[data-tgcl='0']", "7-A"); await page.press("[data-tgcl='0']", "Tab");
+        await page.click("[data-tgsd='1']");
+        await page.click("[data-tgallar]");
+        assert.equal(await C(`[c.students[0].cls, c.gsar === c.students[1].id, c.students.every((s) => /^\\d{4}-\\d\\d-\\d\\d$/.test(s.ar))].join()`), "7-A,true,true");
+        await page.click("[data-tgar='3']");
+        assert.equal(await C("c.students[3].ar || '-'"), "-");
+        // sinfdan tanlash — sinfi o'zi yoziladi
+        await page.click("[data-tgpick]");
+        const cls = await page.textContent(".g-dlg [data-pc].pri");
+        await page.locator(".g-dlg [data-pi]:not(:disabled)").nth(0).check(); await page.locator(".g-dlg [data-pi]:not(:disabled)").nth(1).check();
+        await page.click(".g-dlg [data-padd]");
+        assert.equal(await C(`c.students.length + "|" + c.students.slice(-2).map((s) => s.cls).join()`), `${n + 2}|${cls.trim()},${cls.trim()}`);
+        // Sozlamalar tabi: Kelajak tarmoq to'garagi → Se·Pa, 90 daqiqa = 4 akademik soat; jurnal sarlavhasi
+        await page.click("[data-tab=set]");
+        await page.click("#tg-set [data-gk=kel]");
+        assert.match(await page.textContent("#tg-set .tg-calc"), /4 akademik soat.*mos/);
+        await page.fill("#g-th", "Otaboboyev Akmal"); await page.fill("#g-dr", "Karimov B.");
+        await page.click("#g-dd");
+        for (const m of ["2026-11", "2026-10", "2026-09"]) await page.click(`.g-dlg [data-m='${m}']`);
+        await page.click(".g-dlg [data-day='2026-09-05']");
+        await page.click("#tg-set [data-save]");
+        assert.equal(await C(`[c.gkind, c.gdays.join(""), c.gdur, c.grh.tch, c.grh.dird, (c.gchg || []).length].join()`), g === "Robototexnika" ? "kel,24,90,Otaboboyev Akmal,2026-09-05,0" : "kel,24,90,Otaboboyev Akmal,2026-09-05,1");
+        assert.equal(await C("TGR.hrs(c)"), 4);
+        // talablar: ariza (bitta a'zoda yo'q), yillik reja, noyabrdagi belgilanmagan darslar qoldi
+        assert.deepEqual(await C("TGR.reqs(c).filter((r) => !r[0]).map((r) => r[3])"), ["stu", "top", "att"]);
+        // To'garak jurnali: 5 bo'lim, davomatda + / −
+        await page.click("[data-tab=jur]");
+        await page.waitForSelector(".tg-pg");
+        const pg = await C("TGR.pages(c).length");
+        assert.ok(pg >= 5, `jurnal varaqlari: ${pg}`);
+        await page.click("[data-tgcur='3']");
+        const dav = await page.textContent(".tg-pg");
+        assert.match(dav, /Davomat — dekabr 2026/); assert.ok(dav.includes("+") && dav.includes("−"));
+        if (g === "Shaxmat") { await page.click("[data-tgcur='1']"); assert.match(await page.textContent(".tg-pg"), /Jadval o'zgardi/); }
+        await page.click("[data-tgpt='3']");
+        assert.ok(await C("TGR.pages(c).length") < pg, "davomat bo'limi olib tashlandi");
+        await page.click("[data-tgpt='3']");
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${g}: sahifa yon tomonga siljimaydi`);
+      }
+      // saqlanadi va qayta yuklanganda tozalagichdan o'tadi
+      await page.reload(); await page.waitForSelector(".tpt");
+      assert.equal(await page.evaluate(() => { const c = D.classes.find((x) => x.name === "Robototexnika"); return [c.gkind, c.students[0].cls, c.students[0].abs["2026-12-10"], !!c.gsar, c.grh.dird].join(); }), "kel,7-A,sb,true,2026-09-05");
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
