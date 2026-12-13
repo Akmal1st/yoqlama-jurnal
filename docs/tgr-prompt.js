@@ -55,8 +55,8 @@ const TGRP = (() => {
       "- Hayotiy misollar O'zbekiston hayotidan bo'lsin (ism, joy nomlari, narsalar).",
       "- Hamma misol, masala va test javoblarini o'zingiz yechib tekshiring; formulalar va faktlar aniq bo'lsin.",
       `- Matn ${LANG[O.lang] || LANG.lat} bo'lsin, ${O.lang === "ru" ? "atamalar rus tilidagi darsliklarga mos" : "atamalar O'zbekiston maktab darsliklariga mos"}.`,
-      O.fmt === "typ" ? "- Shakl: Typst hujjati — pastdagi «NATIJA SHAKLI» bo'limiga qarang; A4 ga chop etishga tayyor PDF chiqsin." : "- Shakl: sarlavhalar, raqamlangan ro'yxatlar va Markdown jadvallar — Word'ga ko'chirib, A4 ga chop etishga qulay.",
-      `- Sahifalar: dars ishlanma, har bir tarqatma material (har varianti alohida) va javoblar kaliti — har biri yangi sahifadan boshlansin; javoblar tarqatma bilan bir sahifada bo'lmasin${O.fmt === "typ" ? "" : " (sahifa uzilishi kerak joyga alohida qatorda «——— Yangi sahifa ———» deb yozing)"}.`,
+      O.fmt === "ag" ? "- Shakl: Typst hujjati, pastdagi andoza bo'yicha; har mavzu uchun rangli va oq-qora PDF." : O.fmt === "typ" ? "- Shakl: Typst hujjati — pastdagi «NATIJA SHAKLI» bo'limiga qarang; A4 ga chop etishga tayyor PDF chiqsin." : "- Shakl: sarlavhalar, raqamlangan ro'yxatlar va Markdown jadvallar — Word'ga ko'chirib, A4 ga chop etishga qulay.",
+      `- Sahifalar: dars ishlanma, har bir tarqatma material (har varianti alohida) va javoblar kaliti — har biri yangi sahifadan boshlansin; javoblar tarqatma bilan bir sahifada bo'lmasin${O.fmt !== "txt" ? "" : " (sahifa uzilishi kerak joyga alohida qatorda «——— Yangi sahifa ———» deb yozing)"}.`,
       "- Ma'lumot yetmasa, savol berib to'xtamang: o'zingiz oqilona taxmin qiling va oxirida «Taxminlar» ro'yxatida ko'rsating.",
       O.len === "full" ? "- Batafsil yozing: o'qituvchining a'zolarga aytadigan asosiy gaplari va topshiriqlarning to'liq matni bilan." : "- Ixcham yozing: har bo'lim qisqa, faqat eng kerakli narsalar."];
   }
@@ -114,6 +114,50 @@ const TGRP = (() => {
       "- Kod ishga tushira olsangiz (Python yoki typst), faylni PDF ga kompilyatsiya qiling, xato bo'lsa tuzating va PDF faylni ham bering.",
       "- Kod ishga tushira olmasangiz, oxirida shu yo'riqnomani yozing: typst.app → «New project» → kodni main.typ ga qo'ying → «Export» → PDF.", ""];
   }
+  // OpenCode / Claude Code: bitta agent prompti — 1 yoki ko'p mavzu; andoza bir marta, har mavzu o'z papkasida
+  const TR = {"а":"a","б":"b","в":"v","г":"g","ғ":"g","д":"d","е":"e","ё":"yo","ж":"j","з":"z","и":"i","й":"y","к":"k","қ":"q","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ў":"o","ф":"f","х":"x","ҳ":"h","ц":"s","ч":"ch","ш":"sh","щ":"sh","ъ":"","ы":"i","ь":"","э":"e","ю":"yu","я":"ya"};
+  const slug = (r) => { const w = String(r.s.t).toLowerCase().replace(/[\u0400-\u04ff]/g, (x) => TR[x] ?? "").replace(/['ʻʼ‘’`]/g, "").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean).slice(0, 4).join("-") || "mavzu";
+    return `${String(r.n).padStart(2, "0")}-${w}${r.s.h > 1 ? `-${r.s.k + 1}` : ""}`; };
+  function agent(c, R, rows) {
+    const n = rows.length, multi = n > 1, I = O.typ !== "tar", Tq = O.typ !== "ish", nm = tyEsc(c.name), L = O.len === "full";
+    const ti = O.lang === "lat" ? "" : ` --input til=${O.lang}`, sec = [...(I ? ["A"] : []), ...(Tq ? ["B", "C", "D", "E", "F"] : [])];
+    const nb = (r) => { const i = R.findIndex((x) => x.d === r.d); return [R[i - 1], R[i + 1]]; };
+    return [role(), `Siz Typst mutaxassisi ham bo'lib, kompyuterimdagi joriy papkada ishlaysiz: fayllar yaratasiz va buyruqlarni o'zingiz ishga tushirasiz. ${multi ? `Quyidagi ${n} ta mashg'ulotning har biri uchun ${TYPN[O.typ]}ni SHU BITTA TOPSHIRIQ ichida, mavzuma-mavzu tayyorlang. Mavzular orasida ruxsat so'ramang va «davom etaymi?» deb to'xtamang.` : `Quyidagi mashg'ulot uchun ${TYPN[O.typ]} tayyorlang.`} Dizayn va kod tayyor (pastdagi ANDOZA), siz faqat mazmun yozasiz.`, "",
+      "### 0. UMUMIY MA'LUMOTLAR", clubLine(c), ...common(c), "",
+      `### 1. ${multi ? "MAVZULAR (jadval tartibida)" : "MAVZU"}`, "| № | Papka | Sana | Mavzu | Oldingi | Keyingi |", "|---|---|---|---|---|---|",
+      ...rows.map((r) => { const [pv, nx] = nb(r), f = (x) => x ? sTxt(x.s).replace(/\|/g, "/") : "—"; return `| ${r.n} | \`${slug(r)}/\` | ${dm(r.d)} ${r.d.slice(0, 4)} | ${f(r)} | ${f(pv)} | ${f(nx)} |`; }),
+      ...(multi ? ["- Mavzular bir-biriga tayansin: har mashg'ulot boshida oldingi mavzu qisqa takrorlansin; o'yin, misol va chizmalar mavzular orasida takrorlanmasin."] : []), "",
+      "### 2. TAYYORGARLIK (bir marta)",
+      "1. `typst --version` — Typst 0.15 yoki yangiroq bo'lsin. Yo'q bo'lsa, o'rnatishdan oldin mendan so'rang (Windows: `winget install --id Typst.Typst`, macOS: `brew install typst`).",
+      "2. Ildiz papkada `andoza.typ` yarating va pastdagi «ANDOZA» blokini HECH NARSA O'ZGARTIRMASDAN ko'chiring (Typst 0.15 da sinalgan; cetz va fletcher paketlari birinchi kompilyatsiyada o'zi yuklanadi).",
+      ...(multi ? ["3. Ildizda `holat.md` yarating: mavzular ro'yxati va holati (kutilmoqda / tayyor / xato) hamda «Ishlatilganlar» (o'yin nomlari, asosiy misollar). `holat.md` oldindan bor bo'lsa — ish uzilgan: «tayyor» mavzularni o'tkazib, birinchi tayyor bo'lmaganidan davom eting."] : []), "",
+      `### 3. ${multi ? "HAR BIR MAVZU UCHUN TSIKL" : "BAJARISH"}`,
+      ...(multi ? ["1. `holat.md` dagi «Ishlatilganlar»ni o'qing — ulardagi o'yin va misollarni takrorlamang."] : []),
+      `${multi ? 2 : 1}. \`<papka>/main.typ\` ni 5-banddagi tuzilishda yozing. Birinchi 2 qator:`,
+      "   #import \"../andoza.typ\": *", `   #show: hujjat.with(togarak: [${nm}], sarlavha: [<№>-mashg'ulot · <mavzu>])`,
+      `${multi ? 3 : 2}. Kompilyatsiya (ildizdan, --root . majburiy): \`typst compile --root .${ti} <papka>/main.typ <papka>/main.pdf\`. Xato bo'lsa — faqat ko'rsatilgan qatorni tuzating.`,
+      `${multi ? 4 : 3}. Rasm qilib tekshiring: \`typst compile --root .${ti} --ppi 100 <papka>/main.typ "<papka>/tekshiruv/s-{p}.png"\`. Faqat 4 narsa: a) har bo'lim yangi sahifadan, ishlanma ≤ 2 sahifa, har variant 1 sahifa; b) chizmada harf chiziq yoki boshqa harf ustiga tushmagan; c) jadvalda so'z katakdan chiqmagan; d) bo'sh sahifa yo'q. Kamchilik bo'lsa, tuzatib qayta tekshiring — ko'pi bilan 2 tsikl.`,
+      `${multi ? 5 : 4}. Oq-qora nusxa: \`typst compile --root .${ti} --input mono=1 <papka>/main.typ <papka>/main-mono.pdf\` (main.typ o'zgarmaydi).`,
+      ...(multi ? ["6. `holat.md` da «tayyor» deb belgilang, «Ishlatilganlar»ni to'ldiring va keyingi mavzuga o'ting. 2 tsikldan keyin ham xato bo'lsa — «xato» deb belgilab, keyingisiga o'ting; butun ishni to'xtatmang."] : []), "",
+      "### 4. QOIDALAR",
+      ...rules(c).slice(1),
+      "- Faqat andoza funksiyalari: meta, kartalar, eslatma, vaqt, tarif, geom, zanjir, vazifa, katak, satr, joy, ism, izoh, doira, variant, tanlov, javob-katak, refleksiya; jadvallar — #table(...) va table.header(...).",
+      "- main.typ da #set, #show (2-qatordan tashqari), yangi #import, rang, shrift va o'lcham yo'q; cetz'ni to'g'ridan-to'g'ri chaqirmang.",
+      "- Matnda # $ * _ @ < > belgilarini yozmang; formula va belgilar $...$ ichida (masalan, $A B$).",
+      "- geom(...) — faqat geometrik chizma kerak bo'lsa: 1 birlik = 1 cm, x 0–15, y 0–5, nuqtalar orasi ≥ 1 cm, harf joyi \"tepa\" | \"past\" | \"chap\" | \"ong\"; o'lchanadigan uzunliklar butun yoki 0,5 cm. Boshqa yo'nalishlarda sxemani zanjir(...) yoki jadval bilan bering.",
+      ...(Tq ? ["- Har #vazifa ga ball: 1, 2 yoki 3; oxirgi topshiriqqa qiyin: true. Jami ball #ism dagi katakda o'zi chiqadi. Variantlarda sonlar har xil; javoblarni o'zingiz hisoblab, kalit bilan solishtiring."] : []), "",
+      "### 5. MAIN.TYP TUZILISHI",
+      `- Bo'limlar: ${sec.join(", ")} — har biri #pagebreak() dan keyin (birinchisidan tashqari).`,
+      ...(I ? ["A) = <Mavzu> — #meta (8 juft: to'garak, sana, a'zolar, davomiylik, oldingi mavzu, keyingi mavzu, jihozlar, rahbar — joy(100%)); == Maqsadlar — #kartalar (3 ta) va kutilgan natijalar (3 band); == Asosiy tushunchalar — 2–4 ta #tarif; == Tushunchalar xaritasi — #zanjir(...);",
+        `   == Texnologik xarita — #vaqt(...) va jadval (auto, 1.3fr, auto, 2fr, 2fr, 1.2fr): №, Bosqich, Daq, O'qituvchi, A'zolar, Usul — ${L ? "8–9" : "6–7"} bosqich${dur(c) >= 80 ? " (5 daqiqa tanaffus bilan)" : ""}, oxirida «Jami ${dur(c)}» qatori; #eslatma([Differensial yondashuv.], [...]); == Kuzatuv mezonlari — jadval (Mezon, Boshlang'ich, Yaxshi, A'lo), 3 mezon.`] : []),
+      ...(Tq ? [`B) #ism, = Ishchi varaq #h(1fr) #variant[A] — #izoh[...], ${L ? 6 : 5} ta #vazifa, kerak bo'lsa chizma va #katak(4cm).`,
+        "C) #ism, = Ishchi varaq #h(1fr) #variant[B] — A bilan bir xil tuzilish, sonlar va ma'lumotlar boshqa.",
+        `D) = Test — ${L ? 8 : 6} ta #tanlov (4 javobli) va #javob-katak(${L ? 8 : 6}).`,
+        "E) = Refleksiya kartochkalari — #izoh[...] va #refleksiya(([...], [...], [...])) (A4 ga 4 ta).",
+        "F) = Javoblar kaliti — jadval (№, A variant, B variant) va test javoblari."] : []), "",
+      "### 6. YAKUNIY JAVOB", `${multi ? "Hamma mavzu tugagach, bir marta: " : ""}qisqa jadval — mavzu, sahifalar, holat, tuzatilgan joylar; har mavzu uchun main.pdf (rangli) va main-mono.pdf (oq-qora) yo'li. Kodni javobga ko'chirmang.`, "",
+      "### ANDOZA (andoza.typ — ildiz papkada, aynan ko'chiring)", "```typst", (typeof TGR_ANDOZA === "string" ? TGR_ANDOZA : "").trim(), "```"].join("\n");
+  }
   const role = () => `Siz tajribali o'qituvchi-metodist va maktab to'garagi rahbarisiz. O'zbekiston umumta'lim maktabidagi to'garak mashg'ulotlari uchun ${TYPN[O.typ]} tayyorlaysiz.`;
   const parts = (c) => [...(O.typ !== "tar" ? [...partIsh(c), ""] : []), ...(O.typ !== "ish" ? [...partTar(c), ""] : [])];
   function one(c, R, r) {
@@ -142,6 +186,7 @@ const TGRP = (() => {
   function prompts(c) {
     const R = rowsAll(c), rows = rowsOf(c);
     if (!rows.length) return [];
+    if (O.fmt === "ag") return [{h: rows.length === 1 ? `${rows[0].n}. ${sTxt(rows[0].s)}` : `${rows.length} ta mavzu — bitta agent prompti`, t: agent(c, R, rows)}];
     if (rows.length === 1) return [{h: `${rows[0].n}. ${sTxt(rows[0].s)}`, t: one(c, R, rows[0])}];
     if (O.mode === "big") return [{h: `${rows.length} ta mavzu — bitta prompt`, t: many(c, rows)}];
     return rows.map((r) => ({h: `${r.n}. ${sTxt(r.s)}`, t: one(c, R, r)}));
@@ -163,7 +208,7 @@ const TGRP = (() => {
         ${[["all", "Hammasi", R.length], ["next", "Qolganlari", R.filter((r) => r.d >= t).length], ["pick", "Tanlash", ns || "…"], ["q1", "1-chorak", qc(1)], ["q2", "2-chorak", qc(2)], ["q3", "3-chorak", qc(3)], ["q4", "4-chorak", qc(4)]]
           .map(([k, l, n]) => chip("tgsc", k, O.sc, l, n === 0 ? "mavzu yo'q" : `${n} ta`, n === 0)).join("")}</div>
         ${O.sc === "pick" ? `<div class="tgrp-sel">${R.map((r) => `<label><input type="checkbox" data-tgsel="${r.d}" ${O.sel[r.d] ? "checked" : ""}><small>${+r.d.slice(8, 10)} ${MG[+r.d.slice(5, 7) - 1].slice(0, 3)}</small><span>${r.n}. ${H.e(sTxt(r.s))}</span></label>`).join("")}</div>` : ""}</div>`;
-    const mode = multi ? `<div class="g-fld"><span class="g-lbl">Prompt shakli</span><div class="g-chips eq2">${chip("tgmd", "each", O.mode === "big" ? "big" : "each", "Mavzu-mavzu", `${rows.length} ta alohida prompt`)}${chip("tgmd", "big", O.mode === "big" ? "big" : "each", "Bitta prompt", "SI ketma-ket yozadi")}</div>
+    const mode = multi && O.fmt !== "ag" ? `<div class="g-fld"><span class="g-lbl">Prompt shakli</span><div class="g-chips eq2">${chip("tgmd", "each", O.mode === "big" ? "big" : "each", "Mavzu-mavzu", `${rows.length} ta alohida prompt`)}${chip("tgmd", "big", O.mode === "big" ? "big" : "each", "Bitta prompt", "SI ketma-ket yozadi")}</div>
       ${O.mode === "big" && rows.length > 12 ? `<div class="tgrp-hint w"><b>${rows.length} ta mavzu ko'p.</b> SI bitta suhbatda oxirigacha yozmasligi mumkin — chorak bo'yicha tanlang yoki «Mavzu-mavzu» qiling.</div>`
         : O.mode === "big" ? `<div class="tgrp-hint">SI har javobda ${perAns() === 1 ? "1 ta" : `${perAns()} ta`} mavzu yozib to'xtaydi — «davom et» deb yozsangiz keyingisini beradi.</div>`
           : `<div class="tgrp-hint">Har mavzu — o'z prompti (eng sifatli natija). ‹ › bilan o'tib, birma-bir nusxalaysiz; yuklab olsangiz hammasi bitta faylda.</div>`}</div>` : "";
@@ -172,8 +217,8 @@ const TGRP = (() => {
       <div class="g-fld"><span class="g-lbl">Nima tayyorlansin</span><div class="g-chips eq3">${chip("tgtp", "ish", O.typ, "Dars ishlanma")}${chip("tgtp", "tar", O.typ, "Tarqatma")}${chip("tgtp", "both", O.typ, "Ikkalasi")}</div></div>
       <div class="g-fld"><span class="g-lbl">Hajmi</span><div class="g-chips eq2">${chip("tgln", "short", O.len, "Qisqa")}${chip("tgln", "full", O.len, "Batafsil")}</div></div>
       <div class="g-fld"><span class="g-lbl">Javob tili</span><div class="g-chips eq3">${chip("tglg", "lat", O.lang, "Lotin")}${chip("tglg", "kir", O.lang, "Кирилл")}${chip("tglg", "ru", O.lang, "Rus")}</div></div>
-      <div class="g-fld"><span class="g-lbl">Natija shakli</span><div class="g-chips eq2">${chip("tgfm", "txt", O.fmt, "Matn", "Word'ga ko'chiriladi")}${chip("tgfm", "typ", O.fmt, "Typst → PDF", "A4 ga tayyor PDF")}</div>
-        ${O.fmt === "typ" ? `<div class="tgrp-hint">SI to'liq <b>Typst</b> kodi yozadi (kod ishga tushira olsa — tayyor PDF ham beradi). Kodni <a href="https://typst.app" target="_blank" rel="noopener">typst.app</a> ga qo'yib, bepul PDF qilasiz.</div>` : ""}</div>
+      <div class="g-fld"><span class="g-lbl">Natija shakli</span><div class="g-chips eq3 tgrp-fm">${chip("tgfm", "txt", O.fmt, "Matn", "Word'ga")}${chip("tgfm", "typ", O.fmt, "Typst → PDF", "chat SI")}${chip("tgfm", "ag", O.fmt, "OpenCode", "Claude Code")}</div>
+        ${O.fmt === "ag" ? `<div class="tgrp-hint"><b>OpenCode yoki Claude Code</b> kompyuteringizdagi papkada ishlaydi: tayyor andoza bilan ${multi ? `${rows.length} ta mavzuni bitta promptda, har birini o'z papkasiga` : "mavzuni"} yozadi, o'zi tekshiradi va rangli hamda oq-qora PDF chiqaradi. Kompyuterda Typst bo'lishi kerak.</div>` : O.fmt === "typ" ? `<div class="tgrp-hint">SI to'liq <b>Typst</b> kodi yozadi (kod ishga tushira olsa — tayyor PDF ham beradi). Kodni <a href="https://typst.app" target="_blank" rel="noopener">typst.app</a> ga qo'yib, bepul PDF qilasiz.</div>` : ""}</div>
       <details class="tgrp-det" ${O.det ? "open" : ""}><summary>To'garak ma'lumotlari <span class="tgrp-auto">o'zi to'ldirildi</span></summary><div>
         <div class="tgrp-kv"><span><i>To'garak:</i> <b>${H.e(c.name)}</b></span><span><i>A'zolar:</i> <b>${mem(c).length} nafar</b></span><span><i>Sinflar:</i> <b>${ag ? H.e(ag.replace(" o'quvchilari", "")) : "a'zolarga sinf yozilmagan"}</b></span><span><i>Davomiylik:</i> <b>${dur(c)} daqiqa</b></span></div>
         <span class="g-muted tgrp-tip">Bular A'zolar va Sozlamalar bo'limidan olinadi.</span>
@@ -184,8 +229,8 @@ const TGRP = (() => {
         <span class="g-muted tgrp-tip">Yo'nalish, daraja, jihozlar va istak shu to'garak uchun eslab qolinadi.</span></div></details>`;
     const prev = cur ? `<div class="g-row" style="flex-wrap:nowrap"><b style="flex:1">Prompt</b><span class="g-muted g-num" style="font-size:12.5px">≈ ${cur.t.length.toLocaleString("ru")} belgi</span></div>
         ${P.length > 1 ? `<div class="tgrp-nav"><button class="g-btn sm" type="button" data-tgpi="-1" ${O.pi ? "" : "disabled"} aria-label="Oldingi">‹</button><b class="g-num">${O.pi + 1} / ${P.length} · ${H.e(cur.h)}</b><button class="g-btn sm" type="button" data-tgpi="1" ${O.pi < P.length - 1 ? "" : "disabled"} aria-label="Keyingi">›</button></div>` : ""}
-        <pre class="tgrp-txt">${H.e(cur.t).replace(/^([0-9]-QISM\.[^\n]*|VAZIFA\.[^\n]*|KIRISH MA'LUMOTLARI[^\n]*|UMUMIY TALABLAR|JAVOB SHAKLI|MAVZULAR[^\n]*|ISHLASH TARTIBI|NATIJA SHAKLI[^\n]*)$/gm, "<b>$1</b>")}</pre>
-        <div class="tgrp-steps"><div><b>1. Nusxalang</b>yoki yuklab oling</div><div><b>2. SI'ga qo'ying</b>ChatGPT, Claude yoki Gemini chatiga</div>${O.fmt === "typ" ? `<div><b>3. PDF qiling</b>Typst kodini typst.app → Export → PDF</div>` : `<div><b>3. Natijani Word'ga</b>ko'chirib, A4 ga chop eting</div>`}</div>`
+        <pre class="tgrp-txt">${H.e(cur.t).replace(/^([0-9]-QISM\.[^\n]*|VAZIFA\.[^\n]*|KIRISH MA'LUMOTLARI[^\n]*|UMUMIY TALABLAR|JAVOB SHAKLI|MAVZULAR[^\n]*|ISHLASH TARTIBI|NATIJA SHAKLI[^\n]*|### [^\n]*)$/gm, "<b>$1</b>")}</pre>
+        <div class="tgrp-steps"><div><b>1. Nusxalang</b>yoki yuklab oling</div>${O.fmt === "ag" ? `<div><b>2. Agentga bering</b>OpenCode yoki Claude Code'ni bo'sh papkada oching</div><div><b>3. PDF'lar tayyor</b>har mavzu papkasida: main.pdf va main-mono.pdf</div>` : `<div><b>2. SI'ga qo'ying</b>ChatGPT, Claude yoki Gemini chatiga</div>${O.fmt === "typ" ? `<div><b>3. PDF qiling</b>Typst kodini typst.app → Export → PDF</div>` : `<div><b>3. Natijani Word'ga</b>ko'chirib, A4 ga chop eting</div>`}`}</div>`
       : `<div class="tgrp-hint w"><b>Mavzu tanlanmagan.</b> Ro'yxatdan kamida bittasini belgilang.</div>`;
     const foot = O.dl ? `<span class="g-muted tgrp-q">Qaysi shaklda yuklab olinsin?${P.length > 1 ? ` (${P.length} ta prompt bitta faylda)` : ""}</span><button class="g-btn" type="button" data-tgsave="doc">Word (.doc)</button><button class="g-btn" type="button" data-tgsave="txt">Matn (.txt)</button><button class="g-btn ghost" type="button" data-tgdl aria-label="Bekor qilish">✕</button>`
       : `${O.msg ? `<span class="tgrp-msg" role="status">✓ ${H.e(O.msg)}</span>` : `<span class="g-muted tgrp-q tgrp-nosend">Dastur SI'ga hech narsa yubormaydi.</span>`}<button class="g-btn" type="button" data-tgdl ${cur ? "" : "disabled"}>Yuklab olish</button><button class="g-btn tgrp-go" type="button" data-tgcopy ${cur ? "" : "disabled"}>${P.length > 1 ? `<span class="tgrp-long">Shu promptni nusxalash</span><span class="tgrp-short">Nusxalash</span>` : "Nusxalash"}</button>`;
@@ -237,7 +282,7 @@ const TGRP = (() => {
   }
   // Word: HTML hujjat (.doc) — Word, LibreOffice, WPS ochadi; Markdown jadval — haqiqiy jadval
   function docHtml(P) {
-    const e = H.e, head = /^([0-9]-QISM\.|VAZIFA\.|KIRISH MA'LUMOTLARI|UMUMIY TALABLAR|JAVOB SHAKLI|MAVZULAR|ISHLASH TARTIBI|NATIJA SHAKLI)/;
+    const e = H.e, head = /^([0-9]-QISM\.|VAZIFA\.|KIRISH MA'LUMOTLARI|UMUMIY TALABLAR|JAVOB SHAKLI|MAVZULAR|ISHLASH TARTIBI|NATIJA SHAKLI|### )/;
     const body = P.map((p, i) => {
       let h = "", tb = [];
       const flush = () => { if (!tb.length) return; const rows = tb.filter((r) => !/^\|[-| ]+\|$/.test(r)).map((r) => r.replace(/^\||\|$/g, "").split("|").map((x) => x.trim()));

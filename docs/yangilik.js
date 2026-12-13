@@ -8,7 +8,7 @@
    va NEWS boshiga yozuv qo'shing.
    Bu fayl asosiy skriptdan OLDIN ulanadi; S, go, render, renderNav, esc, $ … faqat chaqirilganda ishlatiladi. */
 const YNG = (() => {
-  const VER = 271, KEY = "yoqlama_yangilik";
+  const VER = 272, KEY = "yoqlama_yangilik";
   const P = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = {
     spark: P('<path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
@@ -22,6 +22,8 @@ const YNG = (() => {
     bug: P('<rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 7v13M4 12h3M17 12h3"/>')};
   // go: [sahifa, Sozlamalar bo'limi] — «Ochish» shu joyga olib boradi
   const NEWS = [
+    {v: 272, d: "13-dekabr", items: [
+      {ic: "spark", t: "To'garak SI prompti: OpenCode va Claude Code uchun", s: "«SI uchun prompt» oynasida yangi natija shakli — «OpenCode / Claude Code». Tanlangan bitta yoki bir nechta mavzu uchun bitta prompt tuziladi: agent kompyuteringizdagi papkada tayyor andoza bilan har mavzuni o'z papkasiga yozadi, o'zi tekshiradi va rangli hamda oq-qora PDF chiqaradi. Uzilsa, qolgan joyidan davom etadi."}]},
     {v: 271, d: "12-dekabr", items: [
       {ic: "spark", t: "To'garak SI prompti: ishlanma, tarqatma va javoblar alohida sahifada", s: "SI endi dars ishlanma, har bir tarqatma (har varianti) va javoblar kalitini alohida sahifalardan boshlaydi. Typst → PDF tanlanganda shrift o'zgartirilmaydi — Typst'ning o'z shrifti qoladi."}]},
     {v: 270, d: "12-dekabr", items: [

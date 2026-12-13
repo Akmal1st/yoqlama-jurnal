@@ -4073,10 +4073,20 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
         const [dl2] = await Promise.all([page.waitForEvent("download"), page.click("[data-tgsave=txt]")]);
         assert.equal(dl2.suggestedFilename(), `${g} — 2 mavzu prompt.txt`);
         assert.match(readFileSync(await dl2.path(), "utf8"), /===== 2\/2 · /);
+        // natija shakli: OpenCode / Claude Code — 2 ta mavzu bitta agent promptida, andoza aynan ichida
+        await page.click("[data-tgfm=ag]");
+        assert.equal(await page.locator(".tgrp-nav").count(), 0, "agent: bitta prompt");
+        assert.equal(await page.locator("[data-tgmd]").count(), 0, "agent: prompt shakli tanlovi yo'q");
+        t = await txt();
+        assert.ok(t.includes("2 ta mashg'ulotning") && t.includes("holat.md") && t.includes("--root .") && t.includes("--input mono=1") && t.includes("#import \"../andoza.typ\": *"), "agent prompti");
+        assert.equal((t.match(/\| \d+ \| `\d\d-[a-z0-9-]+\/` \|/g) || []).length, 2, "2 ta mavzu papkasi");
+        assert.ok(t.includes("```typst\n" + (await page.evaluate(() => TGR_ANDOZA.trim())) + "\n```"), "andoza o'zgarmasdan");
+        await page.click("[data-tglg=ru]"); assert.ok((await txt()).includes("--input til=ru")); await page.click("[data-tglg=lat]");
         // hech bir tugma yozuvi toshib chiqmaydi, oyna ekrandan chiqmaydi
         const bad = await page.evaluate(() => [...document.querySelectorAll(".tgrp button, .tgrp .g-chip small")].filter((b) => b.offsetWidth && b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent.trim()));
         assert.deepEqual(bad, [], `${g}: toshgan tugmalar`);
         assert.ok(await page.evaluate(() => { const r = document.querySelector(".tgrp").getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; }));
+        await page.click("[data-tgfm=txt]");
         await page.click(".tgrp [data-x]");
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${g}: sahifa yon tomonga siljimaydi`);
       }
