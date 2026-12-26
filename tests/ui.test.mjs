@@ -4440,6 +4440,18 @@ test("eMaktab: rasmdagi kod — usullar navbat bilan, nosozlik faylida login/par
       if (mode === "newsst") assert.match(st.cks.at(-1), /(^|; )sst=9a8b/); 
       if (mode === "oldsst") assert.equal(caps[1]["Captcha.Id"], OLD);
       if (mode === "sstguid") assert.equal(caps[3]["Captcha.Id"], NEW);
+      // ishlagan usul eslab qolinadi: keyingi kirish shu usuldan boshlanadi — kod bir marta kiritiladi
+      assert.equal(await page.evaluate(() => localStorage.getItem("yoqlama_emk_way")), String(need - 1), mode);
+      const log1 = await page.evaluate(() => localStorage.getItem("yoqlama_emk_log"));
+      assert.match(log1, new RegExp(`\\[NATIJA\\] kirildi · ${need}-usul bilan`)); assert.ok(!/maxfiy|akmal|4827/.test(log1), "jurnalda login/parol/kod yo'q");
+      const before = st.posts.filter((f) => f["Captcha.Input"]).length;
+      const again = page.evaluate(async () => { try { const r = await EMKS.lib.auth({c: []}, "akmal", "maxfiy123"); return r && r.url; } catch (e) { return e.message; } });
+      await page.waitForFunction(() => { const x = document.querySelector("#ekci"); return x && !x.dataset.u; });
+      await page.evaluate(() => { document.querySelector("#ekci").dataset.u = "1"; });
+      await page.fill("#ekci", "4827"); await page.click("#ekc [type=submit]");
+      assert.equal(await again, "https://schools.emaktab.uz/v2/myclasses", mode + " (2-kirish)");
+      assert.equal(st.posts.filter((f) => f["Captcha.Input"]).length - before, 1, mode + ": 2-kirishda kod bir marta");
+      if (need > 1) assert.match(await page.evaluate(() => localStorage.getItem("yoqlama_emk_log")), new RegExp(`\\[USUL\\] ${need} \\(eslab qolingan\\)`));
       assert.deepEqual(errors, []);
       await ctx.close();
     }

@@ -175,6 +175,15 @@ const EMKS = (() => {
   // guid — Captcha.Id manbai (yangi = brauzerdagidek tasodifiy, sst = seans cookie'si), pick — ikki «sst» cookie'dan qaysi biri yuboriladi
   // v260 da Akmal kirib ketdi (2026-12-07): o'sha usullar (sst guid — eskisi, yangi guid; cookie'lar hammasi) ham ro'yxatda
   const WAYS = [{g: "yangi"}, {g: "sst"}, {g: "yangi", pick: "new"}, {g: "sst", pick: "new"}];
+  // Akmal (2026-12-26): «bir necha marta uringandan keyin ulanyapti» — eMaktab usullardan faqat bittasini qabul qiladi, ilova esa
+  // har safar 1-usuldan boshlardi. Kod qabul qilingan usul shu qurilmada eslab qolinadi va keyingi kirish undan boshlanadi.
+  const WK = "yoqlama_emk_way", LK = "yoqlama_emk_log";
+  const lastLog = () => { try { return localStorage.getItem(LK) || ""; } catch (e) { return ""; } };
+  const wayStart = () => { try { const n = Number(localStorage.getItem(WK)); return n >= 0 && n < WAYS.length ? Math.floor(n) : 0; } catch (e) { return 0; } };
+  // kirish yakunlangach: ishlagan usul va qadamlar jurnali (login/parol/kodsiz) — «Kirish jurnali» havolasi orqali yuborish mumkin
+  function wayDone(wi) {
+    try { if (wi !== null) localStorage.setItem(WK, String(wi)); localStorage.setItem(LK, hideSec(DBG.log.join("\n")).slice(-20000)); } catch (e) { /* xotira yopiq */ }
+  }
   /* eMaktab kirish sahifasi «FingerprintId» maydonini brauzer barmoq izi bilan to'ldiradi (FingerprintJS 3.3.0, visitorId —
      brauzer xususiyatlaridan 32 belgili xesh; 2026-12-08 Akmal brauzerida tekshirildi). Ilova ham shu kutubxonaning o'zini
      (MIT, docs/vendor) shu brauzerda ishlatib, aynan shu qurilmaning izini yuboradi — bo'sh maydon bilan kod o'tmayotgan edi. */
@@ -194,13 +203,15 @@ const EMKS = (() => {
     note("IZ", fp ? `FingerprintId: ${fp.length} belgi` : "FingerprintId olinmadi");
     let r = await req(U.login, {s});
     note("GET", `${r.s} ${r.url} · cookie: ${ck()} · ${flags(r.b)}`); pages.push(scrub(r));
+    const start = wayStart(); let wi = null;   // wi — oxirgi yuborilgan kod usuli
+    const ok = (x) => { note("NATIJA", `kirildi${wi === null ? " (kodsiz)" : ` · ${wi + 1}-usul bilan`}`); wayDone(wi); return x; };
     for (let attempt = 1; attempt <= 5; attempt++) {
       if (is2fa(r)) throw Object.assign(new Error("2fa"), {twofa: true});
-      if (!isLogin(r.url, r.b)) return r;
+      if (!isLogin(r.url, r.b)) return ok(r);
       const f = parseForm(r.b, r.url);
       if (!f || !f.pw || !f.us) {
         // parol yuborilgandan keyin oraliq sahifa (forma yo'q) — tizimga kirilganmi, probe orqali tekshiramiz
-        if (attempt > 1) { const m = await req(probe, {s}); if (m.s < 400 && !isLogin(m.url, m.b)) return m; }
+        if (attempt > 1) { const m = await req(probe, {s}); if (m.s < 400 && !isLogin(m.url, m.b)) return ok(m); }
         if (r.s >= 500) throw new Error(`eMaktab serverining o'zida xato (${r.s}) — eMaktab hozir vaqtincha ishlamayapti. Bir necha daqiqadan keyin qayta urining yoki xatcho'p usulidan foydalaning.\n${diag(r)}`);
         if (blocked(r)) throw new Error(`eMaktab Google serveridan kelgan so'rovni to'sib qo'ydi (chet el manzili bo'lishi mumkin). Hozircha xatcho'p usulidan foydalaning.\n${diag(r)}`);
         throw Object.assign(new Error(`eMaktab kirish sahifasida login maydoni topilmadi${attempt > 1 ? " (parol yuborilgandan keyin)" : ""}. Hozircha xatcho'p usulidan foydalaning.\n${diag(r)}`), {page: scrub(r)});
@@ -209,11 +220,11 @@ const EMKS = (() => {
       for (const k of Object.keys(f.data)) if (/^fingerprint/i.test(k) && !f.data[k] && fp) f.data[k] = fp;
       if (attempt > 1) {
         if (!(f.cap && f.img)) throw Object.assign(new Error("Login yoki parol noto'g'ri."), {badpw: true});
-        const w = WAYS[(attempt - 2) % WAYS.length];
+        wi = (start + attempt - 2) % WAYS.length; const w = WAYS[wi];
         if (w.pick) s.pick = w.pick; else delete s.pick;
         // sahifa guid bermagan bo'lsa (Captcha.Id bo'sh): usul bo'yicha yangi guid yoki seans cookie'sidagi guid
         if (f.cid && !f.fixed) { const g = (w.g === "sst" && sstId(s, s.pick)) || uuid(); f.data[f.cid] = g; f.img = f.part + g; }
-        note("USUL", `${attempt - 1}: guid=${w.g}${w.pick ? ", sst cookie=yangisi" : ""} · yuboriladi: ${cookieFor(f.img, s).replace(/=[^;]*/g, "")}`);
+        note("USUL", `${wi + 1}${wi === start && attempt === 2 && start ? " (eslab qolingan)" : ""}: guid=${w.g}${w.pick ? ", sst cookie=yangisi" : ""} · yuboriladi: ${cookieFor(f.img, s).replace(/=[^;]*/g, "")}`);
         const im = await req(f.img, {bin: true, ref: r.url, s});
         note("RASM", `${im.s} ${f.img} · ${im.t} · cookie: ${ck()}`);
         if (im.s !== 200 || !im.b) throw new Error("Rasmdagi kodni yuklab bo'lmadi.");
@@ -227,7 +238,7 @@ const EMKS = (() => {
     }
     // oxirgi urinish javobi ham tekshiriladi (avval tekshirilmasdi — oxirgi kod to'g'ri bo'lsa ham xato chiqardi)
     if (is2fa(r)) throw Object.assign(new Error("2fa"), {twofa: true});
-    if (!isLogin(r.url, r.b)) return r;
+    if (!isLogin(r.url, r.b)) return ok(r);
     // sahifa faylga saqlanadi (login/parolsiz) — eMaktab kodni nega qabul qilmaganini aniqlash uchun
     throw Object.assign(new Error("Kirib bo'lmadi: login, parol yoki rasmdagi kod noto'g'ri."), {badpw: true, page: dump()});
   }
@@ -362,7 +373,8 @@ const EMKS = (() => {
       <div class="ek-acts"><button class="btn" data-ekre>Qayta urinish</button><button class="btn btn-primary" data-ektop="bm">Boshqa usullar (xatcho'p, fayl)</button></div>`;
     if (linked()) { const at = typeof D !== "undefined" && D && D.web.emk_at;
       return `<div class="card ek-acc"><span class="ek-ic" aria-hidden="true">e</span><span class="ek-tx"><b>${esc(EMKS.user())}</b><small>Hisob ulangan${at ? ` · oxirgi yangilash: ${esc(new Date(at).toLocaleDateString("uz"))}` : ""}</small></span><button class="btn btn-sm" data-ekun>Uzish</button></div>
-      <button class="btn btn-primary ek-wide" data-eksync>Jurnallarni yangilash</button>`; }
+      <button class="btn btn-primary ek-wide" data-eksync>Jurnallarni yangilash</button>
+      ${lastLog() ? `<button class="btn btn-link ek-alt" data-eklog>Oxirgi kirish jurnalini saqlash (login va parolsiz)</button>` : ""}`; }
     return `<form class="ek-form" id="ekf" autocomplete="on">
         <label for="eku">eMaktab login<input class="form-control" id="eku" name="username" autocomplete="username" required></label>
         <label for="ekp">Parol<input class="form-control" id="ekp" name="password" type="password" autocomplete="current-password" required></label>
@@ -375,6 +387,7 @@ const EMKS = (() => {
     if (f) call([]).catch((e) => { if (!e.old || !mm.isConnected) return; old = true; toast(e.message); close(); emkDialog("bm"); });
     const es = $("[data-eksync]", mm); if (es) es.onclick = () => { close(); sync(); };
     const eu = $("[data-ekun]", mm); if (eu) eu.onclick = () => { unlink(); reopen(); };
+    const el = $("[data-eklog]", mm); if (el) el.onclick = () => rawSave(`emaktab-kirish-jurnali-${nowLocal(16).replace(/\D/g, "")}.txt`, lastLog());
     const re = $("[data-ekre]", mm); if (re) re.onclick = () => { clear2fa(); reopen(); };
   }
   // lib — ota-onalar bo'limi (ota-emk.js) uchun: o'z seansi bilan kirish va sahifa ochish
