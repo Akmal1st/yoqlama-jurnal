@@ -18,17 +18,24 @@ const RJM = (() => {
   const adm = () => typeof TGU !== "undefined" && TGU.adm();
   // admin bergan ruxsat: {till: soniya, 0 — muddatsiz} yoki null; oxirgi javob qurilmada turadi — internetsiz ham ishlaydi
   const grant = () => { const c = tgCfg(), p = c.key && c.pro; return p && (p.till === 0 || p.till * 1000 > Date.now()) ? p : null; };
-  const trial = () => { const g = rec().g || 0; return g > Date.now() ? g : 0; };
+  // sinov oxiri jurnalda ham turadi (D.web.pro_g): Telegram ichida yoki boshqa qurilmada tiklanganda qolgan muddat davom etadi
+  const webG = () => { const g = typeof D !== "undefined" && D && D.web && +D.web.pro_g; return g && g < Date.now() + GRACE + DAY ? g : 0; };
+  const trial = () => { const g = Math.max(rec().g || 0, webG()); return g > Date.now() ? g : 0; };
   const allowed = () => adm() || !!grant() || !!trial();
   // yangilanishgacha ishlatib kelganlar (jurnalida sinf bor): Pro 14 kun ochiq turadi
-  function init() { const r = rec(); if (r.g === undefined && r.m === undefined && D.classes.length) put({g: Date.now() + GRACE, m: "pro"}); }
+  function init() { const r = rec(); if (r.g === undefined && r.m === undefined && D.classes.length) put({g: D.web.pro_g ? webG() : Date.now() + GRACE, m: "pro"}); }
   function simple() { init(); return !(rec().m === "pro" && allowed()); }
   // Pro'ga birinchi kirish: hamma funksiya yoqiladi (Akmal, 2026-12-26); keraksizini keyin Sozlamalar → Funksiyalar'da o'chirish mumkin
   function allOn() {
     if (rec().a) return; put({a: 1}); if (D.web.pro_all) return;
     D.web.off = {}; D.web.on = Object.fromEntries([...FEAT_OPTIN].map((k) => [k, 1])); D.web.pro_all = 1; save();
   }
-  function boot() { if (!simple()) allOn(); }
+  function boot() {
+    if (!simple()) allOn();
+    const g = rec().g; if (g > Date.now() && g < Date.now() + GRACE + DAY && !D.web.pro_g) { D.web.pro_g = g; save(); }
+  }
+  // jurnal Telegram'dan tiklandi (miniapp.js): rejim hali tanlanmagan bo'lsa — ruxsat yoki sinov bor bo'lsa Pro, aks holda Oddiy
+  function restored() { if (rec().m === undefined) put({g: rec().g || 0, m: allowed() ? "pro" : "oddiy"}); boot(); }
   function booted() { const r = rec(); if (r.g === undefined && !D.classes.length) put({g: 0}); boot(); if (rec().ask) sync(); }   // zaxira xotira o'qib bo'lingach
   function setMode(k) {
     if (k === "pro" && !allowed()) { if (!rec().m) put({g: rec().g || 0}); return proDialog(); }
@@ -414,5 +421,5 @@ const RJM = (() => {
       };
     }, "w");
   }
-  return {simple, page, seg, bindMode, mount, boot, booted, secBody, bindSec, status, proDialog, setMode, sync, allowed};
+  return {simple, page, seg, bindMode, mount, boot, booted, restored, secBody, bindSec, status, proDialog, setMode, sync, allowed};
 })();

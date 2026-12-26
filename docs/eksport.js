@@ -344,14 +344,14 @@ const EXP = (() => {
         busy = true; b.classList.add("busy"); set("hourglass-split", a === "tg" ? (ph ? "Yuborish…" : "Yuborilmoqda…") : ph ? "Tayyor…" : "Tayyorlanmoqda…");
         let ok = false;
         try {
-          if (a === "xl") { await excel(sp); ok = true; toast2(`${I("check-circle-fill")} <span>Saqlandi: ${esc(nm)}.xlsx</span>`); }
+          if (a === "xl") { await excel(sp); ok = true; if (!TMA.on) toast2(`${I("check-circle-fill")} <span>Saqlandi: ${esc(nm)}.xlsx</span>`); }
           else if (a === "pdf") { await savePdf(B, nm); ok = true; toast2(`${I("check-circle-fill")} <span>Saqlandi: ${esc(nm)}.pdf · ${np} bet</span>`); }
           else if (a === "tg") { const Bx = B; ok = !!(await PTG.run(() => pdf(Bx), nm, U.cap || sp.cap || nm)); if (ok) { toast2(`${I("check-circle-fill")} <span>Telegram'ga yuborildi: ${esc(nm)}.pdf · ${np} bet</span>`); const qq = typeof F.q === "function" ? F.q(o) : F.q; if (qq) PTG.markQ(qq); } }
         } catch (e) { console.warn("Eksport:", e); toast(`${a === "xl" ? "Excel" : "PDF"} tayyorlanmadi: ${e.message}`); }
         finally {
           busy = false; if (!b.isConnected) return;
           b.classList.remove("busy");
-          if (ok) { b.classList.add("done"); set("check2", a === "tg" ? "Yuborildi" : "Saqlandi"); setTimeout(() => { if (!b.isConnected) return; b.classList.remove("done"); set(ICN, old); }, 2600); }
+          if (ok) { b.classList.add("done"); set("check2", a === "tg" || TMA.on ? "Yuborildi" : "Saqlandi"); setTimeout(() => { if (!b.isConnected) return; b.classList.remove("done"); set(ICN, old); }, 2600); }
           else set(ICN, old);
         }
       }

@@ -60,6 +60,7 @@ async function setup(req, env) {
   const wh = await tg(env, "setWebhook", {url: `${u.origin}/tg`, secret_token: await sha("wh" + env.SETUP_SECRET).then((h) => h.slice(0, 48)),
     allowed_updates: ["message", "callback_query", "my_chat_member"], drop_pending_updates: true});
   await tg(env, "setMyCommands", {commands: [{command: "start", description: "Ilovani ulash"}, {command: "holat", description: "Ulanish holati"}]});
+  await tg(env, "setChatMenuButton", {menu_button: {type: "web_app", text: "Jurnal", web_app: {url: APP_URL}}});   // Telegram Mini App
   return json({ok: !!wh.ok, bot: me.result.username, webhook: wh.description || "ok", admins: admins(env)});
 }
 
@@ -87,6 +88,36 @@ async function issueKey(env, uid, dev) {
   const k = rnd(32);
   await run(env, "INSERT INTO keys (h, uid, dev, at) VALUES (?, ?, ?, ?)", await sha(k), uid, dev || "", now());
   return k;
+}
+
+/* Telegram Mini App (Akmal, 2026-12-26): Telegram bergan initData imzosi bot tokeni bilan tekshiriladi, to'g'ri bo'lsa
+   «Boshlash»siz shaxsiy kalit beriladi. gas/Code.gs dagi mini_ bilan bir xil. */
+const INIT_TTL = 24 * 3600;
+async function hmac(key, msg) {
+  const enc = (x) => (typeof x === "string" ? new TextEncoder().encode(x) : x);
+  const k = await crypto.subtle.importKey("raw", enc(key), {name: "HMAC", hash: "SHA-256"}, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, enc(msg)));
+}
+async function initUser(env, d) {
+  const f = new URLSearchParams(d), hash = f.get("hash"); f.delete("hash");
+  if (!hash || !env.BOT_TOKEN) return null;
+  const str = [...f.keys()].sort().map((k) => `${k}=${f.get(k)}`).join("\n");
+  const sig = [...await hmac(await hmac("WebAppData", env.BOT_TOKEN), str)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  if (sig !== hash || !(now() - Number(f.get("auth_date")) < INIT_TTL)) return null;
+  const u = JSON.parse(f.get("user") || "null");
+  return u && u.id && !u.is_bot ? u : null;
+}
+async function mini(req, env) {
+  const b = await req.json().catch(() => ({})), from = await initUser(env, String(b.d || "")).catch(() => null);
+  if (!from) return fail(401, "Telegram ma'lumoti eskirgan. Jurnalni yopib, botdan qayta oching");
+  const uid = from.id, old = await one(env, "SELECT * FROM users WHERE id = ?", uid), dev = String(b.dev || "").slice(0, 60);
+  if (old && old.st === "blocked") return fail(403, "Admin sizni bloklagan");
+  const ok = (old && old.st === "ok") || isAdmin(env, uid) || !(await manual(env)), u = {id: uid, name: fullName(from), uname: from.username || ""};
+  await run(env, "INSERT INTO users (id, name, uname, st, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, uname = excluded.uname, st = excluded.st", uid, u.name, u.uname, ok ? "ok" : "wait", now());
+  if (!old && !isAdmin(env, uid)) await toAdmins(env, `${ok ? "🆕 Yangi o'qituvchi ulandi" : "🆕 <b>Yangi o'qituvchi</b>"}\n${who(u, dev)}`, {inline_keyboard: [ok ? [{text: "🚫 Bloklash", callback_data: `bl:${uid}`}]
+    : [{text: "✅ Tasdiqlash", callback_data: `ok:${uid}`}, {text: "❌ Rad etish", callback_data: `no:${uid}`}]]});
+  if (!ok) return json({ok: true, st: "wait"});
+  return json({ok: true, st: "ok", key: await issueKey(env, uid, dev), chat: uid, name: u.name, bot: await cfgGet(env, "bot", ""), adm: isAdmin(env, uid), pro: proOf(env, await proRow(env, {id: uid})).pro});
 }
 
 // Bot API so'rovini o'qituvchi nomidan uzatish
@@ -130,7 +161,7 @@ async function backupFile(env, u, fid) {
 
 /* ───────── Telegram webhook ───────── */
 const ADMIN_KB = async (env) => ({keyboard: [[{text: "👥 O'qituvchilar"}, {text: (await manual(env)) ? "🔒 Tasdiq bilan" : "🟢 Tasdiqsiz ulanish"}], [{text: "💎 Pro"}, {text: "📈 Holat"}]], resize_keyboard: true});
-const APP_BTN = {inline_keyboard: [[{text: "📒 Ilovani ochish", url: APP_URL}]]};
+const APP_BTN = {inline_keyboard: [[{text: "📒 Jurnalni ochish", web_app: {url: APP_URL}}], [{text: "🌐 Brauzerda ochish", url: APP_URL}]]};
 const say = (env, chat, text, extra) => tg(env, "sendMessage", Object.assign({chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true}, extra || {}));
 async function toAdmins(env, text, kb) { for (const a of admins(env)) await say(env, a, text, kb ? {reply_markup: kb} : {}); }
 const who = (u, dev) => `${esc(u.name)}${u.uname ? ` (@${esc(u.uname)})` : ""}\nTelegram ID: <code>${u.id}</code>${dev ? ` · ${esc(dev)}` : ""}`;
@@ -366,6 +397,7 @@ export default {
     try {
       if (p === "/tg" && req.method === "POST") return await webhook(req, env);
       if (p === "/pro") return json(await proInfo(env));
+      if (p === "/mini" && req.method === "POST") return await mini(req, env);
       if (p === "/setup") return await setup(req, env);
       let m;
       if ((m = p.match(/^\/go\/([^/]+)$/))) return await goLink(env, m[1], req);

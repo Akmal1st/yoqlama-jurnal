@@ -47,6 +47,11 @@ olib tashlash va **💳 Narx va karta** bor. Muddat tugamagan bo'lsa yangi mudda
 Apps Script'da webhook ishlamaydi, shuning uchun bot xabarlarni o'zi har daqiqada tekshiradi: admin tugmalari **1 daqiqagacha**
 kechikib javob beradi. O'qituvchi ulanayotganda esa ilova har 2 soniyada so'raydi — ulanish bir necha soniyada bo'ladi.
 
+## Telegram ichida (Mini App)
+
+Kod v10 dan bot chatida **Jurnal** menyu tugmasi paydo bo'ladi: ilova Telegram ichida ochiladi va o'zi ulanadi.
+Tugmani `tick` kod yangilangandan keyin bir daqiqa ichida o'rnatadi, BotFather'da hech narsa qilish shart emas.
+
 ## Qanday ishlaydi
 
 | So'rov | Kim | Nima |
@@ -57,6 +62,7 @@ kechikib javob beradi. O'qituvchi ulanayotganda esa ilova har 2 soniyada so'rayd
 | `POST {a:"api", k, m:"backupFile"}` | ilova (boshqa qurilmada tiklash) | o'z chatidagi qadalgan zaxira faylini o'qib beradi — shu sabab chatga «📦1/11 H4sI…» matn bo'laklari yuborilmaydi |
 | `POST {a:"api", k, m:"whoAmI"}` | ilova (kuniga bir marta) | `{adm: true/false}` — o'qituvchi `ADMIN_IDS` da bormi. `?a=link` javobida ham `adm` bor. Admin uchun «Ota-onalar eMaktab'i» doim yoqiq va hamma sinflarda (kod v7 dan) |
 | `POST {a:"api", k, m:"proAsk", p:{term}}` | ilova (Pro oynasi) | `term` 0 — 1 oy, 1 — 3 oy, 2 — 1 yil; adminga tugmali so'rov boradi. Ruxsat (`pro: {till}`, 0 — muddatsiz) `whoAmI` va `?a=link` javobida qaytadi |
+| `POST {a:"mini", d, dev}` | ilova Telegram ichida (Mini App) | `d` — Telegram bergan `initData`; imzosi bot tokeni bilan tekshiriladi va kalit darhol beriladi (kod v10 dan) |
 | `GET ?a=pro` | ilova (Pro oynasi) | narxlar, karta, egasi va adminning @nomi |
 | `POST {a:"emk", r:[{u, m, d, c, ref, bin}]}` | ilova («eMaktab'dan yangilash») | faqat `*.emaktab.uz` ga so'rovni bajarib, javob, `Set-Cookie` va `Location` ni qaytaradi (qayta yo'naltirmaydi). Login/parol, cookie, javob **saqlanmaydi**; kirish va o'qish ilovada (`docs/emk-server.js`). Kod v5 dan; v6 dan so'rovlar `UrlFetchApp.fetchAll` bilan parallel bajariladi (import tezroq) |
 | `GET ?a=setup&s=…` | admin, bir marta | webhook'ni o'chiradi, buyruqlar, har daqiqalik `tick` trigger |

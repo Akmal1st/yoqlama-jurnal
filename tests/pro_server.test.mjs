@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
-import {makeGas} from "./gas_harness.mjs";
+import {makeGas, initData} from "./gas_harness.mjs";
 import worker from "../bot-server/worker.js";
 
 const ADMIN = 100, T1 = 200, T2 = 300;
@@ -17,6 +17,8 @@ function gas() {
     connect: async (id, t) => { S.post({a: "new", t, d: "Chrome"}); S.push(msg(id, "/start " + t)); return S.get({a: "link", t}); },
     api: async (k, m, p = {}) => S.post({a: "api", k, m, p}),
     pro: async () => S.get({a: "pro"}),
+    mini: async (d) => S.post({a: "mini", d, dev: "Telegram · android"}),
+    token: "TOK",
     log: () => S.log.filter((x) => x.m !== "getUpdates"),
   };
 }
@@ -35,6 +37,8 @@ async function cloudflare(t0) {
     connect: async (id, t) => { await call("/go/" + t); await up(msg(id, "/start " + t)); return (await call("/link/" + t)).json(); },
     api: async (k, m, p = {}) => { const fd = new FormData(); fd.append("_k", k); for (const x in p) fd.append(x, p[x]); return (await call("/api/" + m, {method: "POST", body: fd})).json(); },
     pro: async () => (await call("/pro")).json(),
+    mini: async (d) => (await call("/mini", {method: "POST", body: JSON.stringify({d, dev: "Telegram · android"})})).json(),
+    token: "TOKEN",
     log: () => sent,
   };
 }
@@ -112,4 +116,32 @@ test("Pro muddati: oy oxiri va muddati o'tgan ruxsat", () => {
   assert.ok(ctx.addTerm_({till: 1000}, 0) > Date.now() / 1000, "eskirgan muddat bugundan hisoblanadi");
   assert.equal(ctx.day_(at("2026-12-26T20:00:00Z")), "27.12.2026", "Toshkent kuni");
   assert.equal(ctx.live_({till: 1000}), false);
+});
+
+for (const [name, make] of [["Apps Script", gas], ["Cloudflare", cloudflare]]) {
+  test(`Mini App (${name}): imzoli initData bilan ulanish, soxta va eskirgani rad etiladi, tasdiq va bloklash`, async (t) => {
+    const S = await make(t), U = {id: T1, first_name: "Dilnoza +&= o'g'li", last_name: "Ёқуб", username: "u200"}, token = S.token;
+    const to = (id) => S.log().filter((x) => x.m === "sendMessage" && x.p.chat_id === id);
+    const btn = S.log().find((x) => x.m === "setChatMenuButton"); assert.equal(btn.p.menu_button.type, "web_app"); assert.match(btn.p.menu_button.web_app.url, /^https:/);
+    const d = initData(U, {token}), a = await S.mini(d);
+    assert.equal(a.st, "ok"); assert.equal(a.chat, T1); assert.equal(a.name, "Dilnoza +&= o'g'li Ёқуб"); assert.equal(a.adm, false); assert.equal(a.pro, null);
+    assert.equal((await S.api(a.key, "whoAmI")).ok, true);
+    assert.equal(to(ADMIN).length, 1); assert.equal(to(T1).length, 0, "o'qituvchiga ortiqcha xabar yo'q");
+    await S.mini(initData(U, {token})); assert.equal(to(ADMIN).length, 1, "qayta ochilganda adminga xabar yo'q");
+    // imzo: begona token, o'zgartirilgan ID, eskirgan vaqt, bo'sh
+    for (const bad of [initData(U, {token: "BOSHQA"}), d.replace("200", "100"), initData(U, {token, at: Math.floor(Date.now() / 1000) - 90000}), "", "hash=1", "%"]) { const r = await S.mini(bad); assert.equal(r.ok, false); assert.equal(r.error_code, 401); assert.ok(!r.key); }
+    // Pro ruxsati saqlanadi
+    await S.up(cb(`pg:${T1}:3:n`)); assert.deepEqual((await S.mini(initData(U, {token}))).pro, {till: 0});
+    // «Tasdiq bilan»
+    await S.up(msg(ADMIN, "🟢 Tasdiqsiz ulanish"));
+    const V = {id: T2, first_name: "Yangi"}; assert.equal((await S.mini(initData(V, {token}))).st, "wait");
+    await S.up(cb(`ok:${T2}`)); assert.equal((await S.mini(initData(V, {token}))).st, "ok");
+    await S.up(cb(`bl:${T2}`)); assert.equal((await S.mini(initData(V, {token}))).error_code, 403);
+    assert.equal((await S.mini(initData({id: ADMIN, first_name: "Akmal"}, {token}))).adm, true);
+  });
+}
+
+test("Mini App: kod yangilangach menyu tugmasini tick o'zi bir marta o'rnatadi", () => {
+  const S = makeGas(), n = () => S.log.filter((x) => x.m === "setChatMenuButton").length;
+  S.ctx.tick(); S.ctx.tick(); assert.equal(n(), 1);
 });

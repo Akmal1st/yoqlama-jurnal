@@ -283,7 +283,7 @@ const KTR = (() => {
           try {
             const X = await BXP.loadXlsxStyle(), wb = xBook(X, xRows(c, q), xSheet(c)), name = xFile(c, q);
             if (tg) { await sendFile(new Blob([X.write(wb, {type: "array", bookType: "xlsx"})], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), name, `📚 ${label(c)} · ${q ? `${q}-chorak ` : ""}ish reja`); toast("Excel fayl Telegram'ga yuborildi"); }
-            else { X.writeFile(wb, name, {cellStyles: true}); toast(`Saqlandi: ${name}`); }
+            else { X.writeFile(wb, name, {cellStyles: true}); if (!TMA.on) toast(`Saqlandi: ${name}`); }
             close();
           } catch (err) { console.warn("KTR Excel:", err); toast(err.net ? tgErrTxt(err) : `Excel tayyorlanmadi: ${err.message}`); btn.disabled = false; }
         };
