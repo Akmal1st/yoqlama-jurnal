@@ -84,22 +84,51 @@ const TMA = (() => {
   };
 
   /* ───────── ulanish va jurnalni olish ───────── */
+  let why = "";   // jim ulanish nega bo'lmadi: nodata — Telegram imzoli ma'lumot bermagan, old — server yangilanmagan, net — tarmoq, no — server rad etdi
   async function link(loud) {
-    if (!W || !W.initData) { if (loud) TGU.connect(1); return false; }
+    why = "nodata"; if (!W || !W.initData) { if (loud) TGU.connect(1); return false; }
     let r = null;
     try {
       const f = TGU.gas() ? [TGU.url(), {a: "mini", d: W.initData, dev: "Telegram · " + (W.platform || "")}] : [TGU.url() + "/mini", {d: W.initData, dev: "Telegram · " + (W.platform || "")}];
       r = await (await tgFetch(f[0], {method: "POST", body: JSON.stringify(f[1])})).json();
-    } catch (e) { toast(e.net ? e.message : "Serverga ulanib bo'lmadi. Birozdan keyin qayta urinib ko'ring"); return false; }
+    } catch (e) { why = "net"; if (loud) toast(e.net ? e.message : "Serverga ulanib bo'lmadi. Birozdan keyin qayta urinib ko'ring"); return false; }
     if (r.st === "ok") {
       tgSet({key: r.key, chat: r.chat, bot: r.bot, mode: "shared", token: undefined, pend: null, hash: "", seen: 0, adm: !!r.adm, admAt: Date.now(), pro: r.pro || null});
-      TG_NEW = null; render(); return true;
+      TG_NEW = null; why = ""; render(); toast("Telegram o'zi ulandi"); return true;
     }
+    why = r.error_code === 404 ? "old" : "no";
     if (r.st === "wait") toast("So'rovingiz adminga yuborildi. Tasdiqlangach dasturni qayta oching");
     else if (r.error_code === 404) { if (loud) TGU.connect(1); }   // server hali yangilanmagan — avvalgi usul («Boshlash» bilan)
     else toast(r.description || "Telegram ulanmadi");
     return false;
   }
+  // jim ulanish: server uyg'onmagan yoki tarmoq uzilgan bo'lsa qayta urinadi; umuman bo'lmasa sababini aytib, bitta tugma ko'rsatadi
+  let linking = false, tried = 0;
+  async function auto(again) {
+    if (linking || tgOn()) return tgOn();
+    linking = true; tried = Date.now();
+    try {
+      for (const ms of again ? [0] : [0, 3000, 8000]) {
+        if (ms) await new Promise((ok) => setTimeout(ok, ms));
+        if (tgOn() || await link()) return true;
+        if (why !== "net") break;
+      }
+    } finally { linking = false; }
+    if (again) return false;
+    if (why === "net") toast("Telegram hali ulanmadi, internet tiklansa o'zi ulanadi", ["Ulash", () => TGU.connect()]);
+    else if (why !== "no" && !TGU.pend()) ask();
+    return false;
+  }
+  function ask() {
+    const K = "yoqlama_tma_ask", d = todayIso(); try { if (localStorage.getItem(K) === d) return; localStorage.setItem(K, d); } catch (e) { /* xotira yopiq */ }   // kuniga bir marta
+    modal(`<h2>Telegram hali ulanmadi</h2><div>${why === "old" ? "Bot serveri hali yangilanmagan, shuning uchun jurnal o'zi ulana olmadi." : "Jurnal botning «Jurnal» tugmasidan ochilmagan, shuning uchun o'zi ulana olmadi."}</div>
+      <div class="muted">«Ulash»ni bosing va botda «Boshlash»ni bosing. Bu bir marta kerak.</div>
+      <div class="hrow wrap"><button class="btn" data-x>Keyinroq</button><span class="sp"></span><button class="btn btn-primary" data-ok>Ulash</button></div>`,
+      (m, close) => { m.querySelector("[data-x]").onclick = () => close(false); m.querySelector("[data-ok]").onclick = () => { close(true); TGU.connect(1); }; });
+  }
+  const retry = () => { if (why === "net" && W && typeof D !== "undefined" && D && !tgOn() && Date.now() - tried > 15000) auto(true).then((ok) => ok && sync()).catch((e) => console.warn("Mini App:", e)); };
+  window.addEventListener("online", retry);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") retry(); });
   // bitta telefonda ikki Telegram hisobi bitta xotiradan foydalanishi mumkin: begona jurnal o'zi ochilib, aralashib ketmasin
   async function otherUser() {
     const u = user(), c = tgCfg(); if (!u || !c.chat || String(c.chat) === String(u.id)) return true;
@@ -114,7 +143,10 @@ const TMA = (() => {
   }
   async function sync() {
     if (!tgOn() || navigator.onLine === false) return;
-    const pm = await tgPinned(), dev = pm && ((pm.caption || "").match(/#q(\w+)/) || [])[1];
+    let pm;
+    try { pm = await tgPinned(); }
+    catch (e) { if (e.code !== 401 || !tgCfg().key) throw e; tgSet({key: null}); if (!await auto()) return; pm = await tgPinned(); }   // kalit bekor qilingan — yangisini o'zi oladi
+    const dev = pm && ((pm.caption || "").match(/#q(\w+)/) || [])[1];
     if (pm && dev !== tgDev() && pm.message_id > (tgCfg().seen || 0) && (!D.classes.length || !tgLocalChanged())) {
       await tgPull(pm); RJM.restored(); S.ci = 0; go("today"); toast(`Jurnalingiz ochildi: ${D.classes.length} ta sinf`); return;
     }
@@ -128,7 +160,7 @@ const TMA = (() => {
     try {
       if (!await otherUser()) return;
       const u = user(); if (u && u.allows_write_to_pm === false && can("6.9")) await new Promise((ok) => W.requestWriteAccess(() => ok()));
-      veil(); if (!tgOn() && !await link()) return;
+      veil(); if (!tgOn() && !await auto()) return;
       await sync();
     } catch (e) { console.warn("Mini App:", e); toast(tgErrTxt(e)); } finally { unveil(); look(); }
   }
@@ -136,7 +168,7 @@ const TMA = (() => {
     const l = tgCfg().last; if (!tgOn() || TG_NEW || !D.classes.length || (l && Date.now() - Date.parse(l) < gap) || !tgLocalChanged()) return;
     try { await tgBackup(false); } catch (e) { console.warn("Telegram:", e.message); }
   }
-  setInterval(() => { if (typeof D !== "undefined" && D && document.visibilityState === "visible") keep(GAP); }, 60000);
+  setInterval(() => { retry(); if (typeof D !== "undefined" && D && document.visibilityState === "visible") keep(GAP); }, 60000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && typeof D !== "undefined" && D) keep(60000); });
   return {on, dark, boot, back, link, sync, look, app: () => W};
 })();

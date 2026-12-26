@@ -57,7 +57,7 @@ const TGU = (() => {
         tgSet({key: r.key, chat: r.chat, bot: r.bot, mode: "shared", token: undefined, pend: null, hash: "", seen: 0, adm: !!r.adm, admAt: Date.now(), ...(r.pro !== undefined ? {pro: r.pro} : {})});
         try { if (r.bot) localStorage.setItem("yoqlama_tgu_bot", r.bot); } catch (e) {}
         TG_NEW = null; render(); toast("✈️ Telegram ulandi — birinchi zaxira yuborilmoqda");
-        try { await tgAuto(); } catch (e) { /* tgAuto o'zi ogohlantiradi */ }
+        try { await (TMA.on ? TMA.sync() : tgAuto()); } catch (e) { /* tgAuto o'zi ogohlantiradi */ }
         render(); return false;
       }
       if (r.st === "wait" && !p.wait) { tgSet({pend: Object.assign(p, {wait: true})}); render(); }

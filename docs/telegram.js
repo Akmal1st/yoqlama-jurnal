@@ -27,7 +27,7 @@ async function tgApi(method, params, token = tgCfg().token) {
     // ko'p xabar ketma-ket ketganda Telegram «biroz kuting» deydi — kutib, qayta yuboramiz
     const w = j.parameters && j.parameters.retry_after;
     if (j.error_code === 429 && w && w <= 30 && k < 3) { await new Promise((ok) => setTimeout(ok, w * 1000 + 300)); continue; }
-    throw new Error(j.description || `Telegram javob bermadi (${r.status})`);
+    throw Object.assign(new Error(j.description || `Telegram javob bermadi (${r.status})`), {code: j.error_code || r.status});
   }
 }
 // tarmoq xatosi: bir marta qayta urinadi, so'ng sababini aniqlab tushunarli xabar beradi

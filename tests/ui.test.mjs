@@ -6962,4 +6962,42 @@ test("Telegram Mini App: o'zi ulanadi, jurnalni botdan tiklaydi, fayl chatga bor
   } finally { await browser.close(); }
 });
 
+test("Telegram Mini App: ulanish uzilsa o'zi qayta ulanadi, server eski bo'lsa sababini aytib tugma ko'rsatadi (36 kompyuter, 18 telefon)", async () => {
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
+  try {
+    for (const [tag, viewport, n, plat] of [["kompyuter", {width: 1280, height: 860}, 36, "tdesktop"], ["telefon", {width: 390, height: 780}, 18, "android"]]) {
+      const G = makeGas(), T = 4242, U = {id: T, first_name: "Dilnoza", allows_write_to_pm: true}, errors = []; G.get({a: "setup", s: "sir"});
+      const url = (d) => `${RJ_APP}#tgWebAppData=${encodeURIComponent(d)}&tgWebAppVersion=8.0&tgWebAppPlatform=${plat}`, st = {fail: 0, old: false, mini: 0};
+      const mk = async () => {
+        const ctx = await browser.newContext({viewport, rejim: false, serviceWorkers: "block"}); await rjSite(ctx);
+        await ctx.route("https://script.google.com/**", (rt) => {
+          const q = rt.request(), mini = /"a":"mini"/.test(q.postData() || ""), H = {status: 200, contentType: "application/json", headers: {"access-control-allow-origin": "*"}};
+          if (mini) { st.mini++; if (st.fail > 0) { st.fail--; return rt.abort(); } if (st.old) return rt.fulfill({...H, body: '{"ok":false,"error_code":404,"description":"topilmadi"}'}); }
+          return rt.fulfill({...H, body: G.handle(q.method(), q.url(), q.postData())});
+        });
+        await ctx.addInitScript((u) => { if (location.protocol === "about:") return; localStorage.setItem("yoqlama_tgu_url", u); window.__ev = []; window.TelegramWebviewProxy = {postEvent: (k, d) => window.__ev.push([k, d])}; }, RJ_GAS);
+        const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(e.message)); return [ctx, page];
+      };
+      // 1) birinchi urinishlar uzilsa ham (tgFetch ikki martadan urinadi) hech narsa bosmasdan ulanadi
+      const [c1, p] = await mk(); st.fail = 2; await p.goto(url(initData(U))); await p.waitForFunction((t) => tgOn() && tgCfg().chat === t, T, {timeout: 15000});
+      assert.equal(st.mini, 3, `${tag}: qayta urinish`); assert.match(await p.textContent(".toast"), /o'zi ulandi/);
+      await p.evaluate(async (j) => { D = migrate(normalize(j)); save(); await tgBackup(true); }, JSON.parse(readFileSync(rjJournal(n), "utf8")));
+      // 2) kalit serverda bekor qilingan: qayta ochilganda yangi kalit oladi, jurnal joyida
+      const old = await p.evaluate(() => tgCfg().key); for (const k of [...G.props.keys()]) if (k.startsWith("k:")) G.props.delete(k);
+      await p.goto("about:blank"); await p.goto(url(initData(U))); await p.waitForFunction((k) => typeof D !== "undefined" && D && tgCfg().key && tgCfg().key !== k, old, {timeout: 15000});
+      assert.equal(await p.evaluate(() => D.classes[0].students.length), n); await c1.close();
+      // 3) server hali yangilanmagan yoki Telegram imzo bermagan: sababi yoziladi, tugma botni ochadi; kuniga bir marta
+      for (const [d, re] of [[initData(U), /serveri hali yangilanmagan/], ["", /tugmasidan ochilmagan/]]) {
+        st.old = true; const [c2, q] = await mk(); await q.goto(url(d)); await q.waitForSelector(".modal [data-ok]"); assert.match(await q.textContent(".modal"), re);
+        assert.equal(await q.locator(".tma-veil").count(), 0); assert.ok(await q.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1);
+        await q.click(".modal [data-ok]"); const L = await q.evaluate(() => JSON.parse(window.__ev.filter((e) => e[0] === "web_app_open_tg_link").at(-1)[1]).path_full);
+        // botda «Boshlash» bosildi — ilova ulanadi va botdagi jurnalni o'zi ochadi
+        G.push({message: {from: {id: T, first_name: "Dilnoza"}, chat: {id: T, type: "private"}, text: "/start " + L.split("start=")[1]}});
+        await q.waitForFunction((k) => tgOn() && D.classes.length && D.classes[0].students.length === k, n, {timeout: 15000}); await c2.close(); st.old = false;
+      }
+      assert.deepEqual(errors, [], `${tag}: JavaScript xatosi`);
+    }
+  } finally { await browser.close(); }
+});
+
 distribute();
