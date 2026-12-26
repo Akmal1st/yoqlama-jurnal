@@ -6838,24 +6838,38 @@ test("Oddiy rejim: Telegram'siz chop etish va yuklab olish, chorak sanalari (36 
       }
       await page.click(".rj-sh [data-pr]"); await page.waitForFunction(() => window.__pr);
       const pr = await page.evaluate(() => window.__pr); assert.ok(pr.pages >= 1); assert.match(pr.title, /Rasmiy shakl/);
-      await page.click(".rj-sh [data-go2]"); await page.waitForSelector(".rj-sh [data-tg]");   // Telegram — avval ulash
+      // Telegram ulanmagan: o'sha oynaning o'zida ulanadi, oyna ustidan oyna yo'q
+      assert.match(await page.locator(".rj-sh [data-go2]").innerText(), /Telegram'ni ulash/); assert.equal(await page.locator(".modal").count(), 1);
       await page.keyboard.press("Escape");
-      // yangi ish sanasi ta'tilga tushsa: ogohlantirish → sanalarni tuzatish → kiritilganlar joyida
+      // yangi ish sanasi ta'tilga tushsa: ogohlantirish va chorak sanalari o'sha oynaning o'zida
       await page.click(".rj-od [data-a=new]:visible"); assert.equal(await page.locator("[data-off]").isVisible(), false);
       await page.fill("#rj-n", "7"); await page.fill("#rj-d", "2026-12-30"); assert.ok(await page.locator("[data-off]").isVisible());
       await page.click("[data-ok]"); assert.equal(await page.evaluate(() => D.classes[0].works.length), 1, `${tag}: chorakdan tashqari ish yaratilmaydi`);
-      await page.click("[data-qfix]"); const q2 = '[data-qd="1|1"]';
+      assert.equal(await page.locator(".modal").count(), 1); const q2 = '[data-qd="1|1"]';
       await page.fill(q2, "2026-11-01"); assert.ok(await page.locator(".rj-qd .er:visible").count() === 1 && await page.isDisabled("[data-ok]"), `${tag}: noto'g'ri sana saqlanmaydi`);
       await page.fill(q2, "2026-11-20"); assert.match(await page.locator("[data-lost]").innerText(), /1 ta ish .*BSB-1/); assert.equal(await page.isDisabled("[data-ok]"), false);
       await page.fill(q2, "2027-01-15"); assert.match(await page.locator(".rj-qd .er:visible").innerText(), /Oldingi chorak/);
       await page.fill(q2, "2026-12-31"); assert.equal(await page.locator("[data-lost]").isVisible(), false);
       assert.ok(await page.evaluate(() => [...document.querySelectorAll(".rj-qd input")].every((x) => x.scrollWidth <= x.clientWidth + 1)), `${tag}: sana kesilmaydi`);
-      await page.click("[data-ok]"); await page.waitForSelector("#rj-n"); assert.equal(await page.inputValue("#rj-n"), "7"); assert.equal(await page.inputValue("#rj-d"), "2026-12-30");
+      assert.equal(await page.inputValue("#rj-n"), "7"); assert.match(await page.locator("[data-ok]").innerText(), /Sanalarni saqlash va yaratish/);
       await page.click("[data-ok]");
       const r = await page.evaluate(() => ({q: D.settings.quarters, w: D.classes[0].works.at(-1).date, over: document.documentElement.scrollWidth - innerWidth}));
       assert.deepEqual(r.q[1], ["2026-11-05", "2026-12-31"]); assert.equal(r.q[3], null); assert.equal(r.w, "2026-12-30"); assert.ok(r.over <= 1);
       if (await page.locator("[data-a=done]").count()) await page.click("[data-a=done]");
-      await page.click("[data-a=menu]"); assert.match(await page.locator('[data-go1="qd"]').innerText(), /2-chorak: 05\.11 – 31\.12/);
+      // ish sanasi qalamchada; Sozlamalar — bitta sahifa, oynasiz
+      assert.equal(await page.locator("[data-a=menu]").count(), 0);
+      await page.click("[data-a=edit]"); await page.fill("#rj-d", "2026-12-29"); await page.click("[data-ok]"); assert.equal(await page.evaluate(() => D.classes[0].works.at(-1).date), "2026-12-29");
+      await page.click("[data-tab=s]"); assert.equal(await page.inputValue(q2), "2026-12-31"); assert.equal(await page.locator("[data-qok]").isVisible(), false);
+      await page.fill(q2, "2026-12-30"); await page.evaluate(() => render()); assert.equal(await page.inputValue(q2), "2026-12-30", "saqlanmagan sana qayta chizilganda qoladi");
+      await page.click("[data-qok]"); assert.equal(await page.evaluate(() => D.settings.quarters[1][1]), "2026-12-30");
+      await page.fill("#rj-h-teacher", "Karimova Z."); await page.evaluate(() => render()); assert.equal(await page.inputValue("#rj-h-teacher"), "Karimova Z."); assert.equal(await page.evaluate(() => D.web.bsb_hdr.teacher), "Karimova Z.");
+      const dk = await page.evaluate(() => DZN.isDark()); await page.click(`[data-a=nt][data-v="${dk ? 0 : 1}"]`); assert.equal(await page.evaluate(() => DZN.isDark()), !dk);
+      assert.equal(await page.locator(".modal").count(), 0); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${tag}: sozlamalar yonga chiqmaydi`);
+      // Rejim: to'liq farqlar jadvali, saralash
+      await page.click("[data-tab=r]"); const vis = () => page.locator(".rj-cmp .cr:not(.h):not(.g):not(.t):visible").count(), all = await vis(), no = +(await page.locator('.rj-md[data-rjm="oddiy"] .cn b').innerText());
+      assert.equal(all, +(await page.locator('.rj-md[data-rjm="pro"] .cn b').innerText())); await page.click('[data-flt="pro"]'); assert.equal(await vis(), all - no); await page.click('[data-flt="both"]'); assert.equal(await vis(), no); await page.click('[data-flt="all"]');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${tag}: farqlar jadvali yonga chiqmaydi`);
+      await page.click("[data-tab=b]"); assert.ok(await page.locator("#rj-wrk").isVisible());
       assert.deepEqual(errors, [], `${tag}: JavaScript xatosi`); await ctx.close();
     }
   } finally { await browser.close(); }
@@ -6919,11 +6933,11 @@ test("Pro rejim: avvalgi foydalanuvchiga 14 kun, muddat tugasa Oddiy, so'rov →
       await page.clock.setFixedTime(new Date(2026, 11, 25, 10, 0)); await page.reload(); await page.waitForSelector(".rj-top");
       assert.ok((await page.textContent("#main")).includes("Pro muddati tugadi")); assert.equal(await page.evaluate(() => D.classes.length), data);
       // ulanmagan holda so'rov yuborib bo'lmaydi; ulangach narx, karta va so'rov
-      await page.click(".rj-seg [data-rjm=pro]:visible"); await page.waitForFunction(() => document.body.textContent.includes("8600 1234 1234 1234"));
+      { await page.click("[data-tab=r]"); await page.click(".rj-md[data-rjm=pro]"); } await page.waitForFunction(() => document.body.textContent.includes("8600 1234 1234 1234"));
       assert.equal(await page.locator("[data-ask]").isDisabled(), true); await page.click("[data-x]:visible");
       const t = "tPro4567890abcdefXY"; G.post({a: "new", t, d: "x"}); msg(T, "/start " + t); const L = G.get({a: "link", t});
       await page.evaluate(([k, c]) => tgSet({key: k, chat: c, mode: "shared", bot: "YoqlamaJurnalbot", pro: null}), [L.key, T]);
-      await page.click(".rj-seg [data-rjm=pro]:visible"); await page.waitForFunction(() => { const b = document.querySelector("[data-ask]"); return b && !b.disabled; });
+      { await page.click("[data-tab=r]"); await page.click(".rj-md[data-rjm=pro]"); } await page.waitForFunction(() => { const b = document.querySelector("[data-ask]"); return b && !b.disabled; });
       assert.ok((await page.textContent("body")).includes("80 000 so'm"));
       const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 1);
       await page.click("[data-ask]"); await page.waitForFunction(() => JSON.parse(localStorage.yoqlama_pro).ask);
@@ -6932,11 +6946,11 @@ test("Pro rejim: avvalgi foydalanuvchiga 14 kun, muddat tugasa Oddiy, so'rov →
       cb(`pn:${T}`); await page.evaluate(() => RJM.sync()); await page.waitForFunction(() => !JSON.parse(localStorage.yoqlama_pro).ask);
       assert.equal(await page.evaluate(() => RJM.simple()), true);
       // qayta so'raydi, admin ruxsat beradi — Pro o'zi ochiladi
-      if (!(await page.locator("[data-ask]:visible").count())) await page.click(".rj-seg [data-rjm=pro]:visible");
+      if (!(await page.locator("[data-ask]:visible").count())) { await page.click("[data-tab=r]"); await page.click(".rj-md[data-rjm=pro]"); }
       await page.waitForFunction(() => { const b = document.querySelector("[data-ask]"); return b && !b.disabled; }); await page.click("[data-ask]"); await page.waitForFunction(() => JSON.parse(localStorage.yoqlama_pro).ask);
       cb(req().reply_markup.inline_keyboard[0][0].callback_data);
       await page.evaluate(() => RJM.sync()); await page.waitForFunction(() => !RJM.simple()); await page.waitForSelector(".tabbar:visible, .side:visible");
-      await page.evaluate(() => { S.sec = 7; go("settings"); }); await page.waitForFunction(() => /Pro ruxsati:/.test(document.querySelector("#main").textContent));
+      await page.evaluate(() => { S.sec = 7; go("settings"); }); assert.ok(await page.locator(".rj-cmp").isVisible()); await page.waitForFunction(() => /Pro ruxsati:/.test(document.querySelector("#main").textContent));
       // admin olib tashlasa — keyingi tekshiruvda Oddiy
       cb(`pr:${T}`); await page.evaluate(() => TGU.admCheck(true)); await page.waitForSelector(".rj-top"); assert.equal(await page.evaluate(() => D.classes.length), data);
       // admin uchun Pro doim ochiq
