@@ -1,5 +1,6 @@
 /* Oddiy va Pro rejimi (tasdiqlangan maket v5, Akmal 2026-12-26: /mnt/project-files/oddiy-pro/oddiy-pro-maket.html).
-   Oddiy — hamma uchun ochiq, bitta sahifa: o'quvchilar ismi, BSB / CHSB / Loyiha ishi balini topshiriqlar bo'yicha kiritish, Telegram'ga yuborish.
+   Oddiy — hamma uchun ochiq, bitta sahifa: o'quvchilar ismi, BSB / CHSB / Loyiha ishi balini topshiriqlar bo'yicha kiritish, natijani chop etish,
+   yuklab olish yoki Telegram'ga yuborish, chorak sanalari (2-maket: /mnt/project-files/oddiy-pro/oddiy-qoshimcha-maket.html).
    Pro — dasturning to'liq holati, hamma funksiya yoqiq. Pro pullik: o'qituvchi adminga to'laydi, admin botda «💎 Pro» orqali ruxsat beradi
    (bot-server/gas/Code.gs: whoAmI → pro {till}, proAsk; narx va karta — GET ?a=pro). Admin (TGU.adm) uchun Pro doim ochiq.
    Ma'lumot ikkala rejimda bitta: ballar SMV / LYH bilan bir xil joyga yoziladi (c.analyses, scores), varaq — BEX «Rasmiy shakl» (EXP).
@@ -49,7 +50,7 @@ const RJM = (() => {
   const dt = (ms) => fmt(iso(new Date(ms)));
   const LOCK = `<i class="bi bi-lock-fill rj-lk" role="img" aria-label="Qulflangan"></i>`;
   const seg = () => { const m = simple() ? "oddiy" : "pro"; return `<div class="rj-seg" role="group" aria-label="Ish rejimi">${[["oddiy", "Oddiy"], ["pro", "Pro"]].map(([k, t]) => `<button type="button" data-rjm="${k}" aria-pressed="${m === k}" class="${m === k ? "on" : ""}">${t}${k === "pro" && !allowed() ? LOCK : ""}</button>`).join("")}</div>`; };
-  const LI = {oddiy: ["O'quvchilar ismi eMaktab faylidan", "BSB, CHSB, Loyiha ishi balini topshiriqlar bo'yicha kiritish", "Natijani Telegram'ga yuborish"],
+  const LI = {oddiy: ["O'quvchilar ismi eMaktab faylidan", "BSB, CHSB, Loyiha ishi balini topshiriqlar bo'yicha kiritish", "Natijani chop etish, yuklab olish yoki Telegram'ga yuborish"],
     pro: ["Dasturning to'liq holati", "Yo'qlama, kundalik baholar va chorak bahosi", "Hisobotlar, KTR, guruhlar, o'rindiq xaritasi", "Hamma funksiya yoqilgan"]};
   const cards = (set) => `<div class="rj-two">${["oddiy", "pro"].map((k) => { const on = set && (simple() ? "oddiy" : "pro") === k; return `<button type="button" class="rj-md ${on ? "on" : ""}" data-rjm="${k}"><b><span>${k === "pro" ? "Pro" : "Oddiy"}${k === "pro" && !allowed() ? LOCK : ""}</span>${set ? (on ? `<em>Tanlangan</em>` : "") : `<small>${k === "pro" ? "To'lov va admin ruxsati bilan" : "Hammaga ochiq"}</small>`}</b><ul>${LI[k].map((x) => `<li>${x}</li>`).join("")}</ul></button>`; }).join("")}</div>`;
   const bindMode = (root) => root.querySelectorAll("[data-rjm]").forEach((b) => b.onclick = () => { if (rec().m !== b.dataset.rjm || (b.dataset.rjm === "pro" && !allowed())) setMode(b.dataset.rjm); });
@@ -243,7 +244,7 @@ const RJM = (() => {
       const [i, j] = cur, s = M.c.students[i], v = M.get(s)[j], op = M.opts(j), L = op || Array.from({length: Math.floor(M.max[j]) + 1}, (_, k) => k);
       f.innerHTML = `<div class="hd"><div><b>${i + 1}. ${esc(s.name)}</b><small>${j + 1}-${M.word} · eng ko'pi ${gnum(M.max[j])}</small></div><button type="button" class="btn rj-ic" data-mv="-1" aria-label="Oldingi">${I("chevron-left")}</button><button type="button" class="btn rj-ic" data-mv="1" aria-label="Keyingi">${I("chevron-right")}</button><button type="button" class="btn" data-a="done">Tayyor</button></div>
         <div class="rj-keys">${L.map((k) => `<button type="button" data-k="${k}" class="${has(v) && (op ? v === k : Math.floor(v) === k) ? "on" : ""}">${gnum(k)}</button>`).join("")}${op ? "" : `<button type="button" data-a="half" class="${half ? "on" : ""}" aria-label="Yarim ball qo'shish">+½</button>`}<button type="button" data-k="" aria-label="O'chirish">${I("backspace")}</button>${M.get(s).some(has) ? "" : `<button type="button" data-mxr="${i}">max</button><button type="button" class="w" data-q="${i}">Qatnashmadi</button>`}</div>`;
-    } else f.innerHTML = `<div><button type="button" class="st" id="rj-st" data-a="left"></button><button type="button" class="btn btn-primary" data-a="send">${I("send-fill")} ${sent[M.w.id] ? "Qayta yuborish" : "Telegram'ga yuborish"}</button></div>`;
+    } else f.innerHTML = `<div><button type="button" class="st" id="rj-st" data-a="left"></button>${inTg() ? "" : `<button type="button" class="btn rj-prb" data-a="send" title="Chop etish yoki yuklab olish" aria-label="Chop etish yoki yuklab olish">${I("printer")}<span>Chop etish</span></button>`}<button type="button" class="btn btn-primary" data-a="send">${I("send-fill")} ${sent[M.w.id] ? "Qayta yuborish" : "Telegram'ga yuborish"}</button></div>`;
     M.c.students.forEach((_, i) => rowUp(i)); stat();
   }
   function stat() {
@@ -315,7 +316,7 @@ const RJM = (() => {
         const i = c.students.findIndex((s) => !done(M, s) && !M.ro(s)); if (i < 0) return;
         const o = inp(i, M.get(c.students[i]).findIndex((v) => !has(v))); o.focus({preventScroll: true}); if (!usePad()) o.scrollIntoView({block: "center"}); return;
       }
-      case "send": flush(); if (!c.students.some((s) => M.get(s).some(has) || ext(M, s) !== null)) return toast("Avval kamida bitta ball kiriting"); return tgOn() ? sendDialog() : tgDialog(sendDialog);
+      case "send": flush(); if (!c.students.some((s) => M.get(s).some(has) || ext(M, s) !== null)) return toast("Avval kamida bitta ball kiriting"); return sendDialog();
     }
   }
   function input(e) {
@@ -352,15 +353,19 @@ const RJM = (() => {
   let rz = 0; if (typeof window !== "undefined") window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (root && root.isConnected && phone !== isPhone()) render(); }, 200); });
 
   /* ───────── oynalar ───────── */
+  // Telegram ichida (miniapp.js) fayl faqat chatga boradi, chop etish yo'q — u yerda faqat «Telegram'ga»
+  const inTg = () => typeof TMA !== "undefined" && !!TMA.on;
   function menu() {
     const w = M && M.w, n = w && SMV.wname(M.c, w), tg = tgOn();
     const L = [["list", "Ro'yxatni yangilash", "eMaktab fayli yoki login orqali"], w && ["work", `${n}: sana yoki o'chirish`, `Hozirgi sana: ${fmt(w.date)}`], ["hdr", "Maktab va o'qituvchi", "Telegram'ga ketadigan varaqda chiqadi"],
+      ["qd", "Chorak sanalari", qNote()],
       ["tg", tg ? "Telegram ulangan" : "Telegram'ni ulash", tg ? "Natijalar o'z chatingizga boradi" : "Bir marta ulanadi"], ["bak", "Zaxira nusxa", "Ma'lumotlarni saqlab qo'yish yoki tiklash"], ["look", "Alifbo va ko'rinish", "Yangi alifbo, kunduzgi yoki tungi"]].filter(Boolean);
     const sub = (t, B) => list(t, B);
     return list("Menyu", L).then((k) => {
       if (k === "list") return sub("Ro'yxatni yangilash", [["f", "Faylni tanlash", "«Fan jurnali» Excel fayli, bir nechtasi ham bo'ladi"], ["e", "eMaktab'ga kirish", "Login va parol bilan"]]).then((x) => x === "f" ? importExcel() : x === "e" ? emkDialog() : null);
       if (k === "work") return workDialog();
       if (k === "hdr") return hdrDialog();
+      if (k === "qd") return quarterDialog();
       if (k === "tg") { if (!tg) return tgDialog(); return sub("Telegram", [["tgsend", "Zaxirani hozir yuborish", "Jurnal fayli o'z chatingizga boradi"], ["tgload", "Botdagi zaxiradan yuklash", "Boshqa qurilmada kiritilgan ballar"], ["tgoff", "Telegram'ni uzish", "Shu qurilmada to'xtaydi"]]).then((x) => x && tgAction(x)); }
       if (k === "bak") return sub("Zaxira nusxa", [["s", "Faylga saqlash", "journal.json yuklab olinadi"], ["l", "Fayldan tiklash", "Oldin saqlangan zaxira"]]).then((x) => x === "s" ? exportJson() : x === "l" ? importJson() : null);
       if (k === "look") return sub("Alifbo va ko'rinish", [["a", "Alifboni almashtirish", "Hozirgi yoki yangi alifbo"], ["n", "Kunduzgi / tungi", ""]]).then((x) => x === "a" ? ALF.toggle() : x === "n" ? DZN.toggleNight() : null);
@@ -373,11 +378,48 @@ const RJM = (() => {
       r.querySelector("[data-ok]").onclick = () => { const o = {}; r.querySelectorAll("[data-h]").forEach((x) => { o[x.dataset.h] = x.value.trim(); }); D.web.bsb_hdr = Object.assign({}, D.web.bsb_hdr || {}, o); save(); close(1); toast("Saqlandi"); };
     });
   }
+  /* ───────── chorak sanalari ───────── */
+  const d5 = (d) => fmt(d).slice(0, 5);
+  function qNote() { const q = quarterOf(todayIso()), r = q && qRange(q); return r ? `Hozir ${q}-chorak: ${d5(r[0])} – ${d5(r[1])}` : [1, 2, 3, 4].some(qRange) ? "Bugun ta'til" : "Hali kiritilmagan"; }
+  // har chorak uchun xato matni yoki "": ikkala sana, tartib, oldingi chorak bilan ustma-ust tushish
+  const qErrs = (L) => L.map((x, i) => {
+    if (!x[0] && !x[1]) return ""; if (!x[0] || !x[1]) return "Ikkala sanani ham kiriting"; if (x[1] <= x[0]) return "Tugashi boshlanishidan keyin bo'lsin";
+    const p = L.slice(0, i).filter((y) => y[0] && y[1]).at(-1); return p && x[0] <= p[1] ? "Oldingi chorak ustiga tushyapti" : "";
+  });
+  // yangi sanalar bilan hech bir chorakka tushmay qoladigan (hozir tushadigan) ishlar
+  const qLost = (L) => classes().flatMap(([c]) => c.works.filter((w) => quarterOf(w.date) && !L.some((x) => x[0] && x[1] && x[0] <= w.date && w.date <= x[1])).map((w) => `${label(c)}: ${SMV.wname(c, w)}`));
+  function quarterDialog() {
+    flush(); const L = [0, 1, 2, 3].map((i) => { const r = D.settings.quarters[i] || []; return [r[0] || "", r[1] || ""]; });
+    return sheet(() => `${hd("Chorak sanalari")}<p class="muted">Maktabingizdagi sanalarni kiriting. Hamma sinflar uchun umumiy.</p>
+      <div class="rj-qd"><div class="q qh"><span></span><span>Boshlanishi</span><span>Tugashi</span></div>${L.map((x, i) => `<div class="q"><b>${i + 1}-chorak<small hidden>hozir</small></b>${[0, 1].map((k) => `<input class="form-control" type="date" data-qd="${i}|${k}" value="${x[k]}" aria-label="${i + 1}-chorak ${k ? "tugashi" : "boshlanishi"}">`).join("")}<span class="er" role="alert" hidden></span></div>`).join("")}</div>
+      <div class="rj-warn" data-lost hidden><span></span></div><button type="button" class="btn btn-primary" data-ok>Saqlash</button>`, (r, close) => {
+      const rows = [...r.querySelectorAll(".rj-qd .q:not(.qh)")], ok = r.querySelector("[data-ok]"), lost = r.querySelector("[data-lost]");
+      // maydonlar qayta chizilmaydi: sana klaviaturada bo'laklab yozilayotganda kursor joyida qolsin
+      const upd = () => {
+        const E = qErrs(L), t = todayIso(), bad = E.some(Boolean), W = bad ? [] : qLost(L);
+        rows.forEach((x, i) => { const e = x.querySelector(".er"); e.textContent = E[i]; e.hidden = !E[i]; x.querySelectorAll("input").forEach((n) => n.classList.toggle("bad", !!E[i])); x.querySelector("small").hidden = !!E[i] || !(L[i][0] && L[i][0] <= t && t <= L[i][1]); });
+        lost.hidden = !W.length; if (W.length) lost.firstChild.textContent = `${W.length} ta ish chorakdan tashqarida qoladi (${W.slice(0, 3).join(", ")}${W.length > 3 ? " …" : ""}). Ballari o'chmaydi, sanalarni yana bir tekshiring.`;
+        ok.disabled = bad;
+      };
+      r.querySelectorAll("[data-qd]").forEach((n) => n.oninput = () => { const [i, k] = n.dataset.qd.split("|").map(Number); L[i][k] = n.value; upd(); });
+      ok.onclick = () => { D.settings.quarters = L.map((x) => x[0] ? x : null); save(); close(1); render(); toast("Chorak sanalari saqlandi"); };
+      upd();
+    });
+  }
+  // sana hech bir chorakka tushmasa: ogohlantirish va shu yerdan sanalarni tuzatish; back(sana) — keyin oldingi oynaga qaytish
+  const offQ = (d) => !!d && !quarterOf(d) && [1, 2, 3, 4].some(qRange);
+  const offBox = `<div class="rj-warn" data-off hidden><span></span><button type="button" class="btn" data-qfix>Chorak sanalarini o'zgartirish</button></div>`;
+  function offBind(r, close, back) {
+    const n = r.querySelector("#rj-d"), b = r.querySelector("[data-off]");
+    const upd = () => { const x = offQ(n.value); b.hidden = !x; if (x) b.firstChild.innerHTML = `<b>${d5(n.value)} hech bir chorakka tushmaydi.</b> Sanani almashtiring yoki maktabingizdagi chorak sanalarini kiriting.`; };
+    n.oninput = upd; upd(); r.querySelector("[data-qfix]").onclick = () => { const f = back(n.value); close(null); quarterDialog().then(f); };
+  }
   // sana choraklarga tushishi kerak (choraklar umuman belgilanmagan bo'lsa — istalgan sana)
-  const okDate = (d) => { if (!d) { toast("Sanani tanlang"); return false; } if (ARX.dateLocked(d)) return ARX.deny(quarterOf(d)); if (!quarterOf(d) && [1, 2, 3, 4].some(qRange)) { toast(`${fmt(d)} ta'tilga to'g'ri keladi, chorak ichidagi sanani tanlang`); return false; } return true; };
-  function newWork() {
-    flush(); const c = D.classes[S.ci], t = S.smt, q = newWorkQuarter(), g = qRange(q), td = todayIso(), dd = !g || (g[0] <= td && td <= g[1]) ? td : g[0], ch = t === "chsb";
-    return sheet(() => `${hd(`Yangi ${TN[t]}`)}<div class="rj-row2"><label class="f">Sana<input class="form-control" id="rj-d" type="date" value="${dd}"></label>${ch ? `<label class="f">Maksimal ball<input class="form-control" id="rj-n" type="text" inputmode="decimal" value="40"></label>` : `<label class="f">${t === "loyiha" ? "Mezonlar" : "Topshiriqlar"} soni<input class="form-control" id="rj-n" type="text" inputmode="numeric" value="5"></label>`}</div>${ch ? "" : `<small>Har birining maksimal bali jadval tepasida yoziladi.</small>`}<button type="button" class="btn btn-primary" data-ok>Yaratish</button>`, (r, close) => {
+  const okDate = (d) => { if (!d) { toast("Sanani tanlang"); return false; } if (ARX.dateLocked(d)) return ARX.deny(quarterOf(d)); if (!quarterOf(d) && [1, 2, 3, 4].some(qRange)) { toast(`${fmt(d)} hech bir chorakka tushmaydi`); return false; } return true; };
+  function newWork(old) {   // old — {d, n}: chorak sanalari tuzatilgach kiritilganlar joyida qoladi
+    flush(); const c = D.classes[S.ci], t = S.smt, q = newWorkQuarter(), g = qRange(q), td = todayIso(), dd = old ? old.d : !g || (g[0] <= td && td <= g[1]) ? td : g[0], ch = t === "chsb";
+    return sheet(() => `${hd(`Yangi ${TN[t]}`)}<div class="rj-row2"><label class="f">Sana<input class="form-control" id="rj-d" type="date" value="${dd}"></label>${ch ? `<label class="f">Maksimal ball<input class="form-control" id="rj-n" type="text" inputmode="decimal" value="${old ? esc(old.n) : 40}"></label>` : `<label class="f">${t === "loyiha" ? "Mezonlar" : "Topshiriqlar"} soni<input class="form-control" id="rj-n" type="text" inputmode="numeric" value="${old ? esc(old.n) : 5}"></label>`}</div>${ch ? "" : `<small>Har birining maksimal bali jadval tepasida yoziladi.</small>`}${offBox}<button type="button" class="btn btn-primary" data-ok>Yaratish</button>`, (r, close) => {
+      offBind(r, close, (d) => { const n = r.querySelector("#rj-n").value; return () => newWork({d, n}); });
       r.querySelector("[data-ok]").onclick = () => {
         const d = r.querySelector("#rj-d").value, n = num(r.querySelector("#rj-n").value); if (!okDate(d)) return;
         if (!n || (!ch && (n < 2 || n > MAXQ || n % 1))) return toast(ch ? "Maksimal ballni kiriting" : `Soni 2 dan ${MAXQ} gacha bo'lsin`);
@@ -386,9 +428,10 @@ const RJM = (() => {
       };
     });
   }
-  function workDialog() {
+  function workDialog(d0) {
     const {c, w} = M;
-    return sheet(() => `${hd(esc(SMV.wname(c, w)))}<label class="f">Sana<input class="form-control" id="rj-d" type="date" value="${w.date}"></label><button type="button" class="btn btn-primary" data-ok>Saqlash</button><button type="button" class="btn btn-outline-danger" data-del>Ishni o'chirish</button>`, (r, close) => {
+    return sheet(() => `${hd(esc(SMV.wname(c, w)))}<label class="f">Sana<input class="form-control" id="rj-d" type="date" value="${d0 || w.date}"></label>${offBox}<button type="button" class="btn btn-primary" data-ok>Saqlash</button><button type="button" class="btn btn-outline-danger" data-del>Ishni o'chirish</button>`, (r, close) => {
+      offBind(r, close, (d) => () => workDialog(d));
       r.querySelector("[data-ok]").onclick = () => {
         const d = r.querySelector("#rj-d").value; if (d === w.date) return close(1); if (locked()) return ARX.deny(quarterOf(w.date)); if (!okDate(d)) return;
         const a = w.type !== "chsb" && SMV.anOf(c, w); flush(); w.date = d; if (a) { a.w = w.id; a.date = d; } syncWorkAnalyses(c); save(); close(1); render(); toast("Saqlandi");
@@ -403,22 +446,31 @@ const RJM = (() => {
       r.querySelector("[data-tg]").onclick = () => { TGU.connect(); draw(); };
     }).then(() => { if (ok && then) then(); });
   }
-  /* Telegram'ga yuborish: varaq — «Chop etish va eksport»dagi «Rasmiy shakl» (BEX.spec) */
-  function sendDialog() {
+  /* Natija varag'i: chop etish, yuklab olish, Telegram'ga yuborish. Varaq — «Chop etish va eksport»dagi «Rasmiy shakl» (BEX.spec) */
+  function sendDialog(f0) {
     const {c, w} = M, one1 = !M.one && extN(M) > 0, X = BXP.data(c, sheetB(M)), nq = X.an.qmax.length, ch = {sch: 1, sg: 1, pn: 1, sum: 1, dist: 1, kpi: 1, leg: 1}, o = {doc: "form", ord: "l", ori_form: nq > 12 ? "l" : "p", ch};
-    const G = EXP.state, left = c.students.filter((s) => !done(M, s)).length, my = M; let fmtF = "PDF", zoom = "", busy = false, P = null;
+    const G = EXP.state, left = c.students.filter((s) => !done(M, s)).length, my = M; let fmtF = f0 || "PDF", zoom = "", busy = false, P = null;
     const s2 = (attr, L, cur) => `<div class="rj-seg" role="group">${L.map(([k, t]) => `<button type="button" data-${attr}="${k}" aria-pressed="${cur === k}" class="${cur === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
-    return sheet(() => `${hd("Telegram'ga yuborish")}${left ? `<div class="rj-warn"><span>${left} o'quvchining bali to'liq emas.${locked() ? "" : " Kelmagan bo'lsa «q»ni bosing."}</span></div>` : ""}${one1 ? `<small>Topshiriqlar bo'yicha ball hammada yo'q, varaqda faqat jami ball chiqadi.</small>` : ""}
+    return sheet(() => `${hd(`${esc(SMV.wname(c, w))} natijasi`)}${left ? `<div class="rj-warn"><span>${left} o'quvchining bali to'liq emas.${locked() ? "" : " Kelmagan bo'lsa «q»ni bosing."}</span></div>` : ""}${one1 ? `<small>Topshiriqlar bo'yicha ball hammada yo'q, varaqda faqat jami ball chiqadi.</small>` : ""}
       <div class="rj-opt">${s2("bw", [["c", "Rangli"], ["bw", "Oq-qora"]], G.col)}${s2("zm", [["", "Sig'dirish"], ["1", "100%"]], zoom)}</div><div class="rj-pv exw" tabindex="0" aria-label="Varaq ko'rinishi"></div>
-      <div class="rj-opt">${s2("fm", [["PDF", "PDF"], ["Excel", "Excel"]], fmtF)}<button type="button" class="btn btn-primary rj-go" data-go2 ${busy ? "disabled" : ""}>${I("send-fill")} ${busy ? "Yuborilmoqda…" : "Yuborish"}</button></div><small>O'z chatingizga boradi, u yerdan sinf guruhiga uzatasiz.</small>`, (r, close, draw) => {
+      <div class="rj-opt">${s2("fm", [["PDF", "PDF"], ["Excel", "Excel"]], fmtF)}</div><div class="rj-acts ${inTg() ? "one" : ""}">${inTg() ? "" : `<button type="button" class="btn" data-dl ${busy ? "disabled" : ""}>${I("download")} ${busy === "dl" ? "Tayyorlanmoqda…" : "Yuklab olish"}</button><button type="button" class="btn" data-pr ${busy ? "disabled" : ""}>${I("printer")} Chop etish</button>`}<button type="button" class="btn btn-primary" data-go2 ${busy ? "disabled" : ""}>${I("send-fill")} ${busy === "tg" ? "Yuborilmoqda…" : "Telegram'ga"}</button></div><small>${tgOn() || inTg() ? "Telegram'da o'z chatingizga boradi, u yerdan sinf guruhiga uzatasiz." : "Chop etish va yuklab olish uchun Telegram kerak emas."}</small>`, (r, close, draw) => {
       P = EXP.build({spec: (x) => BEX.spec(x, X)}, o);
       const pv = r.querySelector(".rj-pv"), k = zoom ? 1 : Math.min(1, (pv.clientWidth - 24) / P.W);
       pv.innerHTML = P.pages.map((x) => `<div class="e-pw" style="width:${Math.floor(P.W * k)}px;height:${Math.floor(P.H * k)}px">${x.replace('style="', `style="transform:scale(${k.toFixed(4)});`)}</div>`).join("");
       r.querySelectorAll("[data-bw]").forEach((b) => b.onclick = () => { G.col = b.dataset.bw; draw(); });
       r.querySelectorAll("[data-zm]").forEach((b) => b.onclick = () => { zoom = b.dataset.zm; draw(); });
       r.querySelectorAll("[data-fm]").forEach((b) => b.onclick = () => { fmtF = b.dataset.fm; draw(); });
+      const on = (q, f) => { const b = r.querySelector(q); if (b) b.onclick = f; };
+      on("[data-pr]", () => { if (!busy) EXP.printReady(P, EXP.fileName(P.sp)); });
+      on("[data-dl]", async () => {
+        if (busy) return; const Q = P, nm3 = EXP.fileName(Q.sp); busy = "dl"; draw();
+        try { if (fmtF === "PDF") await EXP.savePdf(Q, nm3); else await EXP.excel(Q.sp); toast(`${fmtF} fayl yuklab olindi`); }
+        catch (e) { console.warn("Yuklab olish:", e); toast(`${fmtF} tayyorlanmadi: ${e.message}`); }
+        busy = false; if (r.isConnected) draw();
+      });
       r.querySelector("[data-go2]").onclick = async () => {
-        if (busy) return; busy = true; draw(); let ok = false; const nm2 = EXP.fileName(P.sp), Q = P;
+        if (busy) return; if (!tgOn()) { const f = fmtF; close(null); return tgDialog(() => { if (M && M.c === c && M.w === w) sendDialog(f); }); }
+        busy = "tg"; draw(); let ok = false; const nm2 = EXP.fileName(P.sp), Q = P;
         try {
           if (fmtF === "PDF") ok = !!(await PTG.run(() => EXP.pdf(Q), nm2, Q.sp.cap));
           else { toast("Excel tayyorlanmoqda…"); const u8 = await Q.sp.xlfn(G.col === "bw", true); await PTG.send(new Blob([u8], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), nm2, Q.sp.cap, ".xlsx"); ok = true; toast("Excel fayl Telegram'ga yuborildi"); }

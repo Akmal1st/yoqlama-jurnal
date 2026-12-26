@@ -6799,13 +6799,62 @@ test("Oddiy rejim: fayldan ismlar, topshiriqlar bo'yicha ball, Telegram'ga PDF v
       const waitDocs = async (k) => { for (let i = 0; i < 150 && docs().length < k; i++) await page.waitForTimeout(100); assert.ok(docs().length >= k, `${tag}: fayl yuborildi (${k})`); };
       await page.click("[data-a=send]"); await page.waitForSelector(".rj-sh .e-pg");
       assert.ok((await page.locator(".rj-sh .e-pg").first().textContent()).includes("Summativ baholash (BSB) natijalari"), `${tag}: varaq «Rasmiy shakl»`);
-      await page.locator(".rj-sh button", {hasText: "Yuborish"}).click(); await waitDocs(1);
+      await page.click(".rj-sh [data-go2]"); await waitDocs(1);
       await page.waitForSelector(".rj-sh", {state: "detached"});   // yuborilgach oyna o'zi yopiladi
       await page.click("[data-a=send]"); await page.waitForSelector(".rj-sh .e-pg");
-      await page.locator(".rj-sh button", {hasText: "Excel"}).click(); await page.locator(".rj-sh button", {hasText: "Yuborish"}).click(); await waitDocs(2);
+      await page.locator(".rj-sh button", {hasText: "Excel"}).click(); await page.click(".rj-sh [data-go2]"); await waitDocs(2);
       assert.deepEqual(docs().map((x) => x.p.document.name.split(".").pop()).sort(), ["pdf", "xlsx"]); assert.ok(docs().every((x) => String(x.p.chat_id) === String(T) && x.p.document.size > 1000));
       assert.deepEqual(errors, [], `${tag}: JavaScript xatosi`);
       await ctx.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test("Oddiy rejim: Telegram'siz chop etish va yuklab olish, chorak sanalari (36 o'quvchi kompyuter, 18 telefon)", async () => {
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
+  try {
+    for (const [tag, viewport, n] of [["kompyuter", {width: 1280, height: 860}, 36], ["telefon", {width: 360, height: 740}, 18]]) {
+      const ctx = await browser.newContext({viewport, rejim: false, acceptDownloads: true}); await rjSite(ctx);
+      const page = await ctx.newPage(), errors = []; page.on("pageerror", (e) => errors.push(e.message));
+      await page.clock.setFixedTime(new Date(2026, 11, 26, 10, 0));
+      await page.goto(RJ_APP); await page.waitForSelector(".rj-two");
+      await page.evaluate((j) => {
+        window.print = () => { window.__pr = {pages: document.querySelectorAll("#pdoc .e-pg").length, title: document.title}; window.dispatchEvent(new Event("afterprint")); };
+        D = migrate(normalize(j)); localStorage.setItem("yoqlama_pro", '{"m":"oddiy"}');
+        D.settings.quarters = [["2026-09-02", "2026-10-29"], ["2026-11-05", "2026-12-27"], ["2027-01-12", "2027-03-20"], null];
+        const c = D.classes[0], w = SMV.create(c, "bsb", "2026-12-08", 5); S.ci = 0; S.smt = "bsb"; S.smw = w.id;
+        const B = SMV.bFor(c, w); c.students.forEach((s) => { B.rows[s.name] = {in: true, pts: [1, 2, 3, 4, 5]}; }); B.dirty = true; SMV.autosave(c, B); save(); render();
+      }, JSON.parse(readFileSync(rjJournal(n), "utf8")));
+      // natija varag'i Telegram ulanmasdan ochiladi; hamma tugma ekranda
+      await page.click(".rj-prb"); await page.waitForSelector(".rj-sh .e-pg");
+      for (const q of ["[data-dl]", "[data-pr]", "[data-go2]"]) { const b = await page.locator(".rj-sh " + q).boundingBox(); assert.ok(b.y + b.height <= viewport.height && b.x + b.width <= viewport.width, `${tag}: ${q} ekranda`); }
+      for (const ext of ["pdf", "xlsx"]) {
+        if (ext === "xlsx") await page.click('.rj-sh [data-fm="Excel"]');
+        const [dl] = await Promise.all([page.waitForEvent("download"), page.click(".rj-sh [data-dl]")]);
+        assert.ok(dl.suggestedFilename().endsWith("." + ext), `${tag}: ${dl.suggestedFilename()}`); assert.ok(readFileSync(await dl.path()).length > 3000);
+        await page.waitForSelector(".rj-sh [data-dl]:not([disabled])");
+      }
+      await page.click(".rj-sh [data-pr]"); await page.waitForFunction(() => window.__pr);
+      const pr = await page.evaluate(() => window.__pr); assert.ok(pr.pages >= 1); assert.match(pr.title, /Rasmiy shakl/);
+      await page.click(".rj-sh [data-go2]"); await page.waitForSelector(".rj-sh [data-tg]");   // Telegram — avval ulash
+      await page.keyboard.press("Escape");
+      // yangi ish sanasi ta'tilga tushsa: ogohlantirish → sanalarni tuzatish → kiritilganlar joyida
+      await page.click(".rj-od [data-a=new]:visible"); assert.equal(await page.locator("[data-off]").isVisible(), false);
+      await page.fill("#rj-n", "7"); await page.fill("#rj-d", "2026-12-30"); assert.ok(await page.locator("[data-off]").isVisible());
+      await page.click("[data-ok]"); assert.equal(await page.evaluate(() => D.classes[0].works.length), 1, `${tag}: chorakdan tashqari ish yaratilmaydi`);
+      await page.click("[data-qfix]"); const q2 = '[data-qd="1|1"]';
+      await page.fill(q2, "2026-11-01"); assert.ok(await page.locator(".rj-qd .er:visible").count() === 1 && await page.isDisabled("[data-ok]"), `${tag}: noto'g'ri sana saqlanmaydi`);
+      await page.fill(q2, "2026-11-20"); assert.match(await page.locator("[data-lost]").innerText(), /1 ta ish .*BSB-1/); assert.equal(await page.isDisabled("[data-ok]"), false);
+      await page.fill(q2, "2027-01-15"); assert.match(await page.locator(".rj-qd .er:visible").innerText(), /Oldingi chorak/);
+      await page.fill(q2, "2026-12-31"); assert.equal(await page.locator("[data-lost]").isVisible(), false);
+      assert.ok(await page.evaluate(() => [...document.querySelectorAll(".rj-qd input")].every((x) => x.scrollWidth <= x.clientWidth + 1)), `${tag}: sana kesilmaydi`);
+      await page.click("[data-ok]"); await page.waitForSelector("#rj-n"); assert.equal(await page.inputValue("#rj-n"), "7"); assert.equal(await page.inputValue("#rj-d"), "2026-12-30");
+      await page.click("[data-ok]");
+      const r = await page.evaluate(() => ({q: D.settings.quarters, w: D.classes[0].works.at(-1).date, over: document.documentElement.scrollWidth - innerWidth}));
+      assert.deepEqual(r.q[1], ["2026-11-05", "2026-12-31"]); assert.equal(r.q[3], null); assert.equal(r.w, "2026-12-30"); assert.ok(r.over <= 1);
+      if (await page.locator("[data-a=done]").count()) await page.click("[data-a=done]");
+      await page.click("[data-a=menu]"); assert.match(await page.locator('[data-go1="qd"]').innerText(), /2-chorak: 05\.11 – 31\.12/);
+      assert.deepEqual(errors, [], `${tag}: JavaScript xatosi`); await ctx.close();
     }
   } finally { await browser.close(); }
 });
