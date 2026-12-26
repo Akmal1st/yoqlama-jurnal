@@ -185,8 +185,15 @@ const RJM = (() => {
   }
   const sum = (M, s) => { const p = M.get(s); return p.some(has) ? r1(p.reduce((a, v) => a + (+v || 0), 0)) : null; };
   const mx = (M) => r1(M.max.reduce((a, v) => a + v, 0));
-  const full = (M, s) => M.get(s).every(has), done = (M, s) => M.abs(s) || full(M, s);
+  const full = (M, s) => M.get(s).every(has), done = (M, s) => M.abs(s) || full(M, s) || ext(M, s) !== null;   // jami bali bor bo'lsa ham kiritilgan hisoblanadi
   const ext = (M, s) => { const v = (s.scores || {})[M.w.id]; return !M.get(s).some(has) && isNum(v) ? v : null; };   // eMaktab'dan kelgan jami ball (topshiriqlarsiz)
+
+  // yuboriladigan varaq: kimdadir faqat jami ball bo'lsa — hammaga bitta «Jami» ustuni (CHSB'dagidek), aks holda topshiriqlar bilan
+  const extN = (M) => M.c.students.filter((s) => !M.abs(s) && ext(M, s) !== null).length;
+  function sheetB(M) {
+    const B = M.B(); if (B.one || !extN(M)) return B;
+    return {...B, one: 1, wid: M.w.id, q: 1, max: [mx(M)], names: [], tx: undefined, rows: Object.fromEntries(M.c.students.map((s) => [s.name, {in: !M.abs(s), pts: [sum(M, s) ?? ext(M, s)]}]))};
+  }
 
   /* ───────── sahifa ───────── */
   let M = null, cur = null, half = false, phone = false, root = null;
@@ -240,8 +247,8 @@ const RJM = (() => {
     M.c.students.forEach((_, i) => rowUp(i)); stat();
   }
   function stat() {
-    const e = $r("#rj-st"); if (!e) return; const n = M.c.students.length, k = M.c.students.filter((s) => done(M, s)).length, l = n - k;
-    e.innerHTML = `<b>${l ? `${k} / ${n} kiritildi` : "Hammasi kiritildi"}</b>${sent[M.w.id] ? `<small class="ok">✓ Telegram'ga yuborildi</small>` : l ? `<small>${l} ta qoldi ›</small>` : ""}`;
+    const e = $r("#rj-st"); if (!e) return; const n = M.c.students.length, k = M.c.students.filter((s) => done(M, s)).length, l = n - k, x = M.one ? 0 : extN(M);
+    e.innerHTML = `<b>${l ? `${k} / ${n} kiritildi` : "Hammasi kiritildi"}</b>${sent[M.w.id] ? `<small class="ok">✓ Telegram'ga yuborildi</small>` : l ? `<small>${l} ta${locked() ? "da ball yo'q" : " qoldi ›"}</small>` : x ? `<small>${x === n ? "Faqat jami ball" : `${x} tasida faqat jami ball`}</small>` : ""}`;
   }
   function rowUp(i) {
     const s = M.c.students[i], e = document.getElementById("rj-g" + i), o = document.getElementById("rj-t" + i); if (!e) return;
@@ -308,7 +315,7 @@ const RJM = (() => {
         const i = c.students.findIndex((s) => !done(M, s) && !M.ro(s)); if (i < 0) return;
         const o = inp(i, M.get(c.students[i]).findIndex((v) => !has(v))); o.focus({preventScroll: true}); if (!usePad()) o.scrollIntoView({block: "center"}); return;
       }
-      case "send": flush(); if (!c.students.some((s) => M.get(s).some(has))) return toast("Avval kamida bitta ball kiriting"); return tgOn() ? sendDialog() : tgDialog(sendDialog);
+      case "send": flush(); if (!c.students.some((s) => M.get(s).some(has) || ext(M, s) !== null)) return toast("Avval kamida bitta ball kiriting"); return tgOn() ? sendDialog() : tgDialog(sendDialog);
     }
   }
   function input(e) {
@@ -398,10 +405,10 @@ const RJM = (() => {
   }
   /* Telegram'ga yuborish: varaq — «Chop etish va eksport»dagi «Rasmiy shakl» (BEX.spec) */
   function sendDialog() {
-    const {c, w} = M, X = BXP.data(c, M.B()), nq = X.an.qmax.length, ch = {sch: 1, sg: 1, pn: 1, sum: 1, dist: 1, kpi: 1, leg: 1}, o = {doc: "form", ord: "l", ori_form: nq > 12 ? "l" : "p", ch};
+    const {c, w} = M, one1 = !M.one && extN(M) > 0, X = BXP.data(c, sheetB(M)), nq = X.an.qmax.length, ch = {sch: 1, sg: 1, pn: 1, sum: 1, dist: 1, kpi: 1, leg: 1}, o = {doc: "form", ord: "l", ori_form: nq > 12 ? "l" : "p", ch};
     const G = EXP.state, left = c.students.filter((s) => !done(M, s)).length, my = M; let fmtF = "PDF", zoom = "", busy = false, P = null;
     const s2 = (attr, L, cur) => `<div class="rj-seg" role="group">${L.map(([k, t]) => `<button type="button" data-${attr}="${k}" aria-pressed="${cur === k}" class="${cur === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
-    return sheet(() => `${hd("Telegram'ga yuborish")}${left ? `<div class="rj-warn"><span>${left} o'quvchining bali to'liq emas. Kelmagan bo'lsa «q»ni bosing.</span></div>` : ""}
+    return sheet(() => `${hd("Telegram'ga yuborish")}${left ? `<div class="rj-warn"><span>${left} o'quvchining bali to'liq emas.${locked() ? "" : " Kelmagan bo'lsa «q»ni bosing."}</span></div>` : ""}${one1 ? `<small>Topshiriqlar bo'yicha ball hammada yo'q, varaqda faqat jami ball chiqadi.</small>` : ""}
       <div class="rj-opt">${s2("bw", [["c", "Rangli"], ["bw", "Oq-qora"]], G.col)}${s2("zm", [["", "Sig'dirish"], ["1", "100%"]], zoom)}</div><div class="rj-pv exw" tabindex="0" aria-label="Varaq ko'rinishi"></div>
       <div class="rj-opt">${s2("fm", [["PDF", "PDF"], ["Excel", "Excel"]], fmtF)}<button type="button" class="btn btn-primary rj-go" data-go2 ${busy ? "disabled" : ""}>${I("send-fill")} ${busy ? "Yuborilmoqda…" : "Yuborish"}</button></div><small>O'z chatingizga boradi, u yerdan sinf guruhiga uzatasiz.</small>`, (r, close, draw) => {
       P = EXP.build({spec: (x) => BEX.spec(x, X)}, o);

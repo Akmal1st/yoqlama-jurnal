@@ -153,6 +153,9 @@ table.j .sn,table.attm .sn{display:none}
 .badge{font-size:11px;font-weight:800;color:#b42318;background:#fde8e6;padding:1px 7px;border-radius:99px;margin-left:6px;white-space:nowrap}
 input[type=text],input[type=search],input[type=tel],input[type=date],input[type=password],input[type=number],select,textarea{background:var(--base);border:1px solid var(--line);border-radius:calc(10px*var(--rk,1));padding:9px 12px;min-height:40px;width:100%}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:-1px}
+/* tanlash maydoni: ba'zi brauzerlar (Telegram kompyuter ilovasi) tizimning oq tugmasini chizadi, tungi rejimda yozuv ko'rinmaydi. Shuning uchun ko'rinish ham, o'q ham o'zimizniki */
+select:not(.form-select,.g-inp,.ly-tmsel){-webkit-appearance:none;appearance:none;padding-right:26px!important;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%)!important;background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%!important;background-size:5px 5px!important;background-repeat:no-repeat!important}
+option,optgroup{background-color:var(--base);color:var(--text)}
 textarea{min-height:120px;resize:vertical}
 label.f{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:14px}
 /* jurnal jadvali */
