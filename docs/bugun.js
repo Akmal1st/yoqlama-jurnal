@@ -1,8 +1,8 @@
 /* «Bugun» sahifasi — tasdiqlangan dizayn (maket v1, Akmal 2026-11-01). Ko'rinish shu faylda, hisob-kitob index.html da:
    lessonsToday, gradedShare, compareRows, riskOverview, hwOverview, lessonGaps, quarterEnd/quarterGaps, ktrProgress,
-   weekCardRange/weekSummary/weekTotals, upcomingItems, birthdays, backupAge, tgAge, allDone, startLesson.
+   upcomingItems, birthdays, backupAge, tgAge, allDone, startLesson.
    Bu fayl asosiy skriptdan OLDIN ulanadi; ichidagi funksiyalar asosiy skriptdagi nomlarni faqat chaqirilganda ishlatadi.
-   Tepada: hozirgi dars kartochkasi; keyin bugungi darslar chizig'i (soat tartibida). Kompyuterda o'ng ustun: hafta xulosasi,
+   Tepada: hozirgi dars kartochkasi; keyin bugungi darslar chizig'i (soat tartibida). Kompyuterda o'ng ustun:
    «Bajarish kerak», «E'tibor talab qiladi». Telefonda pastki qism uch bo'limda: Vazifalar · E'tibor · Sinflar. */
 const BGN = (() => {
   const phone = () => matchMedia("(max-width:820px)").matches;
@@ -51,7 +51,7 @@ const BGN = (() => {
   }
   function quick(compact) {
     const sm = compact ? " btn-sm" : "", tel = phone();
-    return `<button class="btn${sm}" data-go2="reports">📄 ${tel || compact ? "Hisobot" : "Sinf hisoboti"}</button>${feat("week") ? `<button class="btn${sm}" data-wk="0">📊 ${tel || compact ? "Hafta" : "Haftalik xulosa"}</button>` : ""}<button class="btn${sm}" data-backup>💾 ${tel || compact ? "Zaxira" : "Faylga saqlash"}</button>`;
+    return `<button class="btn${sm}" data-go2="reports">📄 ${tel || compact ? "Hisobot" : "Sinf hisoboti"}</button><button class="btn${sm}" data-backup>💾 ${tel || compact ? "Zaxira" : "Faylga saqlash"}</button>`;
   }
   function reminders(tel) {
     const R = [];
@@ -68,7 +68,6 @@ const BGN = (() => {
       `<span class="bn-two"><button class="btn btn-sm" data-inst="0">Yo'q</button><button class="btn btn-sm btn-primary" data-inst="1">O'rnatish</button></span>`, ""]);
     const b = feat("bday") ? birthdays(0) : [];
     if (b.length) R.push(["pink", "🎂", `Bugun tug'ilgan kun: ${b.map((x) => `<button class="bn-lnk" data-stud="${x.ci}|${esc(x.s.name)}">${esc(x.s.name)}</button> <span class="bn-mut">(${esc(D.classes[x.ci].name)}${x.age ? `, ${x.age} yosh` : ""})</span>`).join(", ")}${tel ? "" : ". Tabriklashni unutmang!"}`, "", "bday"]);
-    if (typeof FNK !== "undefined") R.push(...FNK.rems(tel));   // navbatchi va yaqinlashayotgan BSB/CHSB (funksiyalar.js)
     return R.length ? `<section class="card bn-rems" aria-label="Eslatmalar">${R.map(([c, ic, t, btn, cls]) => `<div class="bn-rm ${c} ${cls}"><span class="bn-ic">${ic}</span><span class="bn-rt">${t}</span>${btn}</div>`).join("")}</section>` : "";
   }
   function hero(t, L, tel) {
@@ -85,7 +84,7 @@ const BGN = (() => {
       let abs = 0, tot = 0; for (const x of L) { try { const r = reportRows(x.c, t, t).rows; tot += r.length; abs += r.reduce((a, y) => a + (y.absent || 0), 0); } catch (e) { /* hisob bo'lmasa — davomat ko'rsatilmaydi */ } }
       return `<section class="card bn-hero fin"><div class="bn-tg"><span class="bn-badge ok">✓ KUN YAKUNLANDI</span></div><div class="bn-nm">Bugungi ${L.length} ta dars to'ldirildi</div>
         <div class="bn-stats"><div><b>${L.length} / ${L.length}</b><small>yo'qlama</small></div><div><b>${grades}</b><small>baho qo'yildi</small></div>${tot ? `<div><b>${Math.round(100 * (tot - abs) / tot)}%</b><small>davomat</small></div>` : ""}</div>
-        <div class="bn-pair"${wide}><button class="btn" data-open="${L[L.length - 1].ci}">📖 Jurnal</button>${feat("week") ? `<button class="btn btn-primary" data-wk="0">📊 Hafta xulosasi</button>` : ""}</div></section>`;
+        <div class="bn-pair"${wide}><button class="btn" data-open="${L[L.length - 1].ci}">📖 Jurnal</button></div></section>`;
     }
     const h = nowMin(), late = H.st === "late", now = H.st === "now";
     const tag = now ? `<span class="bn-badge now">HOZIR</span><span>${timeTxt(H)} · ${minTxt(mins(H.to) - h)} qoldi</span>`
@@ -170,14 +169,6 @@ const BGN = (() => {
     const U = upcomingItems(); if (!U.length) return "";
     return `<section class="card"><div class="bn-ch"><h2>Yaqin kunlarda</h2></div><div class="bn-up">${U.slice(0, 6).map((u) => `<div class="bn-ui"><span class="bn-dt ${u.left <= 2 ? "hot" : ""}"><b>${u.date.slice(8)}</b><small>${WD[pyWd(u.date)]}</small></span><span class="bn-tx"><b class="bn-ell">${esc(u.title)}</b><small>${esc(u.sub)}</small></span></div>`).join("")}</div></section>`;
   }
-  function week() {
-    const wr = feat("week") && weekCardRange(); if (!wr || D.web.wk_seen === wr[0]) return "";
-    const [lo, hi, back] = wr, T = weekTotals(weekSummary(lo, hi)); if (!T.planned && !T.grades) return "";
-    return `<section class="card bn-wk wkc"><div class="bn-top"><h3>📊 ${back ? "O'tgan hafta" : "Hafta"} · ${d5(lo)}–${d5(hi)}</h3><button class="bn-x" data-wkx="${lo}" title="Yopish" aria-label="Yopish">✕</button></div>
-      <div class="bn-nums"><div><b>${T.held} / ${T.planned}</b><small>dars</small></div><div><b>${T.grades}</b><small>baho${T.avg !== null ? ` · o'rt. ${pyFixed(T.avg, 1)}` : ""}</small></div><div><b>${T.att !== null ? Math.round(T.att) + "%" : "—"}</b><small>davomat</small></div></div>
-      <div style="font-size:13px">${T.newRisk ? `<span class="bn-warnt">⚠ ${T.newRisk} o'quvchi xavf ostiga yangi tushdi</span>` : `<span class="bn-okt">✓ Yangi xavf yo'q</span>`}${T.outRisk ? ` <span class="bn-mut">· ${T.outRisk} o'quvchi xavfdan chiqdi</span>` : ""}</div>
-      <div><button class="btn btn-sm" data-wk="${back}">Batafsil</button></div></section>`;
-  }
   const quickCard = () => `<section class="card bn-qa"><h3>Tezkor amallar</h3>${quick(false)}</section>`;
   function stick(L, tel) {
     const H = heroOf(L); if (!H) return "";
@@ -231,7 +222,7 @@ const BGN = (() => {
     const R = G ? BTL.readyRows(M.q) : null, low = G || A ? BTL.lowCard(M) : null, top = BTL.lowTop(M);
     // bosh karta: arxivgacha — «Chorakni yopish», ta'tilda — «Ta'til»; dars bo'lsa odatdagi karta ham qoladi
     const lead = (tel2) => G ? `${BTL.closeCard(M, R, tel2)}${L.length ? hero(t, L, tel2) : ""}` : A ? `${BTL.vacCard(M, tel2)}${L.length ? hero(t, L, tel2) : ""}` : hero(t, L, tel2);
-    const emk = (tel2) => A ? "" : EMK1.card(tel2), wk = () => G || A ? "" : week();
+    const emk = (tel2) => A ? "" : EMK1.card(tel2);
     let body;
     if (tel) {
       const tabs = A ? [["todo", "Vazifalar", T.n], ["res", "Natija", 0], ["risk", "E'tibor", low.n]]
@@ -242,13 +233,13 @@ const BGN = (() => {
         : tab === "res" ? (AX ? `<div class="ba-tel">${BAX.banner(AX)}${BAX.clsCard(AX, true)}</div>` : clsBody(C, true))
         : AX ? `<div class="ba-tel">${BAX.banner(AX)}${BAX.clsCard(AX, true)}</div>` : clsBody(C, true);
       body = `${header(t, L, true, M)}${z.act === "top" ? `<div class="bn-qrow">${quick(false)}</div>` : ""}${reminders(true)}${BTL.strip(M, true)}${emk(true)}${G ? "" : ARX.todayCard(true)}${lead(true)}${timeline(t, L, true)}${G ? BTL.readyCard(M, R, true) : ""}
-        <div class="tgrid bn-one"><div class="bn-col">${wk()}<section class="card${tab === "todo" ? " bn-todoc" : ""}" style="overflow:hidden"><div style="padding:8px"><div class="bn-seg" role="tablist">${tabs.map(([k, n, c]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? "on" : ""}" data-btab="${k}">${n}${c ? `<em>${c}</em>` : ""}</button>`).join("")}</div></div>${tb}</section>
+        <div class="tgrid bn-one"><div class="bn-col"><section class="card${tab === "todo" ? " bn-todoc" : ""}" style="overflow:hidden"><div style="padding:8px"><div class="bn-seg" role="tablist">${tabs.map(([k, n, c]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? "on" : ""}" data-btab="${k}">${n}${c ? `<em>${c}</em>` : ""}</button>`).join("")}</div></div>${tb}</section>
         ${upcomingCard()}${z.act !== "top" ? quickCard() : ""}</div></div>${bot ? stick(L, true) : ""}`;
     } else {
       const rc = low ? `<section class="card"><div class="bn-ch"><h2>E'tibor talab qiladi</h2>${low.n ? `<span class="bn-cnt bad">${low.n}</span>` : ""}</div>${low.body}</section>` : riskCard(risk, top);
       body = `${header(t, L, false, M)}${reminders(false)}${BTL.strip(M, false)}${emk(false)}${G ? "" : ARX.todayCard(false)}${AX ? BAX.banner(AX) : ""}
         <div class="tgrid bn-grid"><div class="bn-col">${lead(false)}${timeline(t, L, false)}${G ? BTL.readyCard(M, R, false) : AX ? BAX.clsCard(AX, false) : clsCard(C, t)}${upcomingCard()}</div>
-          <div class="bn-col">${wk()}${todoCard(T)}${rc}${z.act !== "top" ? quickCard() : ""}</div></div>${bot ? stick(L, false) : ""}`;
+          <div class="bn-col">${todoCard(T)}${rc}${z.act !== "top" ? quickCard() : ""}</div></div>${bot ? stick(L, false) : ""}`;
     }
     m.innerHTML = `<div class="bn ${z.pri === "left" ? "pl" : ""}">${body}</div>`;
     bindPage(m, t); BAX.bind(m); EMK1.bind(m); BTL.bind(m);
@@ -273,8 +264,6 @@ const BGN = (() => {
     on("[data-go2]", (b) => go(b.dataset.go2));
     on("[data-ktr]", (b) => KTR.open(+b.dataset.ktr));
     on("[data-anl]", (b) => { const [ci, wid] = b.dataset.anl.split("|"); openAnalysis(+ci, wid); });
-    on("[data-wk]", (b) => weekDialog(+b.dataset.wk));
-    on("[data-wkx]", (b) => { D.web.wk_seen = b.dataset.wkx; save(); render(); });
     on("[data-gapok]", (b) => { const [ci, d] = b.dataset.gapok.split("|"), c = D.classes[+ci]; allDone(c, d); save(); render(); toast(`${label(c)} · ${fmt(d)}: ${isGrp(c) ? "dars o'tildi" : "hamma keldi"} ✓`); });
     on("[data-gap]", (b) => {
       const [ci, d, na] = b.dataset.gap.split("|"); S.ci = +ci; V.anchor = d;

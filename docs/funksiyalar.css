@@ -1,4 +1,4 @@
-/* Sozlamalar → «Qo'shimcha funksiyalar» (tasdiqlangan maket v2.1, 2026-11-07) va darsdagi taymer / navbatchi qatori. funksiyalar.js bilan birga. */
+/* Sozlamalar → «Qo'shimcha funksiyalar» (tasdiqlangan maket v2.1, 2026-11-07) va darsdagi taymer qatori. funksiyalar.js bilan birga. */
 .fn-sec{display:flex;flex-direction:column;gap:12px;min-width:0}
 .fn-sec button{font:inherit;color:inherit;cursor:pointer}
 .fn-sec button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -68,10 +68,9 @@
 .fn-core em{font-style:normal;display:inline-flex;align-items:center;background:var(--soft);color:var(--text);font-weight:700;border-radius:7px;padding:3px 8px;font-size:12px}
 .fn-empty{padding:22px 14px;text-align:center;color:var(--muted);font-size:13px;background:var(--base);border:1px solid var(--line);border-radius:var(--r,14px)}
 @media (max-width:420px){.fn-mch{padding-left:0}}
-/* darsdagi qator: taymer, navbatchi, kelmaganlarga xabar */
+/* darsdagi qator: taymer, kelmaganlarga xabar */
 .fn-lbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.fn-tm,.fn-duty{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--base);border-radius:10px;padding:4px 10px;font-size:13px;min-height:32px}
+.fn-tm{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--base);border-radius:10px;padding:4px 10px;font-size:13px;min-height:32px}
 .fn-tm b{font-variant-numeric:tabular-nums;font-size:14px}
 .fn-tm.warn{border-color:var(--warn,#b45309);color:var(--warn,#b45309);background:color-mix(in srgb,var(--warn,#b45309) 10%,var(--base))}
-.fn-duty .btn{margin-left:2px;padding:2px 8px}
 @media (prefers-reduced-motion:reduce){.fn-chip,.fn-mseg span{animation:none}.fn-bar i{transition:none}}

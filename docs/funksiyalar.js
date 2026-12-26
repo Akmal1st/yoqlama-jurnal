@@ -1,10 +1,10 @@
-/* Sozlamalar → «Qo'shimcha funksiyalar» (Akmal tasdiqlagan maket v2.1, 2026-11-07) va 4 ta yangi funksiya.
+/* Sozlamalar → «Qo'shimcha funksiyalar» (Akmal tasdiqlagan maket v2.1, 2026-11-07) va yangi funksiyalar.
    Bo'lim: xulosa (N / M yoqilgan) + 3 to'plam (Asosiy / Tanlovim / Hammasi, «Qaytarish» bilan), saralash, guruhlar joyiga qarab
    (Darsda, «Bugun», Jurnal, Sinf menyusi), har guruhda jonli namuna, butun qator — kalit (yagona .kalit ko'rinishi).
    Birlashtirilgan qatorlar: «Yo'qlama usullari» (Kartochka, Xarita), «Jurnal davrlari» (Hafta, Oy, Chorak).
-   Olib tashlangan: Faollik belgilari (act) va Haftalik xulosa (week) — feat() ular uchun doim false, ma'lumot o'chmaydi.
-   Yangi: Dars taymeri (timer), Navbatchi (duty), BSB/CHSB yaqinlashmoqda (bsbrem), Kelmaganlar ota-onasiga xabar (absmsg).
-   Saqlash: D.web.off (eskisidek), navbatchi — D.web.duty = {"sinf|fan": {d: sana, i: o'quvchi tartibi}}.
+   Olib tashlangan: Faollik belgilari (act) va Haftalik xulosa (week); 2026-12-26 dan Navbatchi (duty) va BSB/CHSB yaqinlashmoqda (bsbrem) — feat() ular uchun doim false, ma'lumot o'chmaydi.
+   Yangi: Dars taymeri (timer), Kelmaganlar ota-onasiga xabar (absmsg).
+   Saqlash: D.web.off (eskisidek).
    Bu fayl asosiy skriptdan OLDIN ulanadi; D, S, feat, save, render, esc, modal … faqat chaqirilganda ishlatiladi. */
 const FNK = (() => {
   const P = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -14,11 +14,9 @@ const FNK = (() => {
     attm: P('<rect x="4" y="5" width="12" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v13"/>'),
     hw: P('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M9.5 15l2 2 3.5-4"/>'),
     timer: P('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>'),
-    duty: P('<circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M15.5 14.5l1.5 3 3-1"/>'),
     bday: P('<path d="M4 21h16v-8H4z"/><path d="M4 16c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5"/><path d="M12 13V9"/>'),
     qend: P('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4M9 11h6M9 15h4"/>'),
     gaps: P('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
-    bsbrem: P('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
     views: P('<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
     debts: P('<path d="M12 21s-6-4.5-6-10a6 6 0 0 1 12 0c0 5.5-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>'),
     parents: P('<circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2"/><path d="M2.5 20c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5M14.5 20c0-2.4 1.1-4.4 3-4.4s3 2 3 4.4"/>'),
@@ -35,11 +33,9 @@ const FNK = (() => {
     attmodes: ["Kartochka", "", "Kartochka"], seats: ["Xarita", "", "Xarita"],
     hw: ["Uy vazifasi tekshiruvi", "Har o'quvchiga «UV» belgisi", "UV"],
     timer: ["Dars taymeri", "Qolgan vaqt, 5 daqiqa qolganda ogohlantirish", "Taymer", 1],
-    duty: ["Navbatchi", "Har kuni navbat bilan, kelmagan o'tkazib yuboriladi", "Navbatchi", 1],
     bday: ["Tug'ilgan kunlar", "Tabrik eslatmasi", "Tug'ilgan kun"],
     qend: ["Chorak yakuni eslatmasi", "2 hafta qolganda kamchiliklar", "Chorak yakuni"],
     gaps: ["To'ldirilmagan darslar", "Yo'qlama yoki mavzu kiritilmagan darslar", "To'ldirilmagan"],
-    bsbrem: ["BSB/CHSB yaqinlashmoqda", "Summativ ishga 3 kun qolganda", "BSB yaqin", 1],
     vweek: ["Hafta", "", "Hafta"], vmonth: ["Oy", "", "Oy"], vquarter: ["Chorak", "", "Chorak"],
     debts: ["Qarzdorlar", "Past baho va topshirilmagan ishlar", "Qarzdorlar"],
     parents: ["Ota-onalar", "Kontaktlar va butun sinfga xabar", "Kontaktlar"],
@@ -50,12 +46,12 @@ const FNK = (() => {
     goal: ["Maqsad bahosi", "Chorak natijasida: keyingi baho uchun yana qancha ball yoki «10» kerak", "Maqsad", 1]};
   const M = {attm: {n: "Yo'qlama usullari", d: "Ro'yxat doim bor; qo'shimcha usullar", ch: ["attmodes", "seats"], fix: "Ro'yxat"},
     views: {n: "Jurnal davrlari", d: "Kun doim bor; jurnal tepasidagi tugmalar", ch: ["vweek", "vmonth", "vquarter"], fix: "Kun"}};
-  const GR = [["lesson", "Darsda", ["call", "groups", "attm", "hw", "timer", "duty"], "Dars tugmalari"],
-    ["today", "«Bugun» sahifasi", ["bday", "qend", "gaps", "bsbrem"], "Kartochkalar"],
+  const GR = [["lesson", "Darsda", ["call", "groups", "attm", "hw", "timer"], "Dars tugmalari"],
+    ["today", "«Bugun» sahifasi", ["bday", "qend", "gaps"], "Kartochkalar"],
     ["journal", "Jurnal", ["dgrade", "views", "goal"], "Davr"],
     ["menu", "Sinf menyusi (⋯)", ["debts", "parents", "absmsg", "ktr"], "Menyuda"],
     ["emk", "eMaktab", ["otaemk"], "«Kelajak soati» sinflarida"]];
-  const GONE = new Set(["act", "week"]);
+  const GONE = new Set(["act", "week", "duty", "bsbrem"]);
   const leaves = (r) => (M[r] ? M[r].ch : [r]);
   const ALL = GR.flatMap((g) => g[2].flatMap(leaves));
   const off = () => (D.web.off = D.web.off || {});
@@ -110,19 +106,6 @@ const FNK = (() => {
     m.querySelectorAll("[data-fnf]").forEach((b) => b.onclick = () => { flt = b.dataset.fnf; render(); });
   }
 
-  /* ───────── Navbatchi ───────── */
-  const absentNow = (c, si) => ["s", "dq", "k"].includes(attOf(c, si));
-  // bugungi navbatchi: har yangi kunda keyingi o'quvchi; kelmagan bo'lsa — undan keyingisi
-  function duty(c, step = 0) {
-    const n = c.students.length; if (!n || isGrp(c)) return null;
-    const t = todayIso(), all = (D.web.duty = D.web.duty || {}), k = `${c.name}|${c.subject || ""}`, r = all[k];
-    let i = r ? (r.d === t ? r.i : r.i + 1) : 0; i += step;
-    for (let j = 0; j < n && absentNow(c, ((i % n) + n) % n); j++) i++;
-    i = ((i % n) + n) % n;
-    if (!r || r.d !== t || r.i !== i) all[k] = {d: t, i};   // keyingi saqlashda yoziladi (render paytida save() chaqirilmaydi)
-    return c.students[i];
-  }
-
   /* ───────── Dars taymeri ───────── */
   let tmI = null, warned = "";
   function lessonEnd(ci) {
@@ -145,12 +128,10 @@ const FNK = (() => {
   function lessonBar(c, ci, t, absent) {
     const out = [];
     if (feat("timer")) { const e = lessonEnd(ci); out.push(`<span class="fn-tm" data-fn-tm data-end="${e.end}" title="${e.to ? `Dars ${e.from}–${e.to}` : "Dars jadvalida vaqt yo'q — darsni ochgan paytdan 45 daqiqa"}">⏳ <b>${mmss(e.end - Date.now())}</b> qoldi</span>`); }
-    if (feat("duty") && !isGrp(c)) { const s = duty(c); if (s) out.push(`<span class="fn-duty">👤 Navbatchi: <b>${esc(s.name)}</b><button class="btn btn-sm" data-fn-duty title="Keyingi o'quvchi">Keyingisi</button></span>`); }
     if (feat("absmsg") && !isGrp(c) && absent) out.push(`<button class="btn btn-sm" data-fn-abs>✉ Kelmaganlarga xabar (${absent})</button>`);
     return out.length ? `<div class="fn-lbar">${out.join("")}</div>` : "";
   }
   function lessonBind(m, c, ci) {
-    const d = m.querySelector("[data-fn-duty]"); if (d) d.onclick = () => { duty(c, 1); save(); render(); };
     const a = m.querySelector("[data-fn-abs]"); if (a) a.onclick = () => absDialog(ci);
     if (m.querySelector("[data-fn-tm]")) { tick(); if (!tmI) tmI = setInterval(tick, 1000); }
   }
@@ -173,21 +154,5 @@ const FNK = (() => {
     });
   }
 
-  /* ───────── «Bugun» eslatmalari: [rang, belgi, matn, tugma, sinf] ───────── */
-  function rems(tel) {
-    const R = [], t = todayIso();
-    if (feat("duty")) {
-      const L = D.classes.map((c, ci) => ({c, ci})).filter(({c}) => !isGrp(c) && c.students.length && c.dates.includes(t) && !isNoLesson(c, t));
-      if (L.length) R.push(["info", "👤", `Navbatchi${L.length > 1 ? "lar" : ""}: ${L.map(({c}) => `<b>${esc(c.name)}</b> — ${esc(duty(c).name)}`).join(tel ? "<br>" : " · ")}`, "", "fn-dutyr"]);
-    }
-    if (feat("bsbrem")) {
-      for (const [ci, c] of D.classes.entries()) for (const w of c.works) {
-        const left = Math.round((pdate(w.date) - pdate(t)) / 864e5); if (left < 1 || left > 3) continue;
-        R.push(["warn", "🔔", `<b>${wTypeName(w)}</b> ${left === 1 ? "ertaga" : `${left} kundan keyin`}: ${esc(label(c))} <span class="bn-mut">(${fmt(w.date).slice(0, 5)})</span>${tel ? "" : ". Savollar va bo'sh varaqni tayyorlang."}`, `<button class="btn btn-sm" data-open="${ci}">Jurnal</button>`, "fn-bsbr"]);
-      }
-    }
-    return R;
-  }
-
-  return {F, GR, GONE, ALL, sec6, bind, duty, lessonBar, lessonBind, absDialog, rems};
+  return {F, GR, GONE, ALL, sec6, bind, lessonBar, lessonBind, absDialog};
 })();
