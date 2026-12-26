@@ -6810,6 +6810,40 @@ test("Oddiy rejim: fayldan ismlar, topshiriqlar bo'yicha ball, Telegram'ga PDF v
   } finally { await browser.close(); }
 });
 
+test("Oddiy rejim: faqat jami bali bor ish kiritilgan hisoblanadi va yuboriladi, tungi rejimda tanlash maydoni ko'rinadi (36 kompyuter, 18 telefon)", async () => {
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
+  try {
+    for (const [tag, viewport, n] of [["kompyuter", {width: 1280, height: 860}, 36], ["telefon", {width: 390, height: 844}, 18]]) {
+      const ctx = await browser.newContext({viewport, rejim: false, colorScheme: "dark"}); await rjSite(ctx);
+      const page = await ctx.newPage(), errors = []; page.on("pageerror", (e) => errors.push(e.message));
+      await page.clock.setFixedTime(new Date(2026, 11, 10, 10, 0));
+      await page.goto(RJ_APP); await page.waitForSelector(".rj-two");
+      await page.evaluate((j) => {
+        D = migrate(normalize(j)); localStorage.setItem("yoqlama_pro", '{"m":"oddiy"}');
+        const c = D.classes[0], w = SMV.create(c, "bsb", "2026-12-08", 5); S.ci = 0; S.smt = "bsb"; S.smw = w.id;
+        c.students.forEach((s, i) => { s.scores[w.id] = 10 + i % 15; }); save(); if (!DZN.isDark()) DZN.toggleNight(); render();
+      }, JSON.parse(readFileSync(rjJournal(n), "utf8")));
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
+      const st = () => page.locator("#rj-st").innerText();
+      assert.match(await st(), /Hammasi kiritildi\s+Faqat jami ball/, `${tag}: jami ball kiritilgan hisoblanadi`);
+      // tanlash maydoni tizim ko'rinishida chizilmaydi, yozuv fondan ajralib turadi
+      const sel = await page.evaluate(() => ["#rj-cls", "#rj-wrk"].map((q) => {
+        const s = getComputedStyle(document.querySelector(q)), l = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map(Number); return .3 * r + .6 * g + .1 * b; };
+        return {ap: s.appearance, d: Math.abs(l(s.color) - l(s.backgroundColor)), arrow: s.backgroundImage !== "none"}; }));
+      for (const x of sel) { assert.equal(x.ap, "none"); assert.ok(x.d > 100, `${tag}: kontrast ${x.d}`); assert.ok(x.arrow); }
+      await page.evaluate(() => tgSet({key: "k", chat: 1, mode: "shared", bot: "b"}));
+      await page.click("[data-a=send]"); await page.waitForSelector(".rj-sh .e-pg");
+      const all = (await page.locator(".rj-sh .e-pg").allTextContents()).join(" ");
+      assert.ok(!all.includes("ball kiritilmagan") && !all.includes("1-s."), `${tag}: varaqda faqat jami ball`); assert.ok(all.includes(`Sinovov O'quvchi ${n}`));
+      await page.click(".rj-sh .rj-hd button");
+      // bir o'quvchiga topshiriqlar bo'yicha kiritilsa — uning jamisi yangilanadi, qolganlarida jami qoladi
+      await page.evaluate(() => { const c = D.classes[0], B = SMV.bFor(c, c.works[0]); B.rows[c.students[0].name] = {in: true, pts: [1, 2, 3, 4, 5]}; B.dirty = true; SMV.autosave(c, B); render(); });
+      assert.match(await st(), new RegExp(`${n - 1} tasida faqat jami ball`));
+      assert.deepEqual(errors, [], `${tag}: JavaScript xatosi`); await ctx.close();
+    }
+  } finally { await browser.close(); }
+});
+
 test("Pro rejim: avvalgi foydalanuvchiga 14 kun, muddat tugasa Oddiy, so'rov → admin ruxsati → olib tashlash (kompyuter va telefon)", async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
