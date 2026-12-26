@@ -21,7 +21,10 @@ const chromium = {
     if (!sharedBrowser || !sharedBrowser.isConnected()) sharedBrowser = await pwChromium.launch(opts);
     const ctxs = [];
     return {
-      async newContext(o) { const c = await sharedBrowser.newContext(o); ctxs.push(c); return c; },
+      // rejim: false — «Oddiy va Pro» testlari holatni o'zi qo'yadi; qolgan testlar Pro rejimda, funksiyalar eski sukutida ishlaydi (rejim.js)
+      async newContext({rejim, ...o} = {}) { const c = await sharedBrowser.newContext(o); ctxs.push(c);
+        if (rejim !== false) await c.addInitScript(() => { try { if (!localStorage.getItem("yoqlama_pro")) localStorage.setItem("yoqlama_pro", '{"m":"pro","g":9e15,"a":1,"h":"x"}'); } catch (e) { /* about:blank */ } });
+        return c; },
       async newPage(o) { const c = await this.newContext(o); return c.newPage(); },
       async close() { await Promise.all(ctxs.splice(0).map((c) => c.close().catch(() => {}))); },
     };
@@ -2888,7 +2891,7 @@ test("Sozlamalar: hafta/oy/chorak rejimlarini o'chirib-yoqish, ixcham dizayn va 
     const nb = await page.$eval(".sz-nav", (n) => [getComputedStyle(n).backgroundColor, getComputedStyle(n).boxShadow]);
     assert.deepEqual(nb, ["rgba(0, 0, 0, 0)", "none"], "bo'lim tugmalari ortida fon bo'lmasin");
     const bs = await page.$$eval(".sz-nav .sz-ni", (x) => x.map((b) => [b.classList.contains("on"), getComputedStyle(b).backgroundColor !== "rgba(0, 0, 0, 0)"]));
-    assert.ok(bs.length === 7 && bs.every(([on, bg]) => on === bg), JSON.stringify(bs));
+    assert.ok(bs.length === 8 && bs.every(([on, bg]) => on === bg), JSON.stringify(bs));
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
@@ -6739,6 +6742,120 @@ test("Ota-onalarga xabar: «Chorak xulosasi» — butun sinf va o'quvchi kartoch
       assert.ok((await page.locator("#pm").inputValue()).includes("Summativ ishlar"), `${tag}: kartochkada chorak xulosasi`);
       assert.deepEqual(errors, [], `${tag}: JavaScript xatosi`);
       await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+/* ───────── Oddiy va Pro rejimi (rejim.js, Akmal 2026-12-26) ───────── */
+const RJ_GAS = "https://script.google.com/macros/s/TEST/exec";
+const rjRoute = (ctx, G) => ctx.route("https://script.google.com/**", (rt) => { const rq = rt.request();
+  return rt.fulfill({status: 200, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: G.handle(rq.method(), rq.url(), rq.postData())}); });
+function rjJournal(n) {   // birinchi sinfda n o'quvchi, summativ ishlarsiz
+  const d = JSON.parse(readFileSync(FIXTURE, "utf8")), c = d.classes[0], b = c.students; c.works = []; c.analyses = [];
+  c.students = Array.from({length: n}, (_, i) => ({...JSON.parse(JSON.stringify(b[i % b.length])), name: `Sinovov O'quvchi ${i + 1}`, scores: {}}));
+  const f = `${tmpdir()}/rj-${n}.json`; writeFileSync(f, JSON.stringify(d)); return f;
+}
+// http manzil: file:// da tez-tez yangilanganda (reload) brauzer localStorage'ni ba'zan bo'sh qaytaradi
+const RJ_APP = "https://app.test/";
+const rjSite = (ctx) => ctx.route("https://app.test/**", async (r) => {
+  const f = decodeURIComponent(new URL(r.request().url()).pathname).slice(1) || "index.html", ext = f.split(".").pop();
+  try { await r.fulfill({status: 200, body: readFileSync(fileURLToPath(new URL("../docs/" + f, import.meta.url))), contentType: {html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", svg: "image/svg+xml"}[ext] || "application/octet-stream"}); }
+  catch (e) { await r.fulfill({status: 404, body: ""}); }
+});
+const rjPro = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("yoqlama_pro") || "{}"));
+
+test("Oddiy rejim: fayldan ismlar, topshiriqlar bo'yicha ball, Telegram'ga PDF va Excel (36 o'quvchi kompyuter, 18 telefon)", async () => {
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
+  try {
+    for (const [tag, viewport, n] of [["kompyuter", {width: 1280, height: 860}, 36], ["telefon", {width: 390, height: 844}, 18]]) {
+      const G = makeGas(), T = 4242; G.get({a: "setup", s: "sir"});
+      const ctx = await browser.newContext({viewport, rejim: false}); await rjRoute(ctx, G);
+      await ctx.addInitScript((u) => localStorage.setItem("yoqlama_tgu_url", u), RJ_GAS);
+      const page = await ctx.newPage(), errors = []; page.on("pageerror", (e) => errors.push(e.message));
+      await page.clock.setFixedTime(new Date(2026, 11, 10, 10, 0));
+      await page.goto(APP);
+      // yangi foydalanuvchi rejimni tanlaydi; Pro qulflangan, sinov muddati yo'q
+      await page.waitForSelector(".rj-two"); assert.equal(await page.locator(".rj-md[data-rjm=pro] svg, .rj-md[data-rjm=pro] i").count() > 0, true, `${tag}: qulf`);
+      await page.click(".rj-md[data-rjm=oddiy]");
+      const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-a=file]")]);
+      await fc.setFiles(rjJournal(n)); await page.waitForSelector(".rj-top");
+      assert.ok(!((await rjPro(page)).g > 0), `${tag}: yangi foydalanuvchiga sinov berilmaydi`);
+      assert.equal(await page.locator(".side:visible, .tabbar:visible").count(), 0, `${tag}: menyu yo'q`);
+      // yangi BSB, 5 topshiriq; klaviatura yoki tugmalar bilan ketma-ket kiritish
+      await page.click(".rj-od [data-a=new]:visible"); await page.click("[data-ok]"); await page.waitForTimeout(150);
+      assert.equal(await page.locator("[data-q]:not(.rj-keys *)").count(), n, `${tag}: hamma o'quvchi ro'yxatda`);
+      for (let i = 0; i < 10; i++) { if (tag === "telefon") await page.click(`.rj-keys [data-k="${i % 5 + 1}"]`); else { await page.keyboard.type(String(i % 5 + 1)); await page.keyboard.press("Enter"); } }
+      if (await page.locator("[data-a=done]").count()) await page.click("[data-a=done]");
+      await page.click(`[data-q="${n - 1}"]:not(.rj-keys *)`);
+      const r = await page.evaluate(() => { const c = D.classes[0], w = c.works[0], a = c.analyses[0]; return {w: c.works.length, s: c.students.slice(0, 3).map((s) => s.scores[w.id]), row: a.rows[c.students[0].name], type: w.type, over: document.documentElement.scrollWidth - innerWidth}; });
+      assert.equal(r.w, 1); assert.equal(r.type, "bsb"); assert.deepEqual(r.row.pts, [1, 2, 3, 4, 5]); assert.deepEqual(r.s.slice(0, 2).map(Number), [15, 15]); assert.ok(r.s[2] === undefined || r.s[2] === "", `${tag}: bo'sh o'quvchi bo'sh qoladi`);
+      assert.ok(r.over <= 1, `${tag}: gorizontal surilish ${r.over}px`);
+      // Telegram: ulash (server orqali), PDF va Excel o'z chatiga boradi
+      const t = "tRej4567890abcdefXY" + n; G.post({a: "new", t, d: "x"}); G.push({message: {from: {id: T, first_name: "Dilnoza"}, chat: {id: T, type: "private"}, text: "/start " + t}});
+      const L = G.get({a: "link", t}); await page.evaluate(([k, c]) => tgSet({key: k, chat: c, mode: "shared", bot: "YoqlamaJurnalbot"}), [L.key, T]);
+      const docs = () => G.log.filter((x) => x.m === "sendDocument" && x.p.document && /\.(pdf|xlsx)$/.test(x.p.document.name));
+      const waitDocs = async (k) => { for (let i = 0; i < 150 && docs().length < k; i++) await page.waitForTimeout(100); assert.ok(docs().length >= k, `${tag}: fayl yuborildi (${k})`); };
+      await page.click("[data-a=send]"); await page.waitForSelector(".rj-sh .e-pg");
+      assert.ok((await page.locator(".rj-sh .e-pg").first().textContent()).includes("Summativ baholash (BSB) natijalari"), `${tag}: varaq «Rasmiy shakl»`);
+      await page.locator(".rj-sh button", {hasText: "Yuborish"}).click(); await waitDocs(1);
+      await page.waitForSelector(".rj-sh", {state: "detached"});   // yuborilgach oyna o'zi yopiladi
+      await page.click("[data-a=send]"); await page.waitForSelector(".rj-sh .e-pg");
+      await page.locator(".rj-sh button", {hasText: "Excel"}).click(); await page.locator(".rj-sh button", {hasText: "Yuborish"}).click(); await waitDocs(2);
+      assert.deepEqual(docs().map((x) => x.p.document.name.split(".").pop()).sort(), ["pdf", "xlsx"]); assert.ok(docs().every((x) => String(x.p.chat_id) === String(T) && x.p.document.size > 1000));
+      assert.deepEqual(errors, [], `${tag}: JavaScript xatosi`);
+      await ctx.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test("Pro rejim: avvalgi foydalanuvchiga 14 kun, muddat tugasa Oddiy, so'rov → admin ruxsati → olib tashlash (kompyuter va telefon)", async () => {
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
+  try {
+    for (const [tag, viewport] of [["kompyuter", {width: 1280, height: 860}], ["telefon", {width: 390, height: 844}]]) {
+      const G = makeGas({admins: "100"}), T = 4242, msg = (id, text) => G.push({message: {from: {id, first_name: "Ism", username: "u" + id}, chat: {id, type: "private"}, text}});
+      const cb = (data) => { G.push({callback_query: {id: "q", from: {id: 100}, data, message: {chat: {id: 100}, message_id: 5}}}); G.ctx.tick(); };
+      G.get({a: "setup", s: "sir"}); msg(100, "/start"); G.ctx.tick(); cb("pp:0"); msg(100, "1 oy: 30000\n3 oy: 80000\nKarta: 8600123412341234\nEgasi: Akmal"); G.ctx.tick();
+      const ctx = await browser.newContext({viewport, rejim: false, serviceWorkers: "block"}); await rjSite(ctx); await rjRoute(ctx, G);
+      await ctx.addInitScript((u) => localStorage.setItem("yoqlama_tgu_url", u), RJ_GAS);
+      const page = await ctx.newPage(), errors = []; page.on("pageerror", (e) => errors.push(e.message)); page.on("dialog", (d) => d.accept());
+      await page.clock.setFixedTime(new Date(2026, 11, 10, 10, 0));
+      // yangilanishgacha ishlatgan odam: ma'lumot bor, «yoqlama_pro» yo'q
+      await page.goto(RJ_APP); await page.waitForSelector(".rj-two"); await page.click(".rj-md[data-rjm=oddiy]");
+      const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-a=file]")]); await fc.setFiles(rjJournal(18)); await page.waitForSelector(".rj-top");
+      await page.evaluate(async () => { save(); await new Promise((r) => setTimeout(r, 400)); localStorage.removeItem("yoqlama_pro"); });
+      await page.reload(); await page.waitForSelector(".tabbar:visible, .side:visible");
+      const g = await rjPro(page); assert.equal(g.m, "pro"); assert.equal(Math.round((g.g - new Date(2026, 11, 10, 10, 0)) / 864e5), 14, `${tag}: 14 kun`);
+      assert.ok(await page.evaluate(() => !RJM.simple() && feat("otaemk") && feat("dgrade")), `${tag}: hamma funksiya yoqiq`);
+      assert.ok((await page.textContent("#main")).includes("24.12.2026"), `${tag}: ogohlantirish`);
+      // 15 kundan keyin — Oddiy, ma'lumot joyida
+      const data = await page.evaluate(() => D.classes.length);
+      await page.clock.setFixedTime(new Date(2026, 11, 25, 10, 0)); await page.reload(); await page.waitForSelector(".rj-top");
+      assert.ok((await page.textContent("#main")).includes("Pro muddati tugadi")); assert.equal(await page.evaluate(() => D.classes.length), data);
+      // ulanmagan holda so'rov yuborib bo'lmaydi; ulangach narx, karta va so'rov
+      await page.click(".rj-seg [data-rjm=pro]:visible"); await page.waitForFunction(() => document.body.textContent.includes("8600 1234 1234 1234"));
+      assert.equal(await page.locator("[data-ask]").isDisabled(), true); await page.click("[data-x]:visible");
+      const t = "tPro4567890abcdefXY"; G.post({a: "new", t, d: "x"}); msg(T, "/start " + t); const L = G.get({a: "link", t});
+      await page.evaluate(([k, c]) => tgSet({key: k, chat: c, mode: "shared", bot: "YoqlamaJurnalbot", pro: null}), [L.key, T]);
+      await page.click(".rj-seg [data-rjm=pro]:visible"); await page.waitForFunction(() => { const b = document.querySelector("[data-ask]"); return b && !b.disabled; });
+      assert.ok((await page.textContent("body")).includes("80 000 so'm"));
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 1);
+      await page.click("[data-ask]"); await page.waitForFunction(() => JSON.parse(localStorage.yoqlama_pro).ask);
+      const req = () => G.log.filter((x) => x.m === "sendMessage" && x.p.chat_id === 100 && /so'rovi/.test(x.p.text)).at(-1).p;
+      // rad etilsa Oddiy'da qoladi
+      cb(`pn:${T}`); await page.evaluate(() => RJM.sync()); await page.waitForFunction(() => !JSON.parse(localStorage.yoqlama_pro).ask);
+      assert.equal(await page.evaluate(() => RJM.simple()), true);
+      // qayta so'raydi, admin ruxsat beradi — Pro o'zi ochiladi
+      if (!(await page.locator("[data-ask]:visible").count())) await page.click(".rj-seg [data-rjm=pro]:visible");
+      await page.waitForFunction(() => { const b = document.querySelector("[data-ask]"); return b && !b.disabled; }); await page.click("[data-ask]"); await page.waitForFunction(() => JSON.parse(localStorage.yoqlama_pro).ask);
+      cb(req().reply_markup.inline_keyboard[0][0].callback_data);
+      await page.evaluate(() => RJM.sync()); await page.waitForFunction(() => !RJM.simple()); await page.waitForSelector(".tabbar:visible, .side:visible");
+      await page.evaluate(() => { S.sec = 7; go("settings"); }); await page.waitForFunction(() => /Pro ruxsati:/.test(document.querySelector("#main").textContent));
+      // admin olib tashlasa — keyingi tekshiruvda Oddiy
+      cb(`pr:${T}`); await page.evaluate(() => TGU.admCheck(true)); await page.waitForSelector(".rj-top"); assert.equal(await page.evaluate(() => D.classes.length), data);
+      // admin uchun Pro doim ochiq
+      await page.evaluate(() => { tgSet({adm: true}); RJM.setMode("pro"); }); await page.waitForFunction(() => !RJM.simple());
+      assert.deepEqual(errors, [], `${tag}: JavaScript xatosi`);
+      await ctx.close();
     }
   } finally { await browser.close(); }
 });

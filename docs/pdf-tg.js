@@ -500,8 +500,8 @@ const PTG = (() => {
 
   /* ───────── Telegram'ga yuborish ───────── */
   const safe = (s) => String(s).replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 90) || "hisobot";
-  async function send(blob, name, caption) {
-    const fd = new FormData(); fd.append("chat_id", tgCfg().chat); fd.append("caption", caption.slice(0, 1000)); fd.append("document", blob, safe(name) + ".pdf");
+  async function send(blob, name, caption, ext = ".pdf") {
+    const fd = new FormData(); fd.append("chat_id", tgCfg().chat); fd.append("caption", caption.slice(0, 1000)); fd.append("document", blob, safe(name) + ext);
     return tgApi("sendDocument", fd);
   }
   let busy = false;

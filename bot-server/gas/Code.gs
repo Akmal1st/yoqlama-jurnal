@@ -7,16 +7,16 @@
    - Ilova so'rovlari JSON matn (text/plain) bo'lib keladi, fayllar base64 da:
        POST {a:"api", k, m, p:{maydonlar}, f:{maydon:{n:nomi, t:turi, b:base64}}}   POST {a:"new", t, d}
        POST {a:"emk", r:[{u, m, d, c, ref, bin}]}  — eMaktab so'rovlari (ilovaning o'zidan import, 2026-11-06)
-       GET  ?a=link&t=…   ?a=info   ?a=setup&s=SETUP_SECRET
+       GET  ?a=link&t=…   ?a=info   ?a=pro (Pro narxi va karta)   ?a=setup&s=SETUP_SECRET
    - Ma'lumot Script Properties da: u:<id> o'qituvchi, k:<sha256> kalit, l:<t> ulanish, g:<uid> guruhlar, c:* sozlamalar.
    Script Properties (qo'lda kiritiladi): BOT_TOKEN, ADMIN_IDS ("123,456"), SETUP_SECRET.  Yo'riqnoma: bot-server/gas/README.md */
 
 var APP_URL = "https://akmal1st.github.io/yoqlama-jurnal/";
-var VER = 8;   // kod versiyasi: manzil ochilganda ko'rinadi — Apps Script'da yangilangani shu bilan tekshiriladi
+var VER = 9;   // kod versiyasi: manzil ochilganda ko'rinadi — Apps Script'da yangilangani shu bilan tekshiriladi
 var LINK_TTL = 30 * 60;   // soniya: tugma bosilgandan «Boshlash» xabarigacha (xabar vaqti bo'yicha, serverga yetib kelish vaqti emas)
 var T_RE = /^[A-Za-z0-9_-]{16,64}$/;
 var METHODS = {sendMessage: 0, sendPhoto: 0, sendDocument: 0, pinChatMessage: 0, unpinChatMessage: 0, deleteMessage: 0,
-  deleteMessages: "own", editMessageReplyMarkup: "own", getChat: "own", getMe: "none", myGroups: "none", backupFile: "none", whoAmI: "none"};
+  deleteMessages: "own", editMessageReplyMarkup: "own", getChat: "own", getMe: "none", myGroups: "none", backupFile: "none", whoAmI: "none", proAsk: "none"};
 
 /* ───────── yordamchilar ───────── */
 function P_() { return PropertiesService.getScriptProperties(); }
@@ -50,7 +50,7 @@ function say_(chat, text, extra) {
   return tg_("sendMessage", p);
 }
 function toAdmins_(text, kb) { admins_().forEach(function (a) { say_(a, text, kb ? {reply_markup: kb} : {}); }); }
-function adminKb_() { return {keyboard: [[{text: "👥 O'qituvchilar"}, {text: manual_() ? "🔒 Tasdiq bilan" : "🟢 Tasdiqsiz ulanish"}], [{text: "📈 Holat"}]], resize_keyboard: true}; }
+function adminKb_() { return {keyboard: [[{text: "👥 O'qituvchilar"}, {text: manual_() ? "🔒 Tasdiq bilan" : "🟢 Tasdiqsiz ulanish"}], [{text: "💎 Pro"}, {text: "📈 Holat"}]], resize_keyboard: true}; }
 var APP_BTN = {inline_keyboard: [[{text: "📒 Ilovani ochish", url: APP_URL}]]};
 function who_(u, dev) { return esc_(u.name) + (u.uname ? " (@" + esc_(u.uname) + ")" : "") + "\nTelegram ID: <code>" + u.id + "</code>" + (dev ? " · " + esc_(dev) : ""); }
 function welcome_(isAuto) { return (isAuto ? "✅ Ilova ulandi!" : "✅ Admin tasdiqladi. Ilova ulandi!") + "\nEndi zaxiralar, kunlik hisobot rasmlari va PDF hisobotlar shu yerga keladi."; }
@@ -62,6 +62,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   try {
     if (p.a === "link") return out_(pollLink_(String(p.t || "")));
+    if (p.a === "pro") return out_(proInfo_());
     if (p.a === "setup") return out_(setup_(String(p.s || "")));
     var tick = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === "tick"; });
     return out_({ok: true, name: "Yo'qlama jurnali boti", bot: bot_(), v: VER, tick: tick});
@@ -169,7 +170,7 @@ function pollLink_(t) {
   if (l.st !== "ok") return {ok: true, st: l.st};
   var u = get_("u:" + l.uid) || {};
   del_("l:" + t);
-  return {ok: true, st: "ok", key: l.k, chat: l.uid, name: u.name || "", bot: bot_(), adm: isAdmin_(l.uid)};
+  return {ok: true, st: "ok", key: l.k, chat: l.uid, name: u.name || "", bot: bot_(), adm: isAdmin_(l.uid), pro: live_(u.pro) ? {till: u.pro.till} : null};
 }
 
 function relay_(b) {
@@ -182,7 +183,8 @@ function relay_(b) {
   if (u.st !== "ok") return fail_(403, "Admin tasdig'i kutilmoqda");
   var p = b.p || {}, kind = METHODS[m];
   // ilova adminni o'zi aniqlaydi (ADMIN_IDS): admin uchun «Ota-onalar eMaktab'i» doim yoqiq (Akmal, 2026-12-09)
-  if (m === "whoAmI") return out_({ok: true, result: {adm: isAdmin_(u.id)}});
+  if (m === "whoAmI") return out_({ok: true, result: proOf_(u)});
+  if (m === "proAsk") return out_(proAsk_(u, p));
   if (m === "myGroups") { processUpdates_(); return out_({ok: true, result: get_("g:" + u.id) || []}); }
   if (m === "backupFile") return out_(backupFile_(u, p));
   if (kind !== "none") {
@@ -248,7 +250,10 @@ function onStart_(from, t, sent) {
       : "Assalomu alaykum! Bu «Yo'qlama jurnali» boti.\nUlash uchun ilovada «Sozlamalar → Ma'lumotlar → ✈️ Telegram'ni ulash» tugmasini bosing.", {reply_markup: APP_BTN});
   }
   var ok = (old && old.st === "ok") || isAdmin_(uid) || !manual_();
-  set_("u:" + uid, {id: uid, name: name, uname: uname, st: ok ? "ok" : (old && old.st === "ok" ? "ok" : "wait"), at: (old && old.at) || now_()});
+  var rec = {id: uid, name: name, uname: uname, st: ok ? "ok" : "wait", at: (old && old.at) || now_()};
+  if (old && old.pro) rec.pro = old.pro;   // yangi qurilma ulanganda Pro ruxsati va so'rovi yo'qolmasin
+  if (old && old.ask) rec.ask = old.ask;
+  set_("u:" + uid, rec);
   var u = {id: uid, name: name, uname: uname};
   if (ok) {
     l.uid = uid; l.st = "ok"; l.k = issueKey_(uid, l.dev); l.at = now_(); set_("l:" + t, l);
@@ -259,6 +264,118 @@ function onStart_(from, t, sent) {
     say_(uid, "📨 So'rovingiz admin'ga yuborildi. Tasdiqlangach ilova o'zi ulanadi.");
     toAdmins_("🆕 <b>Yangi o'qituvchi</b>\n" + who_(u, l.dev), {inline_keyboard: [[{text: "✅ Tasdiqlash", callback_data: "ok:" + uid}, {text: "❌ Rad etish", callback_data: "no:" + uid}]]});
   }
+}
+
+/* ───────── Pro ruxsati (Akmal, 2026-12-26) ─────────
+   Oddiy rejim hammaga ochiq; Pro — adminga to'langach shu yerda beriladi: 1 oy, 3 oy, 1 yil yoki muddatsiz.
+   O'qituvchi yozuvida: pro {till: soniya, 0 — muddatsiz}, ask {k: muddat raqami, at}. Narx va karta — c:pro.
+   Ilova ruxsatni whoAmI va ulanish javobida oladi, proAsk bilan so'rov yuboradi. Narx va kartani admin botda yozadi. */
+var TERMS = [["1 oy", 1], ["3 oy", 3], ["1 yil", 12], ["muddatsiz", 0]];
+var PAY_TPL = "1 oy: 30 000\n3 oy: 80 000\n1 yil: 250 000\nKarta: 8600 0000 0000 0000\nEgasi: Ism Familiya";
+function live_(p) { return !!(p && (p.till === 0 || p.till > now_())); }
+function day_(ts) { var d = new Date((ts + 18000) * 1000), z = function (n) { return ("0" + n).slice(-2); }; return z(d.getUTCDate()) + "." + z(d.getUTCMonth() + 1) + "." + d.getUTCFullYear(); }   // Toshkent vaqti
+function tillTxt_(p) { return p.till === 0 ? "muddatsiz" : day_(p.till) + " gacha"; }
+// hozirgi muddat tugamagan bo'lsa ustiga qo'shiladi; kalendar oyi bo'yicha (31-yanvar + 1 oy = 28-fevral)
+function addTerm_(p, k) {
+  var m = TERMS[k][1]; if (!m || (p && p.till === 0)) return 0;
+  var d = new Date((live_(p) ? p.till : now_()) * 1000), day = d.getUTCDate();
+  d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + m);
+  d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+  return Math.floor(d.getTime() / 1000);
+}
+// takroriy bosish muddatni ikki marta uzaytirmasin: tugmada hozirgi muddat izi turadi
+function mark_(p) { return p ? Number(p.till).toString(36) : "n"; }
+function askKb_(uid, k, p) {
+  return {inline_keyboard: [[{text: "✅ " + TERMS[k][0] + "ga ruxsat berish", callback_data: "pg:" + uid + ":" + k + ":" + mark_(p)}],
+    [{text: "Boshqa muddat", callback_data: "pm:" + uid}, {text: "❌ Rad etish", callback_data: "pn:" + uid}]]};
+}
+function termKb_(uid, p) {
+  var b = TERMS.map(function (t, i) { return {text: i === 3 ? "Muddatsiz" : t[0], callback_data: "pg:" + uid + ":" + i + ":" + mark_(p)}; });
+  var kb = [b.slice(0, 2), b.slice(2)]; if (live_(p)) kb.push([{text: "🚫 Ruxsatni olib tashlash", callback_data: "pr:" + uid}]);
+  return {inline_keyboard: kb};
+}
+// «1 oy: 30 000 / Karta: … / Egasi: …» — admin yozgan narx xabari; hech bir qator tanilmasa null
+function parsePay_(text) {
+  var o = {p: ["", "", ""], card: "", owner: ""}, n = 0;
+  String(text).split(/\n/).forEach(function (row) {
+    var m = row.match(/^\s*(1\s*oy|3\s*oy|1\s*yil|karta|egasi)\s*[:\-–—]\s*(.+?)\s*$/i); if (!m) return;
+    var k = m[1].toLowerCase().replace(/\s/g, ""), v = m[2].slice(0, 80);
+    if (k === "karta") { var c = v.replace(/\D/g, ""); if (c.length !== 16) return; o.card = c.replace(/(\d{4})(?=\d)/g, "$1 "); }
+    else if (k === "egasi") o.owner = v;
+    else { var s = v.replace(/\D/g, ""); if (!s) return; o.p[{"1oy": 0, "3oy": 1, "1yil": 2}[k]] = s.replace(/\B(?=(\d{3})+$)/g, " "); }
+    n++;
+  });
+  return n && o.card && o.p.some(Boolean) ? o : null;
+}
+function payTxt_(c) { return ["1 oy", "3 oy", "1 yil"].map(function (t, i) { return t + ": " + (c.p[i] ? c.p[i] + " so'm" : "yozilmagan"); }).join("\n") + "\nKarta: <code>" + esc_(c.card) + "</code>" + (c.owner ? "\nEgasi: " + esc_(c.owner) : ""); }
+function proOf_(u) { return {adm: isAdmin_(u.id), pro: live_(u.pro) ? {till: u.pro.till} : null, ask: u.ask ? u.ask.at : null}; }
+function proInfo_() {
+  var c = get_("c:pro") || {p: ["", "", ""], card: "", owner: ""}, a = admins_()[0], u = a && get_("u:" + a);
+  return {ok: true, pro: {p: c.p, card: c.card, owner: c.owner, contact: (u && u.uname) || ""}};
+}
+function proAsk_(u, p) {
+  var k = Number(p.term); if (!(k >= 0 && k <= 2)) k = 0;
+  if (isAdmin_(u.id) || (u.pro && u.pro.till === 0)) return {ok: true, result: proOf_(u)};
+  var again = u.ask && u.ask.k === k && now_() - u.ask.at < 600;   // qayta-qayta bosilsa adminga bitta xabar
+  if (!again) {
+    u.ask = {k: k, at: now_()}; set_("u:" + u.id, u);
+    var c = get_("c:pro"), pr = c && c.p[k];
+    toAdmins_((live_(u.pro) ? "🔄 <b>Pro uzaytirish so'rovi</b>" : "🆕 <b>Pro so'rovi</b>") + "\n" + who_(u) + "\nMuddat: " + TERMS[k][0] + (pr ? " · " + pr + " so'm" : "")
+      + (live_(u.pro) ? "\nHozirgi ruxsat: " + tillTxt_(u.pro) : "") + "\n\nTo'lov kelganini tekshirib, ruxsat bering.", askKb_(u.id, k, u.pro));
+  }
+  return {ok: true, result: proOf_(u)};
+}
+function proList_(chat) {
+  var L = all_("u:").map(function (x) { return x[1]; }).filter(function (u) { return u.st === "ok" && !isAdmin_(u.id); });
+  var rank = function (u) { return u.ask ? 0 : live_(u.pro) ? 1 : 2; };
+  L.sort(function (a, b) { return rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)); });
+  var on = L.filter(function (u) { return live_(u.pro); });
+  var text = "💎 <b>Pro rejim</b>\nRuxsati borlar: " + on.length + " ta\nSo'rov kutmoqda: " + L.filter(function (u) { return u.ask; }).length + " ta"
+    + (on.length ? "\n\n" + on.slice(0, 60).map(function (u) { return "• " + esc_(u.name) + " — " + tillTxt_(u.pro); }).join("\n") : "")
+    + (L.length > 60 ? "\n\nRo'yxatda birinchi 60 ta o'qituvchi." : "") + (L.length ? "\n\nRuxsat berish yoki olib tashlash uchun ismni bosing." : "");
+  var kb = [[{text: "💳 Narx va karta", callback_data: "pp:0"}]].concat(L.slice(0, 60).map(function (u) { return [{text: (u.ask ? "⏳ " : live_(u.pro) ? "💎 " : "") + u.name, callback_data: "pu:" + u.id}]; }));
+  return say_(chat, text, {reply_markup: {inline_keyboard: kb}});
+}
+function payAsk_(chat) {
+  var c = get_("c:pro"); set_("c:payw:" + chat, now_());
+  return say_(chat, "💳 <b>Narx va karta</b>\n" + (c ? "Hozir:\n" + payTxt_(c) : "Hali yozilmagan.") + "\n\nShu ko'rinishda bitta xabar yozing (nusxalab, raqamlarni almashtiring):\n\n<pre>" + PAY_TPL + "</pre>\n\nKarta raqamini Pro oynasini ochgan har kim ko'radi. Bekor qilish: /bekor");
+}
+// admin «Narx va karta»ni bosgandan keyingi xabari; true — xabar shu yerda ishlandi
+function payMsg_(id, text) {
+  var w = get_("c:payw:" + id); if (!w || now_() - w > 3600) return false;
+  if (/^\/bekor/.test(text)) { del_("c:payw:" + id); say_(id, "Bekor qilindi."); return true; }
+  if (text.charAt(0) === "/") return false;
+  var c = parsePay_(text);
+  if (!c) { say_(id, "Tushunmadim. Kamida bitta narx va 16 xonali karta raqami kerak. Namuna:\n\n<pre>" + PAY_TPL + "</pre>\n\nBekor qilish: /bekor"); return true; }
+  set_("c:pro", c); del_("c:payw:" + id); say_(id, "✅ Saqlandi. O'qituvchilar Pro oynasida shuni ko'radi:\n\n" + payTxt_(c)); return true;
+}
+// Pro tugmalari: pp narx, pu o'qituvchi, pm boshqa muddat, pg ruxsat, pn rad etish, pr olib tashlash
+function onPro_(act, u, parts, q, answer, mark) {
+  var chat = q.from.id, uid = u.id;
+  if (act === "pu") {
+    say_(chat, "💎 " + who_(u) + "\nPro: " + (live_(u.pro) ? tillTxt_(u.pro) : "ruxsat yo'q") + (u.ask ? "\nSo'radi: " + TERMS[u.ask.k][0] : "") + "\n\n" + (live_(u.pro) ? "Muddatni uzaytirish:" : "Qancha muddatga ruxsat berasiz?"), {reply_markup: termKb_(uid, u.pro)});
+    return answer("");
+  }
+  if (act === "pm") { if (q.message) tg_("editMessageReplyMarkup", {chat_id: q.message.chat.id, message_id: q.message.message_id, reply_markup: termKb_(uid, u.pro)}); return answer("Muddatni tanlang"); }
+  if (act === "pg") {
+    var k = Number(parts[2]); if (!TERMS[k]) return answer("");
+    if (u.st !== "ok") return answer("O'qituvchi bloklangan yoki tasdiqlanmagan");
+    if (parts[3] !== mark_(u.pro)) { mark("Pro: " + (live_(u.pro) ? tillTxt_(u.pro) : "ruxsat yo'q")); return answer("Bu tugma eskirgan. Ruxsat holati o'zgargan"); }
+    u.pro = {till: addTerm_(u.pro, k)}; delete u.ask; set_("u:" + uid, u);
+    say_(uid, "💎 Pro rejim ochildi: <b>" + tillTxt_(u.pro) + "</b>.\nIlovada hamma funksiya yoqiladi. Ochilmasa, ilovani yopib qayta oching.", {reply_markup: APP_BTN});
+    mark("✅ " + u.name + ": " + tillTxt_(u.pro)); return answer("Ruxsat berildi: " + tillTxt_(u.pro));
+  }
+  if (act === "pn") {
+    if (!u.ask) { mark("So'rov yopilgan"); return answer("So'rov allaqachon yopilgan"); }
+    delete u.ask; set_("u:" + uid, u);
+    say_(uid, "❌ Pro so'rovingiz tasdiqlanmadi. To'lov bo'yicha adminga yozing."); mark("❌ " + u.name + ": rad etildi"); return answer("Rad etildi");
+  }
+  if (act === "pr") {
+    if (!live_(u.pro)) { mark("Pro ruxsati yo'q"); return answer("Ruxsat allaqachon yo'q"); }
+    delete u.pro; set_("u:" + uid, u);
+    say_(uid, "Pro ruxsati olib tashlandi. Dastur Oddiy rejimda ishlaydi, ma'lumotlaringiz saqlangan."); mark("🚫 " + u.name + ": Pro olib tashlandi"); return answer("Olib tashlandi");
+  }
+  return answer("");
 }
 
 function usersList_(chat) {
@@ -280,9 +397,11 @@ function onCallback_(q) {
   var parts = String(q.data || "").split(":"), act = parts[0], uid = Number(parts[1]);
   var answer = function (text) { return tg_("answerCallbackQuery", {callback_query_id: q.id, text: text}); };
   if (!isAdmin_(q.from.id)) return answer("Faqat admin uchun");
+  if (act === "pp") { payAsk_(q.from.id); return answer(""); }
   var u = get_("u:" + uid);
   if (!u) return answer("O'qituvchi topilmadi");
   var mark = function (txt) { if (q.message) tg_("editMessageReplyMarkup", {chat_id: q.message.chat.id, message_id: q.message.message_id, reply_markup: {inline_keyboard: [[{text: txt, callback_data: "x:0"}]]}}); };
+  if (/^p[umgnr]$/.test(act)) return onPro_(act, u, parts, q, answer, mark);
   var setSt = function (st) { u.st = st; set_("u:" + uid, u); };
   if (act === "ok") {
     setSt("ok");
@@ -322,12 +441,14 @@ function onMessage_(m) {
   var id = m.from.id, text = m.text.trim(), adm = isAdmin_(id);
   var s = text.match(/^\/start(?:@\w+)?(?:\s+(\S+))?$/);
   if (s) { onStart_(m.from, s[1] || "", m.date); if (adm) say_(id, "Siz adminsiz. Pastdagi tugmalar faqat sizga ko'rinadi. Tugmalar 1 daqiqagacha kechikib javob berishi mumkin.", {reply_markup: adminKb_()}); return; }
+  if (adm && (text === "💎 Pro" || text === "/pro")) return proList_(id);
   if (adm && text === "👥 O'qituvchilar") return usersList_(id);
   if (adm && text === "📈 Holat") return status_(id);
   if (adm && (text === "🔒 Tasdiq bilan" || text === "🟢 Tasdiqsiz ulanish")) {
     var m2 = !manual_(); P_().setProperty("c:manual", m2 ? "1" : "0");
     return say_(id, m2 ? "🔒 Endi yangi o'qituvchi siz tasdiqlagandan keyin ulanadi." : "🟢 Endi o'qituvchi bitta tugma bilan darhol ulanadi, sizga faqat xabar keladi.", {reply_markup: adminKb_()});
   }
+  if (adm && payMsg_(id, text)) return;
   var u = get_("u:" + id), n = u ? all_("k:").filter(function (x) { return x[1].uid === id; }).length : 0;
   return say_(id, !u ? "Siz hali ulanmagansiz. Ilovada «Sozlamalar → Ma'lumotlar → ✈️ Telegram'ni ulash» tugmasini bosing."
     : u.st === "ok" ? "✅ Ulangansiz. Ulangan qurilmalar: " + n + " ta." : u.st === "wait" ? "⏳ Admin tasdig'i kutilmoqda." : "⛔ Ulanish to'xtatilgan.", {reply_markup: APP_BTN});

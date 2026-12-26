@@ -134,7 +134,7 @@ const BXP = (() => {
         [`${cG}${r}`, `IF(${cT}${r}/${mx}*100>=86,5,IF(${cT}${r}/${mx}*100>=66,4,IF(${cT}${r}/${mx}*100>=30,3,2)))`]);
     });
   }
-  async function excel(X, H, form) {
+  async function excel(X, H, form, raw) {   // raw — yuklab olinmaydi, fayl baytlari qaytariladi (Telegram'ga yuborish)
     const XL = await loadXlsxStyle(), wb = XL.utils.book_new(), an = X.an, m = X.meta, nq = an.qmax.length, x = H.bx, off = new Set(x["off" + form]), on = (k) => !off.has(k), sg = signsOf(H), P = pal(x.bw);
     const qh = an.qmax.map((_, i) => `${i + 1}-savol`), maxRow = ["", "Maksimal ball", ...an.qmax, an.tot_max, 100, ""], W = nq + 5;
     const info = `Sinf: ${m.cls}   Fan: ${m.subject || "—"}   Sana: ${m.date}   Bo'lim / mavzu: ${m.title || "—"}   Savollar: ${nq} ta / ${gnum(an.tot_max)} ball`;
@@ -199,6 +199,7 @@ const BXP = (() => {
       if (on("sig") && S2.length) { const per = Math.max(1, Math.floor((W - 1) / S2.length)), r = S.push(["", ...S2.flatMap(([l, n]) => [`${l}: ____________ ${n}`, ...Array(per - 1).fill("")]).slice(0, W - 1)], "sign"); S2.forEach((_, i) => S.merge(r, 1 + i * per, Math.min(W - 1, i * per + per))); }
       add(X.kind, S.build(stuCols(28)));
     }
+    if (raw) return XL.write(wb, {type: "array", bookType: "xlsx", cellStyles: true});
     XL.writeFile(wb, `${X.file}.xlsx`, {cellStyles: true});
   }
   // Excel ko'rinishi (oynada): faylning boshidagi qatorlar

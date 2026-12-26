@@ -178,6 +178,7 @@ const KUN = (() => {
   }
   // har daqiqada va ilova ochilganda: vaqti kelgan, hali yuborilmagan sinflar
   async function tick() {
+    if (typeof RJM !== "undefined" && RJM.simple()) return;   // Oddiy rejimda kunlik hisobot yo'q
     const k = cfg(); if (!k.on || !tgOn() || navigator.onLine === false || busy) return;
     const st = state(); if (!st.due) return;
     if (k.day === todayIso() && st.L.filter((x) => x.done).every((x) => k.sent.includes(ckey(x.c)))) return;

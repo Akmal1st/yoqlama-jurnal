@@ -15,12 +15,13 @@ const LINK_TTL = 30 * 60;   // soniya: /go dan keyin «Boshlash» uchun vaqt (xa
 const T_RE = /^[A-Za-z0-9_-]{16,64}$/;
 // ilova chaqira oladigan Bot API usullari; «own» — faqat o'z chatiga (guruhga emas)
 const METHODS = {sendMessage: 0, sendPhoto: 0, sendDocument: 0, pinChatMessage: 0, unpinChatMessage: 0, deleteMessage: 0,
-  deleteMessages: "own", editMessageReplyMarkup: "own", getChat: "own", getMe: "none", myGroups: "none", backupFile: "none", whoAmI: "none"};
+  deleteMessages: "own", editMessageReplyMarkup: "own", getChat: "own", getMe: "none", myGroups: "none", backupFile: "none", whoAmI: "none", proAsk: "none"};
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT, uname TEXT, st TEXT NOT NULL, at INTEGER)",
   "CREATE TABLE IF NOT EXISTS keys (h TEXT PRIMARY KEY, uid INTEGER NOT NULL, dev TEXT, at INTEGER)",
   "CREATE TABLE IF NOT EXISTS links (t TEXT PRIMARY KEY, uid INTEGER, k TEXT, st TEXT NOT NULL, dev TEXT, at INTEGER)",
   "CREATE TABLE IF NOT EXISTS groups (id INTEGER NOT NULL, uid INTEGER NOT NULL, title TEXT, PRIMARY KEY (id, uid))",
+  "CREATE TABLE IF NOT EXISTS pro (uid INTEGER PRIMARY KEY, till INTEGER, askk INTEGER, askat INTEGER)",
   "CREATE TABLE IF NOT EXISTS cfg (k TEXT PRIMARY KEY, v TEXT)",
 ];
 
@@ -80,7 +81,7 @@ async function pollLink(env, t) {
   if (l.st !== "ok") return json({ok: true, st: l.st});
   const u = await one(env, "SELECT * FROM users WHERE id = ?", l.uid);
   await run(env, "DELETE FROM links WHERE t = ?", t);
-  return json({ok: true, st: "ok", key: l.k, chat: l.uid, name: u ? u.name : "", bot: await cfgGet(env, "bot", ""), adm: isAdmin(env, l.uid)});
+  return json({ok: true, st: "ok", key: l.k, chat: l.uid, name: u ? u.name : "", bot: await cfgGet(env, "bot", ""), adm: isAdmin(env, l.uid), pro: proOf(env, await proRow(env, {id: l.uid})).pro});
 }
 async function issueKey(env, uid, dev) {
   const k = rnd(32);
@@ -100,7 +101,8 @@ async function relay(req, env, method) {
   if (u.st === "blocked") return fail(403, "Admin sizni bloklagan");
   if (u.st !== "ok") return fail(403, "Admin tasdig'i kutilmoqda");
   const kind = METHODS[method];
-  if (method === "whoAmI") return json({ok: true, result: {adm: isAdmin(env, u.id)}});
+  if (method === "whoAmI") return json({ok: true, result: proOf(env, await proRow(env, u))});
+  if (method === "proAsk") return json(await proAsk(env, u, fd.get("term")));
   if (method === "myGroups") return json({ok: true, result: (await all(env, "SELECT id, title FROM groups WHERE uid = ? ORDER BY title", u.id))});
   if (method === "backupFile") return json(await backupFile(env, u, String(fd.get("file_id") || "")));
   if (kind !== "none") {
@@ -127,7 +129,7 @@ async function backupFile(env, u, fid) {
 }
 
 /* ───────── Telegram webhook ───────── */
-const ADMIN_KB = async (env) => ({keyboard: [[{text: "👥 O'qituvchilar"}, {text: (await manual(env)) ? "🔒 Tasdiq bilan" : "🟢 Tasdiqsiz ulanish"}], [{text: "📈 Holat"}]], resize_keyboard: true});
+const ADMIN_KB = async (env) => ({keyboard: [[{text: "👥 O'qituvchilar"}, {text: (await manual(env)) ? "🔒 Tasdiq bilan" : "🟢 Tasdiqsiz ulanish"}], [{text: "💎 Pro"}, {text: "📈 Holat"}]], resize_keyboard: true});
 const APP_BTN = {inline_keyboard: [[{text: "📒 Ilovani ochish", url: APP_URL}]]};
 const say = (env, chat, text, extra) => tg(env, "sendMessage", Object.assign({chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true}, extra || {}));
 async function toAdmins(env, text, kb) { for (const a of admins(env)) await say(env, a, text, kb ? {reply_markup: kb} : {}); }
@@ -160,6 +162,116 @@ async function onStart(env, from, t, sent) {
   }
 }
 
+/* ───────── Pro ruxsati (Akmal, 2026-12-26) ─────────
+   Oddiy rejim hammaga ochiq; Pro — adminga to'langach shu yerda beriladi: 1 oy, 3 oy, 1 yil yoki muddatsiz.
+   Jadval pro: till (soniya, 0 — muddatsiz, NULL — ruxsat yo'q), askk (so'ralgan muddat), askat. Narx va karta — cfg «pro». gas/Code.gs bilan bir xil.
+   Ilova ruxsatni whoAmI va ulanish javobida oladi, proAsk bilan so'rov yuboradi. Narx va kartani admin botda yozadi. */
+const TERMS = [["1 oy", 1], ["3 oy", 3], ["1 yil", 12], ["muddatsiz", 0]];
+const PAY_TPL = "1 oy: 30 000\n3 oy: 80 000\n1 yil: 250 000\nKarta: 8600 0000 0000 0000\nEgasi: Ism Familiya";
+function live(p) { return !!(p && (p.till === 0 || p.till > now())); }
+function day(ts) { var d = new Date((ts + 18000) * 1000), z = function (n) { return ("0" + n).slice(-2); }; return z(d.getUTCDate()) + "." + z(d.getUTCMonth() + 1) + "." + d.getUTCFullYear(); }   // Toshkent vaqti
+function tillTxt(p) { return p.till === 0 ? "muddatsiz" : day(p.till) + " gacha"; }
+// hozirgi muddat tugamagan bo'lsa ustiga qo'shiladi; kalendar oyi bo'yicha (31-yanvar + 1 oy = 28-fevral)
+function addTerm(p, k) {
+  var m = TERMS[k][1]; if (!m || (p && p.till === 0)) return 0;
+  var d = new Date((live(p) ? p.till : now()) * 1000), day = d.getUTCDate();
+  d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + m);
+  d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+  return Math.floor(d.getTime() / 1000);
+}
+// takroriy bosish muddatni ikki marta uzaytirmasin: tugmada hozirgi muddat izi turadi
+function proMark(p) { return p ? Number(p.till).toString(36) : "n"; }
+function askKb(uid, k, p) {
+  return {inline_keyboard: [[{text: "✅ " + TERMS[k][0] + "ga ruxsat berish", callback_data: "pg:" + uid + ":" + k + ":" + proMark(p)}],
+    [{text: "Boshqa muddat", callback_data: "pm:" + uid}, {text: "❌ Rad etish", callback_data: "pn:" + uid}]]};
+}
+function termKb(uid, p) {
+  var b = TERMS.map(function (t, i) { return {text: i === 3 ? "Muddatsiz" : t[0], callback_data: "pg:" + uid + ":" + i + ":" + proMark(p)}; });
+  var kb = [b.slice(0, 2), b.slice(2)]; if (live(p)) kb.push([{text: "🚫 Ruxsatni olib tashlash", callback_data: "pr:" + uid}]);
+  return {inline_keyboard: kb};
+}
+// «1 oy: 30 000 / Karta: … / Egasi: …» — admin yozgan narx xabari; hech bir qator tanilmasa null
+function parsePay(text) {
+  var o = {p: ["", "", ""], card: "", owner: ""}, n = 0;
+  String(text).split(/\n/).forEach(function (row) {
+    var m = row.match(/^\s*(1\s*oy|3\s*oy|1\s*yil|karta|egasi)\s*[:\-–—]\s*(.+?)\s*$/i); if (!m) return;
+    var k = m[1].toLowerCase().replace(/\s/g, ""), v = m[2].slice(0, 80);
+    if (k === "karta") { var c = v.replace(/\D/g, ""); if (c.length !== 16) return; o.card = c.replace(/(\d{4})(?=\d)/g, "$1 "); }
+    else if (k === "egasi") o.owner = v;
+    else { var s = v.replace(/\D/g, ""); if (!s) return; o.p[{"1oy": 0, "3oy": 1, "1yil": 2}[k]] = s.replace(/\B(?=(\d{3})+$)/g, " "); }
+    n++;
+  });
+  return n && o.card && o.p.some(Boolean) ? o : null;
+}
+function payTxt(c) { return ["1 oy", "3 oy", "1 yil"].map(function (t, i) { return t + ": " + (c.p[i] ? c.p[i] + " so'm" : "yozilmagan"); }).join("\n") + "\nKarta: <code>" + esc(c.card) + "</code>" + (c.owner ? "\nEgasi: " + esc(c.owner) : ""); }
+const proRow = async (env, u) => { const r = await one(env, "SELECT * FROM pro WHERE uid = ?", u.id); return {...u, pro: r && r.till != null ? {till: r.till} : null, ask: r && r.askat ? {k: r.askk, at: r.askat} : null}; };
+const proSave = (env, u) => run(env, "INSERT INTO pro (uid, till, askk, askat) VALUES (?, ?, ?, ?) ON CONFLICT(uid) DO UPDATE SET till = excluded.till, askk = excluded.askk, askat = excluded.askat", u.id, u.pro ? u.pro.till : null, u.ask ? u.ask.k : null, u.ask ? u.ask.at : null);
+const payCfg = async (env) => JSON.parse(await cfgGet(env, "pro", "null"));
+const proOf = (env, u) => ({adm: isAdmin(env, u.id), pro: live(u.pro) ? {till: u.pro.till} : null, ask: u.ask ? u.ask.at : null});
+async function proInfo(env) {
+  const c = (await payCfg(env)) || {p: ["", "", ""], card: "", owner: ""}, a = admins(env)[0], u = a && await one(env, "SELECT uname FROM users WHERE id = ?", a);
+  return {ok: true, pro: {p: c.p, card: c.card, owner: c.owner, contact: (u && u.uname) || ""}};
+}
+async function proAsk(env, u0, term) {
+  const u = await proRow(env, u0); let k = Number(term); if (!(k >= 0 && k <= 2)) k = 0;
+  if (isAdmin(env, u.id) || (u.pro && u.pro.till === 0)) return {ok: true, result: proOf(env, u)};
+  if (!(u.ask && u.ask.k === k && now() - u.ask.at < 600)) {   // qayta-qayta bosilsa adminga bitta xabar
+    u.ask = {k, at: now()}; await proSave(env, u);
+    const c = await payCfg(env), pr = c && c.p[k];
+    await toAdmins(env, `${live(u.pro) ? "🔄 <b>Pro uzaytirish so'rovi</b>" : "🆕 <b>Pro so'rovi</b>"}\n${who(u)}\nMuddat: ${TERMS[k][0]}${pr ? ` · ${pr} so'm` : ""}${live(u.pro) ? `\nHozirgi ruxsat: ${tillTxt(u.pro)}` : ""}\n\nTo'lov kelganini tekshirib, ruxsat bering.`, askKb(u.id, k, u.pro));
+  }
+  return {ok: true, result: proOf(env, u)};
+}
+async function proList(env, chat) {
+  const L = [];
+  for (const u of await all(env, "SELECT * FROM users WHERE st = 'ok' ORDER BY name")) if (!isAdmin(env, u.id)) L.push(await proRow(env, u));
+  const rank = (u) => (u.ask ? 0 : live(u.pro) ? 1 : 2); L.sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)));
+  const on = L.filter((u) => live(u.pro));
+  const text = `💎 <b>Pro rejim</b>\nRuxsati borlar: ${on.length} ta\nSo'rov kutmoqda: ${L.filter((u) => u.ask).length} ta`
+    + (on.length ? "\n\n" + on.slice(0, 60).map((u) => `• ${esc(u.name)} — ${tillTxt(u.pro)}`).join("\n") : "")
+    + (L.length > 60 ? "\n\nRo'yxatda birinchi 60 ta o'qituvchi." : "") + (L.length ? "\n\nRuxsat berish yoki olib tashlash uchun ismni bosing." : "");
+  return say(env, chat, text, {reply_markup: {inline_keyboard: [[{text: "💳 Narx va karta", callback_data: "pp:0"}], ...L.slice(0, 60).map((u) => [{text: (u.ask ? "⏳ " : live(u.pro) ? "💎 " : "") + u.name, callback_data: `pu:${u.id}`}])]}});
+}
+async function payAsk(env, chat) {
+  const c = await payCfg(env); await cfgSet(env, "payw:" + chat, now());
+  return say(env, chat, `💳 <b>Narx va karta</b>\n${c ? "Hozir:\n" + payTxt(c) : "Hali yozilmagan."}\n\nShu ko'rinishda bitta xabar yozing (nusxalab, raqamlarni almashtiring):\n\n<pre>${PAY_TPL}</pre>\n\nKarta raqamini Pro oynasini ochgan har kim ko'radi. Bekor qilish: /bekor`);
+}
+// admin «Narx va karta»ni bosgandan keyingi xabari; true — xabar shu yerda ishlandi
+async function payMsg(env, id, text) {
+  const w = Number(await cfgGet(env, "payw:" + id, "0")); if (!w || now() - w > 3600) return false;
+  const end = () => cfgSet(env, "payw:" + id, "0");
+  if (/^\/bekor/.test(text)) { await end(); await say(env, id, "Bekor qilindi."); return true; }
+  if (text[0] === "/") return false;
+  const c = parsePay(text);
+  if (!c) { await say(env, id, `Tushunmadim. Kamida bitta narx va 16 xonali karta raqami kerak. Namuna:\n\n<pre>${PAY_TPL}</pre>\n\nBekor qilish: /bekor`); return true; }
+  await cfgSet(env, "pro", JSON.stringify(c)); await end(); await say(env, id, "✅ Saqlandi. O'qituvchilar Pro oynasida shuni ko'radi:\n\n" + payTxt(c)); return true;
+}
+// Pro tugmalari: pp narx, pu o'qituvchi, pm boshqa muddat, pg ruxsat, pn rad etish, pr olib tashlash
+async function onPro(env, act, u0, parts, q, answer, mark) {
+  const chat = q.from.id, u = await proRow(env, u0), uid = u.id;
+  if (act === "pu") {
+    await say(env, chat, `💎 ${who(u)}\nPro: ${live(u.pro) ? tillTxt(u.pro) : "ruxsat yo'q"}${u.ask ? `\nSo'radi: ${TERMS[u.ask.k][0]}` : ""}\n\n${live(u.pro) ? "Muddatni uzaytirish:" : "Qancha muddatga ruxsat berasiz?"}`, {reply_markup: termKb(uid, u.pro)});
+    return answer("");
+  }
+  if (act === "pm") { if (q.message) await tg(env, "editMessageReplyMarkup", {chat_id: q.message.chat.id, message_id: q.message.message_id, reply_markup: termKb(uid, u.pro)}); return answer("Muddatni tanlang"); }
+  if (act === "pg") {
+    const k = Number(parts[2]); if (!TERMS[k]) return answer("");
+    if (u.st !== "ok") return answer("O'qituvchi bloklangan yoki tasdiqlanmagan");
+    if (parts[3] !== proMark(u.pro)) { await mark("Pro: " + (live(u.pro) ? tillTxt(u.pro) : "ruxsat yo'q")); return answer("Bu tugma eskirgan. Ruxsat holati o'zgargan"); }
+    u.pro = {till: addTerm(u.pro, k)}; u.ask = null; await proSave(env, u);
+    await say(env, uid, `💎 Pro rejim ochildi: <b>${tillTxt(u.pro)}</b>.\nIlovada hamma funksiya yoqiladi. Ochilmasa, ilovani yopib qayta oching.`, {reply_markup: APP_BTN});
+    await mark(`✅ ${u.name}: ${tillTxt(u.pro)}`); return answer("Ruxsat berildi: " + tillTxt(u.pro));
+  }
+  if (act === "pn") {
+    if (!u.ask) { await mark("So'rov yopilgan"); return answer("So'rov allaqachon yopilgan"); }
+    u.ask = null; await proSave(env, u);
+    await say(env, uid, "❌ Pro so'rovingiz tasdiqlanmadi. To'lov bo'yicha adminga yozing."); await mark(`❌ ${u.name}: rad etildi`); return answer("Rad etildi");
+  }
+  if (!live(u.pro)) { await mark("Pro ruxsati yo'q"); return answer("Ruxsat allaqachon yo'q"); }
+  u.pro = null; await proSave(env, u);
+  await say(env, uid, "Pro ruxsati olib tashlandi. Dastur Oddiy rejimda ishlaydi, ma'lumotlaringiz saqlangan."); await mark(`🚫 ${u.name}: Pro olib tashlandi`); return answer("Olib tashlandi");
+}
+
 async function usersList(env, chat) {
   const L = await all(env, "SELECT * FROM users ORDER BY st, name");
   if (!L.length) return say(env, chat, "Hali o'qituvchi ulanmagan.");
@@ -176,12 +288,14 @@ async function status(env, chat) {
 }
 
 async function onCallback(env, q) {
-  const from = q.from.id, [act, id] = String(q.data || "").split(":"), uid = Number(id);
+  const from = q.from.id, parts = String(q.data || "").split(":"), [act, id] = parts, uid = Number(id);
   const answer = (text) => tg(env, "answerCallbackQuery", {callback_query_id: q.id, text});
   if (!isAdmin(env, from)) return answer("Faqat admin uchun");
+  if (act === "pp") { await payAsk(env, from); return answer(""); }
   const u = await one(env, "SELECT * FROM users WHERE id = ?", uid);
   if (!u) return answer("O'qituvchi topilmadi");
   const mark = (txt) => q.message ? tg(env, "editMessageReplyMarkup", {chat_id: q.message.chat.id, message_id: q.message.message_id, reply_markup: {inline_keyboard: [[{text: txt, callback_data: "x:0"}]]}}) : null;
+  if (/^p[umgnr]$/.test(act)) return onPro(env, act, u, parts, q, answer, mark);
   if (act === "ok") {
     await run(env, "UPDATE users SET st = 'ok' WHERE id = ?", uid);
     for (const l of await all(env, "SELECT * FROM links WHERE uid = ? AND st = 'wait'", uid)) await run(env, "UPDATE links SET st = 'ok', k = ? WHERE t = ?", await issueKey(env, uid, l.dev), l.t);
@@ -218,12 +332,14 @@ async function onMessage(env, m) {
   const id = m.from.id, text = m.text.trim(), adm = isAdmin(env, id);
   const s = text.match(/^\/start(?:@\w+)?(?:\s+(\S+))?$/);
   if (s) { await onStart(env, m.from, s[1] || "", m.date); if (adm) await say(env, id, "Siz adminsiz. Pastdagi tugmalar faqat sizga ko'rinadi.", {reply_markup: await ADMIN_KB(env)}); return; }
+  if (adm && (text === "💎 Pro" || text === "/pro")) return proList(env, id);
   if (adm && text === "👥 O'qituvchilar") return usersList(env, id);
   if (adm && text === "📈 Holat") return status(env, id);
   if (adm && (text === "🔒 Tasdiq bilan" || text === "🟢 Tasdiqsiz ulanish")) {
     const m2 = !(await manual(env)); await cfgSet(env, "manual", m2 ? "1" : "0");
     return say(env, id, m2 ? "🔒 Endi yangi o'qituvchi siz tasdiqlagandan keyin ulanadi." : "🟢 Endi o'qituvchi bitta tugma bilan darhol ulanadi, sizga faqat xabar keladi.", {reply_markup: await ADMIN_KB(env)});
   }
+  if (adm && await payMsg(env, id, text)) return;
   {
     const u = await one(env, "SELECT * FROM users WHERE id = ?", id), n = u ? ((await one(env, "SELECT COUNT(*) AS n FROM keys WHERE uid = ?", id)) || {}).n : 0;
     return say(env, id, !u ? "Siz hali ulanmagansiz. Ilovada «Sozlamalar → Ma'lumotlar → ✈️ Telegram'ni ulash» tugmasini bosing."
@@ -249,6 +365,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, {status: 204, headers: CORS});
     try {
       if (p === "/tg" && req.method === "POST") return await webhook(req, env);
+      if (p === "/pro") return json(await proInfo(env));
       if (p === "/setup") return await setup(req, env);
       let m;
       if ((m = p.match(/^\/go\/([^/]+)$/))) return await goLink(env, m[1], req);

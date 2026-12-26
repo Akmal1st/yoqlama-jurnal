@@ -113,6 +113,16 @@ const SMV = (() => {
   }
 
   /* ── yangi ish ── */
+  // ish va bo'sh tahlil (yoki test) yaratish; max — faqat CHSB uchun boshqacha bo'lishi mumkin. Oddiy rejim (rejim.js) ham shu bilan yaratadi
+  function create(c, t, d, n, max) {
+    reviveWork(c, t, d);
+    const w = {id: newWorkId(c), type: t, date: d, max: max || DEF_MAX[t], title: ""};
+    c.works.push(w);
+    if (t === "chsb") { if (n > 1) { w.test = testBlank(); w.test.n = n; w.test.key = ".".repeat(n); cleanTest(w); } return w; }
+    workAnalysis(c, w); const a = ensureAn(c, w);
+    if (a) { a.q = n; a.max = split(w.max, n); a.names = t === "loyiha" ? LOYIHA_NAMES.slice(0, n).concat(Array(Math.max(0, n - LOYIHA_NAMES.length)).fill("")) : []; a.rows = {}; }
+    return w;
+  }
   function newDialog(c) {
     if (type() === "loyiha") { LYH.newDialog(c); return; }   // shablon tanlash bilan (loyiha.js)
     const t = type(), q = newWorkQuarter(), r = qRange(q) || [todayIso(), todayIso()];
@@ -129,15 +139,8 @@ const SMV = (() => {
         if (!d) { toast("Sanani tanlang"); return; }
         if (!quarterOf(d)) { toast(`${fmt(d)} biror chorakka kirmaydi — «Sozlamalar → Dars kunlari va choraklar»da choraklarni belgilang`); return; }
         if (ARX.dateLocked(d)) { ARX.deny(quarterOf(d)); return; }
-        reviveWork(c, t, d);
-        const w = {id: newWorkId(c), type: t, date: d, max: DEF_MAX[t], title: ""};
-        c.works.push(w);
-        if (t === "chsb") { w.test = testBlank(); w.test.n = n; w.test.key = ".".repeat(n); cleanTest(w); S.tw = w.id; S.cttab = "tbl"; }
-        else {
-          workAnalysis(c, w); const a = ensureAn(c, w);
-          if (a) { a.q = n; a.max = split(w.max, n); a.names = w.type === "loyiha" ? LOYIHA_NAMES.slice(0, n).concat(Array(Math.max(0, n - LOYIHA_NAMES.length)).fill("")) : []; a.rows = {}; }
-          S.batab = "tbl";
-        }
+        const w = create(c, t, d, n);
+        if (t === "chsb") { if (!w.test) { w.test = testBlank(); w.test.n = n; w.test.key = ".".repeat(n); cleanTest(w); } S.tw = w.id; S.cttab = "tbl"; } else S.batab = "tbl";
         S.smw = w.id; save(); close(); render(); toast(`${wname(c, w)} yaratildi`);
       };
     });
@@ -252,5 +255,5 @@ const SMV = (() => {
     pageBsb(m);
     ARX.decorate(m, c);
   }
-  return {page, top, bar, menu, item, bind, autosave, absent, wname, anOf, orphans, cur, NAME, on, split};
+  return {page, top, bar, menu, item, bind, autosave, absent, wname, anOf, orphans, cur, NAME, on, split, bFor, create, delWork};
 })();
