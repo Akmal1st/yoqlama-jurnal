@@ -223,6 +223,7 @@ const EXP = (() => {
     document.title = name; window.addEventListener("afterprint", back); setTimeout(() => { document.title = old; }, 120000);
     window.print();
   }
+  const printReady = async (B, name) => { ffCss(); await ffReady(); print(B, name); };
   const pdf = async (B) => { ffCss(); await ffReady(); return PTG.pagesPdf([wrapOut(B)], B.land, ".e-pg"); };
   async function savePdf(B, name) {
     const blob = await pdf(B), a = document.createElement("a");
@@ -338,7 +339,7 @@ const EXP = (() => {
       async function act(b) {
         if (busy || !B) return;
         const a = b.dataset.act, sp = B.sp, nm = fileName(sp), np = B.pages.length, ICN = {xl: "filetype-xlsx", pdf: "filetype-pdf", tg: "telegram", pr: "printer"}[a];
-        if (a === "pr") { ffCss(); await ffReady(); print(B, nm); return; }
+        if (a === "pr") return printReady(B, nm);
         const lbl = b.querySelector("span"), old = lbl.textContent, ph = root.clientWidth <= 720;
         const set = (ic, t) => { const i = b.querySelector("i"); if (i) i.outerHTML = I(ic); lbl.textContent = t; };
         busy = true; b.classList.add("busy"); set("hourglass-split", a === "tg" ? (ph ? "Yuborish…" : "Yuborilmoqda…") : ph ? "Tayyor…" : "Tayyorlanmoqda…");
@@ -362,5 +363,5 @@ const EXP = (() => {
       addEventListener("resize", rz);
     });
   }
-  return {open, build, flowPages, fileName, excel, xlAoa, cellObj, cellText, sigHtml, SIG3, HDR, I, pct, wrapOut, print, pdf, state: G};
+  return {open, build, flowPages, fileName, excel, xlAoa, cellObj, cellText, sigHtml, SIG3, HDR, I, pct, wrapOut, print, printReady, pdf, savePdf, state: G};
 })();
