@@ -23,7 +23,10 @@ const chromium = {
     return {
       // rejim: false — «Oddiy va Pro» testlari holatni o'zi qo'yadi; qolgan testlar Pro rejimda, funksiyalar eski sukutida ishlaydi (rejim.js)
       async newContext({rejim, ...o} = {}) { const c = await sharedBrowser.newContext(o); ctxs.push(c);
-        if (rejim !== false) await c.addInitScript(() => { try { if (!localStorage.getItem("yoqlama_pro")) localStorage.setItem("yoqlama_pro", '{"m":"pro","g":9e15,"a":1,"h":"x"}'); } catch (e) { /* about:blank */ } });
+        // localStorage'ga sahifa hali yuklanmasdan tegilsa, file:// da reload'dan keyin u ba'zan bo'sh keladi — birinchi tegni kutamiz
+        if (rejim !== false) await c.addInitScript(() => { const mo = new MutationObserver(() => { mo.disconnect();
+          try { if (!localStorage.getItem("yoqlama_pro")) localStorage.setItem("yoqlama_pro", '{"m":"pro","g":9e15,"a":1,"h":"x"}'); } catch (e) { /* about:blank */ } });
+          mo.observe(document, {childList: true, subtree: true}); });
         return c; },
       async newPage(o) { const c = await this.newContext(o); return c.newPage(); },
       async close() { await Promise.all(ctxs.splice(0).map((c) => c.close().catch(() => {}))); },
@@ -6755,7 +6758,7 @@ function rjJournal(n) {   // birinchi sinfda n o'quvchi, summativ ishlarsiz
   c.students = Array.from({length: n}, (_, i) => ({...JSON.parse(JSON.stringify(b[i % b.length])), name: `Sinovov O'quvchi ${i + 1}`, scores: {}}));
   const f = `${tmpdir()}/rj-${n}.json`; writeFileSync(f, JSON.stringify(d)); return f;
 }
-// http manzil: file:// da tez-tez yangilanganda (reload) brauzer localStorage'ni ba'zan bo'sh qaytaradi
+// http manzil: addInitScript localStorage'ga yozadi, file:// da esa shundan keyin reload ba'zan uni bo'sh qaytaradi
 const RJ_APP = "https://app.test/";
 const rjSite = (ctx) => ctx.route("https://app.test/**", async (r) => {
   const f = decodeURIComponent(new URL(r.request().url()).pathname).slice(1) || "index.html", ext = f.split(".").pop();
