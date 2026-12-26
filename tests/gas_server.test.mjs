@@ -121,7 +121,7 @@ test("havola: Telegram xabari kechikib qayta ishlansa ham eskirmaydi (xabar vaqt
     S.ctx.tick();
     assert.ok(S.log.some((x) => x.m === "sendMessage" && x.p.chat_id === T2 && /Havola eskirgan/.test(x.p.text)));
   } finally { vm.runInContext("Date.now = this.__now", S.ctx); }
-  assert.equal(S.get({}).v, 9); assert.equal(S.get({}).tick, true);
+  assert.equal(S.get({}).v, 10); assert.equal(S.get({}).tick, true);
 });
 
 test("eski Cloudflare webhook'i qolgan bo'lsa (409), server uni o'zi o'chiradi va xabarni oladi", () => {
@@ -148,7 +148,7 @@ test("eMaktab: server faqat emaktab.uz so'rovlarini uzatadi, cookie va qayta yo'
   assert.equal(S.log.filter((x) => x.m === "fetchAll").length, 1, "bir yo'la (parallel)");
   assert.equal(calls.length, 3); assert.equal(calls[2].p.cookie, "a=1"); assert.ok(calls.every((x) => x.p.redirects === false));
   assert.equal(S.log.filter((x) => x.m === "fetchAll").length, 1, "bir yo'la (parallel)");
-  assert.equal(S.get({}).v, 9);
+  assert.equal(S.get({}).v, 10);
   assert.ok(![...S.props.keys()].some((k) => /emk|pass|cook/i.test(k)), "hech narsa saqlanmaydi");
 });
 

@@ -1,7 +1,7 @@
 // Google Apps Script serverini (bot-server/gas/Code.gs) Node'da ishga tushirish: GAS xizmatlari va Telegram soxta.
 import vm from "node:vm";
 import {readFileSync} from "node:fs";
-import {createHash, randomUUID} from "node:crypto";
+import {createHash, createHmac, randomUUID} from "node:crypto";
 
 const CODE = readFileSync(new URL("../bot-server/gas/Code.gs", import.meta.url), "utf8");
 const signed = (buf) => [...buf].map((b) => (b > 127 ? b - 256 : b));
@@ -46,6 +46,7 @@ export function makeGas({token = "TOK", admins = "100", secret = "sir", bot = "Y
     Utilities: {
       DigestAlgorithm: {SHA_256: "sha256"}, Charset: {UTF_8: "utf8"},
       computeDigest: (_a, s) => signed(createHash("sha256").update(String(s), "utf8").digest()),
+      computeHmacSha256Signature: (v, k) => { const b = (x) => Buffer.from(x.map((n) => (n + 256) % 256)); return signed(createHmac("sha256", b(k)).update(b(v)).digest()); },
       getUuid: () => randomUUID(),
       base64Decode: (b) => signed(Buffer.from(b, "base64")),
       base64Encode: (b) => Buffer.from(b.map((x) => (x + 256) % 256)).toString("base64"),
@@ -95,4 +96,11 @@ export function makeGas({token = "TOK", admins = "100", secret = "sir", bot = "Y
       return out.t;
     },
   };
+}
+
+// Telegram Mini App initData: bot tokeni bilan imzolangan (Telegram qiladigandek)
+export function initData(user, {token = "TOK", at = Math.floor(Date.now() / 1000), extra = {}} = {}) {
+  const f = {auth_date: String(at), query_id: "AAE", signature: "x_Y-1", user: JSON.stringify(user), ...extra};
+  const hm = (k, v) => createHmac("sha256", k).update(v, "utf8").digest(), str = Object.keys(f).sort().map((k) => `${k}=${f[k]}`).join("\n");
+  return new URLSearchParams({...f, hash: hm(hm("WebAppData", token), str).toString("hex")}).toString();
 }

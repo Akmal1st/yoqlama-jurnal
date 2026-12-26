@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import {chromium as pwChromium} from "playwright";
 import {DatabaseSync} from "node:sqlite";
 import botServer from "../bot-server/worker.js";
-import {makeGas} from "./gas_harness.mjs";
+import {makeGas, initData} from "./gas_harness.mjs";
 import {tmpdir} from "node:os";
 import {readFileSync, writeFileSync} from "node:fs";
 import XLSXN from "xlsx";
@@ -3214,7 +3214,6 @@ test("Xavf turlarini tanlash: har tur alohida yoqiladi, chegarasi o'zgaradi, tay
     assert.match(await page.locator("#sz-rkfew .sz-th").innerText(), /baho <[\s\S]*darsdan/);
     await page.fill('[data-rk="few_from"]', "6"); await page.dispatchEvent('[data-rk="few_from"]', "change");
     assert.equal(await page.evaluate(() => D.settings.risk.few_from), 6);
-    if (process.env.SHOT) await page.locator("#sz-rkfew").screenshot({path: process.env.SHOT});
     // tayyor to'plamlar
     await page.click('[data-rkpre="all"]'); assert.equal(await page.evaluate(() => Object.values(D.settings.risk.on).filter(Boolean).length), 9);
     await page.click('[data-rkpre="none"]'); assert.equal(await page.evaluate(() => Object.values(D.settings.risk.on).filter(Boolean).length), 0);
@@ -6859,6 +6858,72 @@ test("Pro rejim: avvalgi foydalanuvchiga 14 kun, muddat tugasa Oddiy, so'rov →
       await page.evaluate(() => { tgSet({adm: true}); RJM.setMode("pro"); }); await page.waitForFunction(() => !RJM.simple());
       assert.deepEqual(errors, [], `${tag}: JavaScript xatosi`);
       await ctx.close();
+    }
+  } finally { await browser.close(); }
+});
+
+/* ───────── Telegram Mini App (miniapp.js, Akmal 2026-12-26) ───────── */
+test("Telegram Mini App: o'zi ulanadi, jurnalni botdan tiklaydi, fayl chatga boradi, orqaga tugmasi (36 kompyuter, 18 telefon)", async () => {
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
+  try {
+    for (const [tag, viewport, n, plat] of [["kompyuter", {width: 1280, height: 860}, 36, "tdesktop"], ["telefon", {width: 390, height: 780}, 18, "android"]]) {
+      const G = makeGas(), T = 4242, U = {id: T, first_name: "Dilnoza", allows_write_to_pm: true}; G.get({a: "setup", s: "sir"});
+      const errors = [], T0 = new Date(2026, 11, 10, 10, 0);
+      const at = () => Math.floor(Date.now() / 1000);
+      const url = (u) => `${RJ_APP}#tgWebAppData=${encodeURIComponent(initData(u, {at: at()}))}&tgWebAppVersion=8.0&tgWebAppPlatform=${plat}&tgWebAppThemeParams=${encodeURIComponent('{"bg_color":"#ffffff"}')}`;
+      const mk = async (mini) => {
+        const ctx = await browser.newContext({viewport, rejim: false, serviceWorkers: "block"}); await rjSite(ctx); await rjRoute(ctx, G);
+        await ctx.addInitScript(([u, m]) => { if (location.protocol === "about:") return; localStorage.setItem("yoqlama_tgu_url", u); if (m) { window.__ev = []; window.TelegramWebviewProxy = {postEvent: (k, d) => window.__ev.push([k, d])}; } }, [RJ_GAS, mini]);
+        const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(e.message)); await page.clock.setFixedTime(T0); return [ctx, page];
+      };
+      const ev = (page, k) => page.evaluate((x) => window.__ev.filter((e) => e[0] === x).map((e) => { try { return JSON.parse(e[1]); } catch (_) { return e[1]; } }), k);
+      const docs = () => G.log.filter((x) => x.m === "sendDocument");
+      const until = async (page, f, what) => { for (let i = 0; i < 120 && !f(); i++) await page.waitForTimeout(100); assert.ok(f(), `${tag}: ${what}`); };
+
+      // 1) brauzerda ishlab, Telegram'ga zaxira qilgan o'qituvchi (Pro sinovi davom etmoqda)
+      const [c1, p1] = await mk(false); await p1.goto(RJ_APP); assert.equal(await p1.evaluate(() => TMA.on), false);
+      await p1.click(".rj-md[data-rjm=oddiy]"); const [fc] = await Promise.all([p1.waitForEvent("filechooser"), p1.click("[data-a=file]")]); await fc.setFiles(rjJournal(n)); await p1.waitForSelector(".rj-top");
+      await p1.evaluate(() => { D.classes[0].students[0].marks["2026-12-09"] = "5"; localStorage.removeItem("yoqlama_pro"); RJM.booted(); save(); });
+      const t = "tMin4567890abcdefXY"; G.post({a: "new", t, d: "x"}); G.push({message: {from: {id: T, first_name: "Dilnoza"}, chat: {id: T, type: "private"}, text: "/start " + t}});
+      const L = G.get({a: "link", t}); await p1.evaluate(async ([k, c]) => { tgSet({key: k, chat: c, mode: "shared"}); await tgBackup(true); }, [L.key, T]);
+      const cls = await p1.evaluate(() => D.classes.length); await c1.close();
+
+      // 2) Telegram ichida: hech narsa bosmasdan ulanadi va jurnal ochiladi; sinov muddati o'sha
+      const [c2, p2] = await mk(true); await p2.goto(url(U));
+      await p2.waitForFunction((k) => D.classes.length === k, cls); await p2.waitForSelector(".tabbar:visible, .side:visible");
+      assert.deepEqual(await p2.evaluate(() => [TMA.on, D.classes[0].students.length, D.classes[0].students[0].marks["2026-12-09"], tgCfg().chat, RJM.simple(), !!document.querySelector(".tma-veil")]), [true, n, "5", T, false, false]);
+      assert.equal(await p2.evaluate(() => Math.round((D.web.pro_g - Date.now()) / 864e5)), 14, `${tag}: sinov muddati jurnal bilan keladi`);
+      assert.ok((await ev(p2, "web_app_ready")).length && (await ev(p2, "web_app_expand")).length); assert.equal((await ev(p2, "web_app_setup_swipe_behavior")).at(-1).allow_vertical_swipe, false);
+      assert.match((await ev(p2, "web_app_set_header_color")).at(-1).color, /^#[0-9a-f]{6}$/i);
+
+      // 3) orqaga tugmasi: oynani yopadi, keyin «Bugun»ga qaytadi
+      const shown = async (v) => p2.waitForFunction((x) => { const l = window.__ev.filter((e) => e[0] === "web_app_setup_back_button").map((e) => JSON.parse(e[1]).is_visible); return (l.at(-1) || false) === x; }, v);
+      const press = () => p2.evaluate(() => Telegram.WebView.receiveEvent("back_button_pressed"));
+      await p2.evaluate(() => go("journal")); await shown(true);
+      await p2.evaluate(() => { helpDialog(); }); await p2.waitForSelector(".modal"); await press(); await p2.waitForSelector(".modal", {state: "detached"}); assert.equal(await p2.evaluate(() => S.page), "journal");
+      await press(); await p2.waitForFunction(() => S.page === "today"); await shown(false);
+
+      // 4) fayl, Excel, havola va chop etish
+      let k = docs().length; await p2.evaluate(() => download("sinov.json", "{}")); await until(p2, () => docs().length === k + 1, "fayl chatga"); assert.equal(docs().at(-1).p.document.name, "sinov.json"); assert.equal(String(docs().at(-1).p.chat_id), String(T));
+      await p2.evaluate(async () => { const X = await loadXlsx(), wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["a"]]), "A"); X.writeFile(wb, "7-A ro'yxat.xlsx"); }); await until(p2, () => docs().length === k + 2, "Excel chatga"); assert.equal(docs().at(-1).p.document.name, "7-A ro'yxat.xlsx"); assert.ok(docs().at(-1).p.document.size > 1000);
+      await p2.evaluate(() => { window.open("https://t.me/YoqlamaJurnalbot?start=x"); window.open("https://schools.emaktab.uz/v2/myclasses"); });
+      assert.equal((await ev(p2, "web_app_open_tg_link")).at(-1).path_full, "/YoqlamaJurnalbot?start=x"); assert.match((await ev(p2, "web_app_open_link")).at(-1).url, /emaktab/);
+      await p2.evaluate(() => window.print()); assert.match(await p2.textContent(".toast"), /chop etib bo'lmaydi/);
+      await p2.evaluate(() => { S.page = "reports"; render(); }); await p2.locator("[data-exp]:visible").first().click(); await p2.waitForSelector(".exw [data-act=tg]");
+      assert.deepEqual(await p2.$$eval(".exw .e-ab", (x) => x.filter((b) => b.offsetParent).map((b) => b.dataset.act)), ["xl", "tg"]);
+      const over = await p2.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 1, `${tag}: ${over}px`); await press();
+
+      // 5) o'zgarish yopilganda zaxira bo'ladi, qayta ochilganda qayta ulanmaydi
+      k = docs().length; await p2.clock.setFixedTime(new Date(+T0 + 5 * 6e4)); await p2.evaluate(() => { D.classes[0].students[1].marks["2026-12-09"] = "4"; save(); Object.defineProperty(document, "visibilityState", {configurable: true, get: () => "hidden"}); document.dispatchEvent(new Event("visibilitychange")); });
+      await until(p2, () => docs().length === k + 1, "yopilganda zaxira"); const keys = [...G.props.keys()].filter((x) => x.startsWith("k:")).length;
+      await p2.goto("about:blank"); await p2.goto(url(U)); await p2.waitForFunction(() => typeof S !== "undefined" && D.classes.length && Telegram.WebApp); await p2.waitForTimeout(400);
+      assert.equal([...G.props.keys()].filter((x) => x.startsWith("k:")).length, keys);
+
+      // 6) shu telefondagi boshqa Telegram hisobi: jurnal aralashmaydi
+      await p2.goto("about:blank"); await p2.goto(url({id: 777, first_name: "Boshqa"})); await p2.waitForSelector(".modal [data-ok]"); await p2.click(".modal [data-ok]");
+      await p2.waitForFunction(() => tgCfg().chat === 777); assert.equal(await p2.evaluate(() => D.classes.length), 0); await p2.waitForSelector(".rj-two");
+      assert.equal(docs().filter((x) => String(x.p.chat_id) === "777").length, 0, `${tag}: begona chatga hech narsa ketmaydi`);
+      await c2.close(); assert.deepEqual(errors, [], `${tag}: JavaScript xatosi`);
     }
   } finally { await browser.close(); }
 });

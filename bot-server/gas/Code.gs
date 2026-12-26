@@ -7,12 +7,13 @@
    - Ilova so'rovlari JSON matn (text/plain) bo'lib keladi, fayllar base64 da:
        POST {a:"api", k, m, p:{maydonlar}, f:{maydon:{n:nomi, t:turi, b:base64}}}   POST {a:"new", t, d}
        POST {a:"emk", r:[{u, m, d, c, ref, bin}]}  — eMaktab so'rovlari (ilovaning o'zidan import, 2026-11-06)
+       POST {a:"mini", d: initData, dev}  — Telegram Mini App: imzo tekshirilib, kalit beriladi (2026-12-26)
        GET  ?a=link&t=…   ?a=info   ?a=pro (Pro narxi va karta)   ?a=setup&s=SETUP_SECRET
    - Ma'lumot Script Properties da: u:<id> o'qituvchi, k:<sha256> kalit, l:<t> ulanish, g:<uid> guruhlar, c:* sozlamalar.
    Script Properties (qo'lda kiritiladi): BOT_TOKEN, ADMIN_IDS ("123,456"), SETUP_SECRET.  Yo'riqnoma: bot-server/gas/README.md */
 
 var APP_URL = "https://akmal1st.github.io/yoqlama-jurnal/";
-var VER = 9;   // kod versiyasi: manzil ochilganda ko'rinadi — Apps Script'da yangilangani shu bilan tekshiriladi
+var VER = 10;   // kod versiyasi: manzil ochilganda ko'rinadi — Apps Script'da yangilangani shu bilan tekshiriladi
 var LINK_TTL = 30 * 60;   // soniya: tugma bosilgandan «Boshlash» xabarigacha (xabar vaqti bo'yicha, serverga yetib kelish vaqti emas)
 var T_RE = /^[A-Za-z0-9_-]{16,64}$/;
 var METHODS = {sendMessage: 0, sendPhoto: 0, sendDocument: 0, pinChatMessage: 0, unpinChatMessage: 0, deleteMessage: 0,
@@ -51,7 +52,7 @@ function say_(chat, text, extra) {
 }
 function toAdmins_(text, kb) { admins_().forEach(function (a) { say_(a, text, kb ? {reply_markup: kb} : {}); }); }
 function adminKb_() { return {keyboard: [[{text: "👥 O'qituvchilar"}, {text: manual_() ? "🔒 Tasdiq bilan" : "🟢 Tasdiqsiz ulanish"}], [{text: "💎 Pro"}, {text: "📈 Holat"}]], resize_keyboard: true}; }
-var APP_BTN = {inline_keyboard: [[{text: "📒 Ilovani ochish", url: APP_URL}]]};
+var APP_BTN = {inline_keyboard: [[{text: "📒 Jurnalni ochish", web_app: {url: APP_URL}}], [{text: "🌐 Brauzerda ochish", url: APP_URL}]]};
 function who_(u, dev) { return esc_(u.name) + (u.uname ? " (@" + esc_(u.uname) + ")" : "") + "\nTelegram ID: <code>" + u.id + "</code>" + (dev ? " · " + esc_(dev) : ""); }
 function welcome_(isAuto) { return (isAuto ? "✅ Ilova ulandi!" : "✅ Admin tasdiqladi. Ilova ulandi!") + "\nEndi zaxiralar, kunlik hisobot rasmlari va PDF hisobotlar shu yerga keladi."; }
 function issueKey_(uid, dev) { var k = rnd_(); set_("k:" + sha_(k), {uid: uid, dev: dev || "", at: now_()}); return k; }
@@ -73,6 +74,7 @@ function doPost(e) {
     var b = JSON.parse((e && e.postData && e.postData.contents) || "{}");
     if (b.a === "api") return relay_(b);
     if (b.a === "emk") return out_(emk_(b));
+    if (b.a === "mini") return out_(mini_(String(b.d || ""), String(b.dev || "")));
     if (b.a === "new") { newLink_(String(b.t || ""), String(b.d || "")); return out_({ok: true}); }
     return fail_(404, "topilmadi");
   } catch (err) { console.error(err && err.stack || err); return fail_(500, "Server xatosi: " + (err && err.message || err)); }
@@ -87,6 +89,7 @@ function setup_(s) {
   tg_("setMyCommands", {commands: [{command: "start", description: "Ilovani ulash"}, {command: "holat", description: "Ulanish holati"}]});
   var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === "tick"; });
   if (!has) ScriptApp.newTrigger("tick").timeBased().everyMinutes(1).create();
+  menu_();
   processUpdates_();
   return {ok: true, bot: me.result.username, admins: admins_(), trigger: "har daqiqada", v: VER};
 }
@@ -94,8 +97,15 @@ function setup_(s) {
 // har daqiqada: admin tugmalari, guruhlar, eski havolalarni tozalash
 function tick() {
   processUpdates_();
+  if (env_("c:menu") !== String(VER)) menu_();   // kod yangilangach menyu tugmasi o'zi o'rnatiladi, setup'ni qayta ochish shart emas
   var old = now_() - 86400;
   all_("l:").forEach(function (x) { if ((x[1].at || 0) < old) del_(x[0]); });
+}
+
+// bot chatidagi «Jurnal» menyu tugmasi — ilovani Telegram ichida ochadi (Mini App)
+function menu_() {
+  var r = tg_("setChatMenuButton", {menu_button: {type: "web_app", text: "Jurnal", web_app: {url: APP_URL}}});
+  if (r.ok) P_().setProperty("c:menu", String(VER));
 }
 
 function processUpdates_() {
@@ -173,6 +183,46 @@ function pollLink_(t) {
   return {ok: true, st: "ok", key: l.k, chat: l.uid, name: u.name || "", bot: bot_(), adm: isAdmin_(l.uid), pro: live_(u.pro) ? {till: u.pro.till} : null};
 }
 
+/* ───────── Telegram Mini App (Akmal, 2026-12-26) ─────────
+   Telegram ilovaga imzolangan initData beradi. Imzo bot tokeni bilan tekshiriladi, shuning uchun uni soxtalashtirib bo'lmaydi;
+   to'g'ri bo'lsa «Boshlash»siz shaxsiy kalit beriladi. Bloklash va «Tasdiq bilan» qoidalari oddiy ulanishdagidek. */
+var INIT_TTL = 24 * 3600;
+function hex_(b) { return b.map(function (x) { return ("0" + ((x + 256) % 256).toString(16)).slice(-2); }).join(""); }
+function initUser_(d) {
+  var f = {}, bytes = function (s) { return Utilities.newBlob("").setDataFromString(s, "UTF-8").getBytes(); };
+  d.split("&").forEach(function (x) { var i = x.indexOf("="); if (i > 0) f[decodeURIComponent(x.slice(0, i))] = decodeURIComponent(x.slice(i + 1).replace(/\+/g, " ")); });
+  var hash = f.hash; delete f.hash;
+  if (!hash || !env_("BOT_TOKEN")) return null;
+  var key = Utilities.computeHmacSha256Signature(bytes(env_("BOT_TOKEN")), bytes("WebAppData"));
+  var str = Object.keys(f).sort().map(function (k) { return k + "=" + f[k]; }).join("\n");
+  if (hex_(Utilities.computeHmacSha256Signature(bytes(str), key)) !== hash) return null;
+  if (!(now_() - Number(f.auth_date) < INIT_TTL)) return null;
+  var u = JSON.parse(f.user || "null");
+  return u && u.id && !u.is_bot ? u : null;
+}
+function mini_(d, dev) {
+  var from = null; try { from = initUser_(d); } catch (e) {}
+  if (!from) return {ok: false, error_code: 401, description: "Telegram ma'lumoti eskirgan. Jurnalni yopib, botdan qayta oching"};
+  var uid = from.id, old = get_("u:" + uid);
+  if (old && old.st === "blocked") return {ok: false, error_code: 403, description: "Admin sizni bloklagan"};
+  var ok = (old && old.st === "ok") || isAdmin_(uid) || !manual_();
+  var u = saveUser_(from, old, ok); dev = dev.slice(0, 60);
+  if (!old) newUserMsg_(u, dev, ok);
+  if (!ok) return {ok: true, st: "wait"};
+  return {ok: true, st: "ok", key: issueKey_(uid, dev), chat: uid, name: u.name, bot: bot_(), adm: isAdmin_(uid), pro: live_(u.pro) ? {till: u.pro.till} : null};
+}
+function saveUser_(from, old, ok) {
+  var rec = {id: from.id, name: fullName_(from), uname: from.username || "", st: ok ? "ok" : "wait", at: (old && old.at) || now_()};
+  if (old && old.pro) rec.pro = old.pro;   // yangi qurilma ulanganda Pro ruxsati va so'rovi yo'qolmasin
+  if (old && old.ask) rec.ask = old.ask;
+  set_("u:" + from.id, rec); return rec;
+}
+function newUserMsg_(u, dev, ok) {
+  if (isAdmin_(u.id)) return;
+  if (ok) toAdmins_("🆕 Yangi o'qituvchi ulandi\n" + who_(u, dev), {inline_keyboard: [[{text: "🚫 Bloklash", callback_data: "bl:" + u.id}]]});
+  else toAdmins_("🆕 <b>Yangi o'qituvchi</b>\n" + who_(u, dev), {inline_keyboard: [[{text: "✅ Tasdiqlash", callback_data: "ok:" + u.id}, {text: "❌ Rad etish", callback_data: "no:" + u.id}]]});
+}
+
 function relay_(b) {
   var m = String(b.m || "");
   if (!METHODS.hasOwnProperty(m)) return fail_(403, "«" + m + "» usuliga ruxsat yo'q");
@@ -239,7 +289,7 @@ function backupFile_(u, p) {
 /* ───────── Telegram yangilanishlari ───────── */
 // sent — Telegram xabari yuborilgan vaqt: server xabarni kechikib olsa ham (telefonda brauzer fonda to'xtaydi, trigger daqiqada bir) havola eskirmaydi
 function onStart_(from, t, sent) {
-  var uid = from.id, name = fullName_(from), uname = from.username || "";
+  var uid = from.id;
   var old = get_("u:" + uid);
   if (old && old.st === "blocked") return say_(uid, "⛔ Admin sizga bu botdan foydalanishga ruxsat bermagan.");
   var l = null;
@@ -250,11 +300,7 @@ function onStart_(from, t, sent) {
       : "Assalomu alaykum! Bu «Yo'qlama jurnali» boti.\nUlash uchun ilovada «Sozlamalar → Ma'lumotlar → ✈️ Telegram'ni ulash» tugmasini bosing.", {reply_markup: APP_BTN});
   }
   var ok = (old && old.st === "ok") || isAdmin_(uid) || !manual_();
-  var rec = {id: uid, name: name, uname: uname, st: ok ? "ok" : "wait", at: (old && old.at) || now_()};
-  if (old && old.pro) rec.pro = old.pro;   // yangi qurilma ulanganda Pro ruxsati va so'rovi yo'qolmasin
-  if (old && old.ask) rec.ask = old.ask;
-  set_("u:" + uid, rec);
-  var u = {id: uid, name: name, uname: uname};
+  var u = saveUser_(from, old, ok);
   if (ok) {
     l.uid = uid; l.st = "ok"; l.k = issueKey_(uid, l.dev); l.at = now_(); set_("l:" + t, l);
     say_(uid, welcome_(true));

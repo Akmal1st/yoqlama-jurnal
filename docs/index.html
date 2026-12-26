@@ -53,6 +53,7 @@
 <link rel="stylesheet" href="ota-emk.css?v=228">
 <link rel="stylesheet" href="anim.css?v=243">
 <link rel="stylesheet" href="rejim.css?v=274">
+<link rel="stylesheet" href="miniapp.css?v=275">
 </head>
 <body>
 <div class="app" id="app">
@@ -71,9 +72,9 @@
 <script src="guruhlar.js?v=269"></script>
 <script src="tugmalar.js?v=213"></script>
 <script src="shriftlar.js?v=248"></script>
-<script src="dizayn.js?v=255"></script>
+<script src="dizayn.js?v=275"></script>
 <script src="anim.js?v=243"></script>
-<script src="eksport.js?v=248"></script>
+<script src="eksport.js?v=275"></script>
 <script src="hisobotlar.js?v=255"></script>
 <script src="hisobot-eksport.js?v=237"></script>
 <script src="bosh-varaq.js?v=247"></script>
@@ -90,10 +91,11 @@
 <script src="kriterial-chop.js?v=248"></script>
 <script src="baholash.js?v=252"></script>
 <script src="orindiq.js?v=256"></script>
-<script src="ktr.js?v=233"></script>
+<script src="ktr.js?v=275"></script>
 <script src="kunlik.js?v=274"></script>
 <script src="pdf-tg.js?v=274"></script>
-<script src="tg-umumiy.js?v=274"></script>
+<script src="miniapp.js?v=275"></script>
+<script src="tg-umumiy.js?v=275"></script>
 <script src="arxiv.js?v=207"></script>
 <script src="emk-bir.js?v=197"></script>
 <script src="emk-server.js?v=273"></script>
@@ -102,8 +104,8 @@
 <script src="taxminiy.js?v=193"></script>
 <script src="summativ.js?v=274"></script>
 <script src="loyiha.js?v=274"></script>
-<script src="rejim.js?v=274"></script>
-<script src="yangilik.js?v=274"></script>
+<script src="rejim.js?v=275"></script>
+<script src="yangilik.js?v=275"></script>
 <script src="saqlash.js?v=216"></script>
 <script src="sinx.js?v=235"></script>
 <script src="telegram.js?v=216"></script>
@@ -5098,7 +5100,7 @@ let installEvt = null;
 window.addEventListener("appinstalled", () => { installEvt = null; if (D) { D.web.inst_hint = 1; save(); } render(); });
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (S.page === "settings" || S.page === "today") render(); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
-const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true || TMA.on;
 
 /* ───────── yangilaganda (F5) ochiq sahifada qolish ─────────
    S (qaysi sahifa, sinf, bo'lim) faqat xotirada edi — sahifa yangilanganda S yana boshidan ({page: "today"}) yaratilib,
@@ -5143,7 +5145,7 @@ if (document.getElementById("app")) {
   D = load(); autoDates(); if (D.classes.some((c) => c.plan && c.plan.on)) { reflowAll(); save(); }
   navRestore(); if (typeof ANM !== "undefined") ANM.init(); RJM.boot(); render();
   window.addEventListener("pagehide", navSave);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") navSave(); }); emkReady(); idbBoot().then(() => { RJM.booted(); tgAuto().then(() => KUN.tick()); remSchedule(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") navSave(); }); emkReady(); idbBoot().then(() => { RJM.booted(); TMA.boot().then(() => KUN.tick()); remSchedule(); });
   setInterval(() => KUN.tick(), 60000);   // kunlik hisobot: darslar tugagach Telegram'ga (kunlik.js)
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") KUN.tick(); });
   setInterval(() => { if (S.page === "journal" && isLocked() !== $("[data-lock]")?.textContent.includes("🔒")) renderNav(); }, 30000);

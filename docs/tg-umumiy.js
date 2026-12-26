@@ -33,8 +33,9 @@ const TGU = (() => {
   const pend = () => { const p = tgCfg().pend; return p && Date.now() - p.at < PEND_MS ? p : null; };
 
   // tugma bosilganda: hech qanday await'dan oldin oyna ochiladi (aks holda brauzer «popup»ni to'sadi)
-  function connect() {
+  function connect(old) {
     if (!on()) return;
+    if (TMA.on && old !== 1) { TMA.link(true).then((ok) => ok && TMA.sync()).catch((e) => toast(tgErrTxt(e))); return; }   // Telegram ichida — bir zumda, «Boshlash»siz
     const t = rnd(), link = gas() ? `https://t.me/${botName()}?start=${t}` : `${url()}/go/${t}?d=${encodeURIComponent(dev())}`;
     if (gas()) fetch(url(), {method: "POST", body: JSON.stringify({a: "new", t, d: dev()})}).catch(() => {});   // qurilma nomi admin xabari uchun
     const w = window.open(link, "_blank");

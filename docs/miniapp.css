@@ -1,0 +1,7 @@
+/* Telegram Mini App (miniapp.js): html.tma — faqat Telegram ichida */
+html.tma,html.tma body{overscroll-behavior-y:none}
+/* Telegram ichida chop etish yo'q, PDF esa «Telegram» tugmasi bilan bir xil ish */
+html.tma .exw .e-ab:is([data-act=pr],[data-act=pdf]){display:none}
+html.tma .exw .e-acts{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+.tma-veil{position:fixed;inset:0;z-index:45;display:grid;place-items:center;background:var(--win);text-align:center}
+.tma-veil b{display:block;font-size:18px}.tma-veil small{color:var(--muted);font-size:14px}

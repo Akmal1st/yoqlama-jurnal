@@ -59,7 +59,7 @@ const DZN = (() => {
   }
   const cfg = () => (D.web.dz = D.web.dz && D.web.dz.ord ? D.web.dz : clean(D.web.dz, D.web));
 
-  const nightNow = (z) => !!z.force || (z.night === "device" ? matchMedia("(prefers-color-scheme: dark)").matches
+  const nightNow = (z) => !!z.force || (z.night === "device" ? (TMA.dark() ?? matchMedia("(prefers-color-scheme: dark)").matches)
     : z.night === "time" ? (() => { const hr = new Date().getHours(); return hr >= 19 || hr < 7; })() : false);
   const variant = (z, x) => (nightNow(z) && x[4] ? [x[4], true] : [x[3], !!x[2]]);
   // rang yorqinligi va kontrast (WCAG)
