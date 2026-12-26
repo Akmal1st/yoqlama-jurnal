@@ -172,13 +172,6 @@ html[data-theme="dark"] .bn{--bn-warn:#f5b454;--bn-warn-s:#2e2414;--bn-warn-b:#d
 .bn-ui .bn-tx small{font-size:12px}
 
 /* hafta xulosasi */
-.bn .bn-wk{padding:12px 14px;display:flex;flex-direction:column;gap:6px}
-.bn-top{display:flex;align-items:center;gap:8px}
-.bn-top h3{flex:1}
-.bn-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.bn-nums div{background:var(--alt);border-radius:calc(9px*var(--rk,1));padding:6px 8px}
-.bn-nums b{display:block;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
-.bn-nums small{font-size:11px;color:var(--muted);font-weight:700}
 .bn-x{border:0;background:var(--soft);width:30px;height:30px;border-radius:50%;font-size:14px;color:var(--text);cursor:pointer;flex:none}
 
 /* tezkor amallar */

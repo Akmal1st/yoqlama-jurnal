@@ -5373,7 +5373,7 @@ for (const [name, viewport, count] of [["kompyuter", {width: 1440, height: 900},
   });
 }
 
-for (const n of [36, 18]) test(`Qo'shimcha funksiyalar: yangi bo'lim, taymer, navbatchi, BSB eslatmasi, kelmaganlarga xabar — ${n} o'quvchi`, async () => {
+for (const n of [36, 18]) test(`Qo'shimcha funksiyalar: yangi bo'lim, taymer, kelmaganlarga xabar, olib tashlangan navbatchi va BSB eslatmasi — ${n} o'quvchi`, async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
     const page = await browser.newPage({viewport: {width: 390, height: 844}});
@@ -5388,18 +5388,20 @@ for (const n of [36, 18]) test(`Qo'shimcha funksiyalar: yangi bo'lim, taymer, na
       c.students.length = n; if (!c.dates.includes(t)) c.dates.push(t), c.dates.sort();
       c.students[0].marks[t] = "s"; c.students[5].marks[t] = "k"; c.students[0].par = {name: "Otasi", phone: "+998901234567"};
       c.works.push({id: "w9", type: "bsb", date: "2026-10-26", max: 25, title: "BSB-3"});
-      delete D.web.duty; D.web.bsb_hdr = {teacher: "Karimova N."}; save(); go("today"); return c.students.map((s) => s.name);
+      D.web.duty = {"6-A|": {d: "2026-10-22", i: 1}}; c.students[1].act = {[t]: [1, 0]}; D.web.bsb_hdr = {teacher: "Karimova N."}; save(); go("today"); return c.students.map((s) => s.name);
     }, n);
-    // «Bugun»: navbatchi (kelmagan 1- va 2-o'quvchi o'tkazib yuboriladi) va 3 kundan keyingi BSB
-    const dr = await page.textContent(".fn-dutyr"); assert.ok(dr.includes(names[2]), dr + " / " + names.slice(0, 3));
-    const br = await page.textContent(".fn-bsbr"); assert.ok(br.includes("3 kundan keyin") && br.includes("6-A"), br);
-    // dars: taymer (jadval yo'q — 45 daqiqa), navbatchi, «Keyingisi»
+    // navbatchi va BSB eslatmasi olib tashlangan (2026-12-26); yaqin BSB «Yaqin kunlarda» kartochkasida, eski ma'lumot saqlanadi
+    assert.equal(await page.evaluate(() => ["duty", "bsbrem"].some((k) => feat(k) || FNK.ALL.includes(k) || FEATS.some(([x]) => x === k))), false);
+    assert.equal(await page.locator(".fn-dutyr, .fn-bsbr").count(), 0);
+    assert.ok(await page.evaluate(() => upcomingItems().some((x) => x.date === "2026-10-26")), "BSB «Yaqin kunlarda»da");
+    if (await page.locator('[data-btab="cls"]').count()) await page.click('[data-btab="cls"]');
+    assert.ok((await page.textContent("#main")).includes("Yaqin kunlarda"));
+    // dars: taymer (jadval yo'q — 45 daqiqa), navbatchi yo'q
     await page.evaluate(() => { S.ci = 0; S.lesson = 0; S.step = 0; go("lesson"); });
     await page.waitForSelector("[data-fn-tm]");
     assert.ok((await page.textContent("[data-fn-tm]")).includes("45:00"));
-    assert.equal(await page.textContent(".fn-duty b"), names[2]);
-    await page.click("[data-fn-duty]"); assert.equal(await page.textContent(".fn-duty b"), names[3], "kech qolgan navbatchi bo'la oladi");
-    assert.deepEqual(await page.evaluate(() => Object.values(D.web.duty)[0]), {d: "2026-10-23", i: 3});
+    assert.equal(await page.locator(".fn-duty, [data-fn-duty]").count(), 0);
+    assert.deepEqual(await page.evaluate(() => [D.web.duty["6-A|"], D.classes[0].students[1].act]), [{d: "2026-10-22", i: 1}, {"2026-10-23": [1, 0]}], "eski ma'lumot o'chmaydi");
     // kelmaganlar ota-onasiga xabar: har biriga tayyor matn, kontakt bo'lsa — to'g'ridan-to'g'ri
     assert.ok((await page.textContent("[data-fn-abs]")).includes("(3)"));
     await page.click("[data-fn-abs]"); await page.waitForSelector(".modal .pmsg");
@@ -5416,24 +5418,24 @@ for (const n of [36, 18]) test(`Qo'shimcha funksiyalar: yangi bo'lim, taymer, na
     // Sozlamalar → Funksiyalar: 4 guruh, jonli namuna, saralash, guruhni o'chirish va «Qaytarish»
     await page.evaluate(() => { S.sec = 6; go("settings"); });
     assert.equal(await page.locator(".fn-g").count(), 5);   // + «eMaktab» guruhi (v223)
-    assert.equal(await page.locator(".fn-row .fn-new").count(), 7);   // + Ota-onalar eMaktab'i (v222), Maqsad bahosi (v244), Kundalik baholash (v253)
+    assert.equal(await page.locator(".fn-row .fn-new").count(), 5);   // + Ota-onalar eMaktab'i (v222), Maqsad bahosi (v244), Kundalik baholash (v253)
     assert.equal(await page.locator('[data-ft="act"], [data-ft="week"]').count(), 0);
     assert.ok((await page.textContent(".fn-g .fn-prev")).includes("Taymer"));
-    await page.click('[data-fnf="new"]'); assert.equal(await page.locator(".fn-row:not(.multi)").count(), 7);
+    await page.click('[data-fnf="new"]'); assert.equal(await page.locator(".fn-row:not(.multi)").count(), 5);
     await page.click('[data-fnf="all"]');
     await page.click('[data-fng="lesson"]');
-    assert.equal(await page.evaluate(() => ["call", "groups", "attmodes", "seats", "hw", "timer", "duty"].some(feat)), false);
+    assert.equal(await page.evaluate(() => ["call", "groups", "attmodes", "seats", "hw", "timer"].some(feat)), false);
     assert.ok((await page.textContent(".fn-g .fn-prev")).includes("Hech narsa"));
     await page.click(".toast .tact");
-    assert.equal(await page.evaluate(() => ["call", "groups", "attmodes", "seats", "hw", "timer", "duty"].every(feat)), true, "Qaytarish");
+    assert.equal(await page.evaluate(() => ["call", "groups", "attmodes", "seats", "hw", "timer"].every(feat)), true, "Qaytarish");
     // to'plamlar: Asosiy → «Tanlovim» emas; bitta kalit → Tanlovim
     await page.click('[data-fp="simple"]'); assert.ok(await page.$('.fn-pre [data-fp="simple"].on'));
     await page.click('[data-ft="hw"]'); assert.ok(await page.$(".fn-pre button.on:not([data-fp])"), "Tanlovim");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "sozlamalar yonga chiqmaydi");
-    await page.click('[data-fp="all"]'); await page.click('[data-ft="timer"]'); await page.click('[data-ft="duty"]'); await page.click('[data-ft="absmsg"]');
+    await page.click('[data-fp="all"]'); await page.click('[data-ft="timer"]'); await page.click('[data-ft="absmsg"]');
     await page.evaluate(() => { S.step = 0; go("lesson"); }); await page.waitForSelector("[data-next]");
     assert.equal(await page.locator(".fn-lbar").count(), 0, "o'chirilgan funksiyalar darsda yo'q");
-    await page.evaluate(() => go("today")); assert.equal(await page.locator(".fn-dutyr").count(), 0); assert.equal(await page.locator(".fn-bsbr").count(), 1);
+    await page.evaluate(() => go("today")); await page.waitForSelector(".bn-hd");
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
