@@ -190,7 +190,7 @@ const ALF = (() => {
     if (window.XLSX) patchX(window.XLSX);
     // vektor PDF (pdf-tg.js) varaq matnini ekrandan o'qiydi: eksport o'chiq bo'lsa — o'qish paytida hozirgi alifbo
     if (typeof PTG !== "undefined") for (const f of ["reportPdf", "pagesPdf"]) if (typeof PTG[f] === "function" && !PTG[f].__alf) { const o = PTG[f]; PTG[f] = function (...a) { return plain(() => o.apply(this, a)); }; PTG[f].__alf = 1; }
-    if (typeof PTG !== "undefined" && PTG.send && !PTG.send.__alf) { const o = PTG.send; PTG.send = function (blob, name, caption) { return o.call(this, blob, ex(name), caption); }; PTG.send.__alf = 1; }
+    if (typeof PTG !== "undefined" && PTG.send && !PTG.send.__alf) { const o = PTG.send; PTG.send = function (blob, name, caption, ext) { return o.call(this, blob, ex(name), caption, ext); }; PTG.send.__alf = 1; }
     try {
       const cb = navigator.clipboard;
       if (cb && cb.writeText && !cb.writeText.__alf) { const o = cb.writeText.bind(cb), w = (t) => o(tg(t)); w.__alf = 1; cb.writeText = w; }

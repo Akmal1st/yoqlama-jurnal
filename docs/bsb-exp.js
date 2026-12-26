@@ -35,32 +35,32 @@ const BEX = (() => {
   }
 
   function spec(o, X) {
-    const fm = o.doc === "form", an = X.an, m = X.meta, H = HD(), L = X.c.students.length, N = an.n, MX = an.tot_max, nq = an.qmax.length;
+    const fm = o.doc === "form", an = X.an, m = X.meta, H = HD(), L = X.c.students.length, N = an.n, MX = an.tot_max, nq = an.qmax.length, one = !!X.B.one;   // one — savollarsiz, bitta umumiy ball (Oddiy rejimdagi CHSB)
     const base = {who: m.cls + (m.subject ? " · " + m.subject : ""), doc: fm ? "Rasmiy shakl" : `${X.kind} tahlili`, period: m.date, title: shortT(BXP.title(X, fm ? 2 : 1)),
       sub: [`${m.cls} sinf`, m.subject, `${X.kind} · ${m.date}`].filter(Boolean).join(" · ") + (H.note ? " · " + String(H.note).replace(/\n/g, " ") : ""),
       sigs: sigsOf(), q: X.q,
-      xlfn: (bw) => BXP.excel(X, hx({...o, bw}, fm ? 2 : 1), fm ? 2 : 1), xlhtml: (bw) => BXP.xlPreview(X, hx({...o, bw}, fm ? 2 : 1), fm ? 2 : 1),
+      xlfn: (bw, raw) => BXP.excel(X, hx({...o, bw}, fm ? 2 : 1), fm ? 2 : 1, raw), xlhtml: (bw) => BXP.xlPreview(X, hx({...o, bw}, fm ? 2 : 1), fm ? 2 : 1),
       cap: `📊 ${X.kind} · ${m.date}\n${m.cls}${m.subject ? " " + m.subject : ""}${X.ok ? `\nO'rtacha: ${nf(an.mean_total)}/${gn(MX)} · Sifat: ${p0(an.quality)}` : ""}`};
     if (!X.ok) return {...base, empty: "Tahlil uchun ishtirok etgan o'quvchilar va ballar kiritilmagan."};
     // o'quvchilar: «Ro'yxat» — jurnal tartibida (qatnashmaganlar o'z o'rnida), «Natija ↓» — ball bo'yicha (qatnashmaganlar izohda)
     const byScore = o.ord === "g", list = byScore ? X.ranked.map((s) => ({s, name: s.name})) : X.c.students.map((st) => ({s: X.by[st.name] || null, name: st.name}));
     const rows = list.map(({s, name}, i) => s
-      ? [i + 1, name, ...s.pts.map((v) => gn(v)), {v: gn(s.total), b: 1, n: s.total}, fm ? {v: p0(s.pct), n: Math.round(s.pct)} : {v: p0(s.pct), bar: s.pct, gr: 1, n: Math.round(s.pct)}, {v: s.grade, c: gc(s.grade), b: 1}]
-      : [i + 1, {v: `${name} — ${(an.noData || []).includes(name) ? "ball kiritilmagan" : "qatnashmadi"}`, c: "mut"}, ...Array(nq + 2).fill({v: "—", c: "mut"}), ""]);
-    rows.unshift(Object.assign(["", {v: "Maksimal ball", b: 1}, ...an.qmax.map((x) => ({v: gn(x), b: 1})), {v: gn(MX), b: 1}, {v: "100", b: 1}, ""], {mx: 1}));
+      ? [i + 1, name, ...(one ? [] : s.pts.map((v) => gn(v))), {v: gn(s.total), b: 1, n: s.total}, fm ? {v: p0(s.pct), n: Math.round(s.pct)} : {v: p0(s.pct), bar: s.pct, gr: 1, n: Math.round(s.pct)}, {v: s.grade, c: gc(s.grade), b: 1}]
+      : [i + 1, {v: `${name} — ${(an.noData || []).includes(name) ? "ball kiritilmagan" : "qatnashmadi"}`, c: "mut"}, ...Array((one ? 0 : nq) + 2).fill({v: "—", c: "mut"}), ""]);
+    rows.unshift(Object.assign(["", {v: "Maksimal ball", b: 1}, ...(one ? [] : an.qmax.map((x) => ({v: gn(x), b: 1}))), {v: gn(MX), b: 1}, {v: "100", b: 1}, ""], {mx: 1}));
     if (fm && o.ch.sum) {
-      const qs = an.questions;
+      const qs = one ? [] : an.questions;
       rows.push(Object.assign(["", "O'rtacha ball", ...qs.map((q) => nf(q.mean)), {v: nf(an.mean_total), b: 1}, {v: p0(an.mean_pct), b: 1}, ""], {tot: 1}));
-      rows.push(Object.assign(["", "O'zlashtirish, %", ...qs.map((q) => ({v: Math.round(q.pct), c: qc(q.pct), b: 1})), "", "", ""], {tot: 1}));
-      rows.push(Object.assign(["", "To'liq yechganlar", ...qs.map((q) => q.full), "", "", ""], {tot: 1}));
-      rows.push(Object.assign(["", "0 ball olganlar", ...qs.map((q) => q.zero), "", "", ""], {tot: 1}));
+      if (!one) rows.push(Object.assign(["", "O'zlashtirish, %", ...qs.map((q) => ({v: Math.round(q.pct), c: qc(q.pct), b: 1})), "", "", ""], {tot: 1}));
+      if (!one) rows.push(Object.assign(["", "To'liq yechganlar", ...qs.map((q) => q.full), "", "", ""], {tot: 1}));
+      if (!one) rows.push(Object.assign(["", "0 ball olganlar", ...qs.map((q) => q.zero), "", "", ""], {tot: 1}));
     }
-    const qw = Math.max(5, Math.min(8, 40 / Math.max(1, nq))), nameW = 100 - 5 - nq * qw - 8 - (fm ? 8 : 12) - 7;
-    const cols = [{h: "№", w: 5}, {h: "O'quvchining familiyasi, ismi", w: nameW, a: "l"}, ...an.qmax.map((_, k) => ({h: `${k + 1}-s.`, w: qw})), {h: "Jami", w: 8}, {h: "%", w: fm ? 8 : 12}, {h: "Baho", w: 7}];
+    const qw = Math.max(5, Math.min(8, 40 / Math.max(1, nq))), nameW = 100 - 5 - (one ? 0 : nq) * qw - 8 - (fm ? 8 : 12) - 7;
+    const cols = [{h: "№", w: 5}, {h: "O'quvchining familiyasi, ismi", w: nameW, a: "l"}, ...(one ? [] : an.qmax.map((_, k) => ({h: `${k + 1}-s.`, w: qw}))), {h: "Jami", w: 8}, {h: "%", w: fm ? 8 : 12}, {h: "Baho", w: 7}];
     const g = an.grades, cnt = (k) => g[k], absentTxt = byScore && an.absent.length ? ` Qatnashmadi: ${an.absent.join(", ")}.` : "";
     const leg = "Baho: 86–100% — 5, 66–85% — 4, 30–65% — 3, 30% dan past — 2. Bo'sh kataklar 0 ball deb olingan." + absentTxt;
     const fnote = String(H.fnote || "").trim(), fnB = fnote ? [{k: "txt", h: 16 + 14 * Math.ceil(fnote.length / 120), t: esc(fnote).replace(/\n/g, "<br>")}] : [];
-    const info = {k: "info", h: 54, cols: 4, items: [["Sinf", m.cls], ["Fan", m.subject || "—"], ["Sana", m.date], ["Savollar / maks. ball", `${nq} ta / ${gn(MX)}`], ["Bo'lim / mavzu", m.title || "—", 2], ["Fan o'qituvchisi", H.teacher || "—", 2]]};
+    const info = {k: "info", h: 54, cols: 4, items: [["Sinf", m.cls], ["Fan", m.subject || "—"], ["Sana", m.date], one ? ["Maks. ball", gn(MX)] : ["Savollar / maks. ball", `${nq} ta / ${gn(MX)}`], ["Bo'lim / mavzu", m.title || "—", 2], ["Fan o'qituvchisi", H.teacher || "—", 2]]};
     const kpi = K([[N, "Qatnashdi", an.absent.length ? `${an.absent.length} ta qatnashmadi` : "hammasi", an.absent.length ? "o" : "", L], [nf(an.mean_total), "O'rtacha ball", `mediana ${p0(an.median_pct)}`, "", gn(MX)],
       [p0(an.mastery), "O'zlashtirish", "o'rtacha foiz"], [p0(an.quality), "Bilim sifati", "«4» va «5» ulushi"], [`${gn(an.best.total)} / ${gn(an.worst.total)}`, "Eng yuqori / past", "ball"]]);
     const gtab = {k: "gtab", span: 3, T: N, items: [[5, cnt(5), "gc5"], [4, cnt(4), "gc4"], [3, cnt(3), "gc3"], [2, cnt(2), "gc2"]]};

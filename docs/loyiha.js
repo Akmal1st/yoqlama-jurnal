@@ -215,6 +215,25 @@ const LYH = (() => {
     return isNum(v) && !(r.pts || []).some((p) => p != null) && !(Array.isArray(r.x) && r.x.some((y) => Array.isArray(y) && y.some((z) => z != null))) ? v : null;
   }
   // qiymat yozish (j — fan): xom qiymat, «Umumiy» fani bo'lsa — pts ham
+  /* Oddiy rejim (rejim.js) uchun: «Umumiy»ga yoziladigan fanning mezonlari bo'yicha ball. Shablonli ishda mezonlar soni va
+     maksimallari o'zgarmaydi, faqat mezon usulidagi ballar qabul qilinadi (opts); band va xato soni o'zi taqsimlanadi. */
+  function simple(c, w) {
+    const a = SMV.anOf(c, w) || (workAnalysis(c, w), SMV.anOf(c, w)); if (!a) return null;
+    const L = lyOf(c, a), crit = L.subj[L.out].crit, X = {c, w, a, L, j: L.out, crit}, store = () => push(c, w, a);
+    const get = (s) => rawRow(X, s, L.out).map((x, i) => cval(crit[i], x));
+    // later: saqlash funksiyasi qaytariladi — yozish tugagach chaqiriladi; hamma mezon tozalansa «Umumiy»dagi ball ham o'chadi
+    const done1 = (s) => { store(); if (get(s).every((x) => x == null) && !isNum(rowOf(a, s).em) && ((s.scores || {})[w.id] ?? "") !== "") putScore(c, s, w.id, ""); };
+    return {max: crit.map((x) => x.m), names: crit.map((x) => x.n), get, abs: (s) => !isIn(a, s), opts: (j) => crit[j].k === "sn" ? null : optsOf(crit[j]),
+      set: (s, j, v, later) => { edit(a, s).in = true; put(X, s, L.out, j, v == null ? null : toStored(crit[j], v, hrng(s.name + j))); return later ? () => done1(s) : done1(s); },
+      setAbs: (s, on) => { edit(a, s).in = !on; store(); },
+      ...(L.legacy ? {setMax: (j, v) => { a.max[j] = v; a.w = w.id; store(); render(); },
+        setN: (n) => {
+          a.max = a.max.slice(0, a.q).concat(Array(Math.max(0, n - a.q)).fill(a.max[a.q - 1] || 5)).slice(0, n); a.names = (a.names || []).slice(0, n); a.q = n;
+          for (const r of Object.values(a.rows)) { r.pts = (r.pts || []).slice(0, n); if (Array.isArray(r.x) && Array.isArray(r.x[0])) r.x[0] = r.x[0].slice(0, n); }
+          store(); render();
+        }} : {}),
+      B: () => { const B = baFrom({...a, q: crit.length, max: crit.map((x) => x.m), names: crit.map((x) => x.n), rows: Object.fromEntries(c.students.map((s) => [s.name, {in: isIn(a, s), pts: get(s)}]))}); B.kind = "Loyiha ishi"; B.wid = w.id; B.title = SMV.wname(c, w); B.date = w.date; return B; }};
+  }
   function put(X, s, j, ci, val, est) {
     const {a, L} = X, r = edit(a, s);
     if (!isNum(r.em)) { const e = emOf(X, s, L.out); if (e != null) r.em = e; }
@@ -854,5 +873,5 @@ const LYH = (() => {
     else if (/^[1-9]$/.test(e.key)) { const kb = document.querySelector(`#ly-ov [data-k="${e.key}"]`); if (kb) { kb.click(); e.preventDefault(); } }
   }, true);
 
-  return {page, newDialog, TPL, optsOf, estimate, cval, stotal, lyOf, active};
+  return {simple, page, newDialog, TPL, optsOf, estimate, cval, stotal, lyOf, active};
 })();

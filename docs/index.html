@@ -52,6 +52,7 @@
 <link rel="stylesheet" href="yangilik.css?v=206">
 <link rel="stylesheet" href="ota-emk.css?v=228">
 <link rel="stylesheet" href="anim.css?v=243">
+<link rel="stylesheet" href="rejim.css?v=274">
 </head>
 <body>
 <div class="app" id="app">
@@ -61,7 +62,7 @@
 </div>
 <input type="file" id="file" accept=".json,application/json" class="hide">
 <script src="xato.js?v=212"></script>
-<script src="alifbo.js?v=213"></script>
+<script src="alifbo.js?v=274"></script>
 <script src="ikon.js?v=213"></script>
 <script src="tpt-mavzu.js?v=269"></script>
 <script src="togarak.js?v=267"></script>
@@ -77,31 +78,32 @@
 <script src="hisobot-eksport.js?v=237"></script>
 <script src="bosh-varaq.js?v=247"></script>
 <script src="davomat.js?v=221"></script>
-<script src="bsb-eksport.js?v=245"></script>
-<script src="bsb-exp.js?v=245"></script>
+<script src="bsb-eksport.js?v=274"></script>
+<script src="bsb-exp.js?v=274"></script>
 <script src="bugun-arxiv.js?v=213"></script>
 <script src="bugun-tatil.js?v=207"></script>
 <script src="bugun.js?v=230"></script>
 <script src="funksiyalar.js?v=254"></script>
-<script src="sozlamalar.js?v=257"></script>
+<script src="sozlamalar.js?v=274"></script>
 <script src="mezon.js?v=249"></script>
 <script src="kriterial.js?v=250"></script>
 <script src="kriterial-chop.js?v=248"></script>
 <script src="baholash.js?v=252"></script>
 <script src="orindiq.js?v=256"></script>
 <script src="ktr.js?v=233"></script>
-<script src="kunlik.js?v=221"></script>
-<script src="pdf-tg.js?v=268"></script>
-<script src="tg-umumiy.js?v=263"></script>
+<script src="kunlik.js?v=274"></script>
+<script src="pdf-tg.js?v=274"></script>
+<script src="tg-umumiy.js?v=274"></script>
 <script src="arxiv.js?v=207"></script>
 <script src="emk-bir.js?v=197"></script>
 <script src="emk-server.js?v=273"></script>
 <script src="ota-emk.js?v=233"></script>
 <script src="boshlash.js?v=213"></script>
 <script src="taxminiy.js?v=193"></script>
-<script src="summativ.js?v=265"></script>
-<script src="loyiha.js?v=231"></script>
-<script src="yangilik.js?v=273"></script>
+<script src="summativ.js?v=274"></script>
+<script src="loyiha.js?v=274"></script>
+<script src="rejim.js?v=274"></script>
+<script src="yangilik.js?v=274"></script>
 <script src="saqlash.js?v=216"></script>
 <script src="sinx.js?v=235"></script>
 <script src="telegram.js?v=216"></script>
@@ -1542,9 +1544,9 @@ function renderNav() {
   const one = Object.fromEntries(NAV.map(([k, t]) => [k, `<button class="nav ${cur === k ? "on" : ""}" data-go="${k}" title="${t}">${ICONS[k]}<span class="lbl">${t}</span></button>`]));
   const navs = DZN.navList().map((k) => k === "help" ? hb : one[k] || "").join("");
   $("#side").innerHTML = `<div class="logo"><b class="lg-ic"><img src="icon.svg" alt="" width="36" height="36"></b><span>Yo'qlama jurnali<small>web</small></span></div><button class="btn btn-sm cmdb" data-cmdk title="Qidirish va buyruqlar (Ctrl+K)">🔍<span class="lbl">Qidirish</span><kbd>Ctrl K</kbd></button>${navs}${sideView()}<div class="grow"></div>
-    <div class="sbot">${ALF.chip(sideMin())}<button class="btn btn-sm sidet" data-sidet title="${sideMin() ? "Yon panelni kengaytirish" : "Yon panelni kichraytirish"}" aria-label="${sideMin() ? "Yon panelni kengaytirish" : "Yon panelni kichraytirish"}">${sideMin() ? "»" : "« Yig'ish"}</button>
+    ${sideMin() || RJM.simple() ? "" : RJM.seg()}<div class="sbot">${ALF.chip(sideMin())}<button class="btn btn-sm sidet" data-sidet title="${sideMin() ? "Yon panelni kengaytirish" : "Yon panelni kichraytirish"}" aria-label="${sideMin() ? "Yon panelni kengaytirish" : "Yon panelni kichraytirish"}">${sideMin() ? "»" : "« Yig'ish"}</button>
     <button class="btn btn-sm" data-lock title="Qo'yilgan baholar himoyasi: ${lockTxt.slice(2)}">${sideMin() ? lockTxt.slice(0, 2) : lockTxt}</button></div>`;
-  $("#tabbar").innerHTML = navs;
+  $("#tabbar").innerHTML = navs; RJM.bindMode($("#side"));
   document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => {
     // «Jurnal» — faqat sinflar; guruhdan o'tilsa birinchi sinf ochiladi
     if (b.dataset.go === "journal" && isGrp(D.classes[S.ci])) { const r = D.classes.findIndex((c) => !isGrp(c)); if (r < 0) return go("today"); S.ci = r; S.jpage = "j"; }
@@ -1611,6 +1613,7 @@ function keysDialog() {
     <div class="hrow"><span class="sp"></span><button class="btn btn-primary" data-x>Yopish</button></div>`, (m, close) => { $("[data-x]", m).onclick = () => close(); });
 }
 document.addEventListener("keydown", (e) => {
+  if (RJM.simple()) return;
   const typing = /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName);
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); if (!$(".modal")) cmdPalette(); return; }
   if (e.defaultPrevented || typing || $(".modal")) return;
@@ -1705,14 +1708,16 @@ function labelTables(root) {
 function render() {
   // eski guruh jurnallari ma'lumotda saqlanadi, lekin hech qayerda ochilmaydi
   if (isGrp(D.classes[S.ci])) { const r = D.classes.findIndex((c) => !isGrp(c)); if (r >= 0) S.ci = r; }
+  const od = RJM.simple(); if (od) S.page = "today"; document.body.classList.toggle("rj-on", od);   // Oddiy rejim — bitta sahifa (rejim.js)
   EPOCH++; clearPrintDoc(); applyTheme(); ALF.sync(); ARX.tick(); renderNav(); document.querySelectorAll(".bpop").forEach((x) => x.remove());
   const m = $("#main");
   // Guruhlar (to'garak va pullik ta'lim) — alohida faylda: guruhlar.js / guruhlar.css
   document.body.classList.toggle("tpt-on", S.page === "groups"); if (S.page !== "groups" && typeof TPT !== "undefined") TPT.leave(); if (typeof HSB !== "undefined") HSB.leave();
   if (typeof BHL !== "undefined") BHL.leave(!(S.page === "journal" && V.mode === "day"));   // baho oynasi (baholash.js) — kerak bo'lsa pageDay qayta ochadi
+  if (od) { const pp = $(".perpop"); if (pp) pp.remove(); RJM.page(m); return; }
   ({today: pageToday, journal: pageJournal, groups: (x) => TPT.page(x), lesson: pageLesson, reports: pageReports, settings: pageSettings, archive: (x) => ARX.page(x)})[S.page](m);
   const pp = $(".perpop"); if (pp) pp.remove();
-  labelTables(m); snapCols(); YNG.mount(m);
+  labelTables(m); snapCols(); RJM.mount(m); YNG.mount(m);
 }
 // sahifani yangi holatda chizib, eskisidan faqat o'zgargan qismlarini almashtiradi — butun sahifa «yangilangandek» bo'lmaydi,
 // aylantirish va bosilmagan tugmalar joyida qoladi (o'zgargan qismlar yangi tugmalari bilan keladi)
@@ -1730,10 +1735,11 @@ function morphNode(a, b) {
   morphKids(a, b);
 }
 function softRender() {
+  if (RJM.simple()) return render();
   const m = $("#main"), y = window.scrollY, tmp = document.createElement("div");
   EPOCH++; document.querySelectorAll(".bpop").forEach((x) => x.remove());
   ({today: pageToday, journal: pageJournal, groups: (x) => TPT.page(x), lesson: pageLesson, reports: pageReports, settings: pageSettings, archive: (x) => ARX.page(x)})[S.page](tmp);
-  YNG.mount(tmp); morphKids(m, tmp); labelTables(m); window.scrollTo(0, y);
+  RJM.mount(tmp); YNG.mount(tmp); morphKids(m, tmp); labelTables(m); window.scrollTo(0, y);
 }
 
 /* ───────── 1. Bugun ───────── */
@@ -2556,6 +2562,7 @@ function pageSettings(m) {
   m.querySelectorAll("[data-ft]").forEach((b) => b.onclick = () => { featToggle(b.dataset.ft); save(); render(); });
   m.querySelectorAll("[data-fp]").forEach((b) => b.onclick = () => { D.web.off = b.dataset.fp === "all" ? {} : Object.fromEntries(SIMPLE_OFF.map((k) => [k, 1])); D.web.on = b.dataset.fp === "all" ? Object.fromEntries([...FEAT_OPTIN].map((k) => [k, 1])) : {}; save(); render(); toast(b.dataset.fp === "all" ? "Hamma funksiyalar yoqildi" : "Faqat asosiy funksiyalar qoldi"); });
   if (S.sec === 6) FNK.bind(m);
+  if (S.sec === 7) RJM.bindSec(m);
   m.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => settingsAction(b.dataset.a, +b.dataset.i));
   m.querySelectorAll("[data-wd]").forEach((b) => b.onclick = () => {
     const [i, k] = b.dataset.wd.split("|").map(Number); const c = D.classes[i]; const w = new Set(c.weekdays || []);
@@ -2901,7 +2908,7 @@ async function undoLast() {
   save(); render(); toast(`Bekor qilindi: ${live.length} ta katak`);
 }
 document.addEventListener("keydown", (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !$(".modal") && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); undoLast(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !RJM.simple() && !$(".modal") && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); undoLast(); }
 });
 function logScore(c, s, key, old, nw) {
   if (old === "" || old === undefined) return;
@@ -3549,7 +3556,7 @@ function baCur() {               // har sinf uchun joriy (saqlanmagan bo'lishi m
 const baRow = (B, name) => B.rows[name] || {in: true, pts: []};
 function baAnalysis(c, B) {
   const rows = c.students.map((s) => ({name: s.name, ...baRow(B, s.name)}));
-  return bsbStats(B.max, rows, B.kind === "CHSB");
+  return bsbStats(B.max, rows, B.kind === "CHSB" && !B.one);
 }
 const baMeta = (c, B) => ({kind: B.kind, label: label(c), cls: c.name, subject: c.subject || "", title: B.title, date: fmt(B.date), names: B.names || []});
 /* topshiriqlar kesimi: har savol (mezon) bo'yicha xato ulushi, yo'qotilgan ball va 50% dan past olganlar; bsbStats natijasiga tegmaydi */
@@ -5052,6 +5059,7 @@ async function remShow(p) {
 }
 function remSchedule() {
   REM.timers.forEach(clearTimeout); REM.timers = [];
+  if (RJM.simple()) return;
   const now = new Date();
   eveSchedule(now);
   if (!remCfg().on) { REM.timers.push(setTimeout(remSchedule, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 1) - now)); return; }
@@ -5133,9 +5141,9 @@ function navRestore() {
 /* ───────── ishga tushirish ───────── */
 if (document.getElementById("app")) {
   D = load(); autoDates(); if (D.classes.some((c) => c.plan && c.plan.on)) { reflowAll(); save(); }
-  navRestore(); if (typeof ANM !== "undefined") ANM.init(); render();
+  navRestore(); if (typeof ANM !== "undefined") ANM.init(); RJM.boot(); render();
   window.addEventListener("pagehide", navSave);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") navSave(); }); emkReady(); idbBoot().then(() => { tgAuto().then(() => KUN.tick()); remSchedule(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") navSave(); }); emkReady(); idbBoot().then(() => { RJM.booted(); tgAuto().then(() => KUN.tick()); remSchedule(); });
   setInterval(() => KUN.tick(), 60000);   // kunlik hisobot: darslar tugagach Telegram'ga (kunlik.js)
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") KUN.tick(); });
   setInterval(() => { if (S.page === "journal" && isLocked() !== $("[data-lock]")?.textContent.includes("🔒")) renderNav(); }, 30000);

@@ -9,8 +9,8 @@ const SZL = (() => {
   const dz = () => (typeof DZN !== "undefined" ? DZN.cfg() : {act: "end", pri: "right"});
   // [belgi, nomi, qisqa izoh]
   const SECS = [["👥", "Sinflar va o'quvchilar", "Sinf qo'shish, ro'yxatlar"], ["📅", "Dars kunlari va choraklar", "Jadval, eslatmalar, choraklar"], ["🎯", "Baholash", "Baho ranglari, xavf mezonlari"],
-    ["🎨", "Dizayn", "Mavzu, rang, tugmalar joyi"], ["🔒", "Himoya", "Baholarni qulflash, parol"], ["💾", "Ma'lumotlar", "Zaxira, import, o'quv yili"], ["🧩", "Funksiyalar", "Keraksizlarini yashirish"]];
-  const GROUPS = [["O'quv jarayoni", [0, 1, 2]], ["Dastur", [3, 6]], ["Xavfsizlik", [4, 5]]];
+    ["🎨", "Dizayn", "Mavzu, rang, tugmalar joyi"], ["🔒", "Himoya", "Baholarni qulflash, parol"], ["💾", "Ma'lumotlar", "Zaxira, import, o'quv yili"], ["🧩", "Funksiyalar", "Keraksizlarini yashirish"], ["💎", "Ish rejimi", "Oddiy yoki Pro"]];
+  const GROUPS = [["O'quv jarayoni", [0, 1, 2]], ["Dastur", [7, 3, 6]], ["Xavfsizlik", [4, 5]]];
   const RISK_SHORT = {default: "Asosiy", att: "Davomat", grade: "Baho", all: "Hammasi", none: "Yo'q"};
   let flash = null, q = "", wasPhone = null;
 
@@ -33,6 +33,7 @@ const SZL = (() => {
 
   // bo'lim holati (ro'yxatda nom ostida): [matn, e'tibor kerakmi]
   function status(i) {
+    if (i === 7) return RJM.status();
     const st = D.settings, cl = userCls();
     if (i === 0) return [`${uniqClasses(cl)} sinf · ${uniqStudents(cl)} o'quvchi`, 0];
     if (i === 1) { const n = noDays().length; return n ? [`${n} ta sinfda dars kunlari yo'q`, 1] : [sched() ? "Jadval kiritilgan" : "Jadval kiritilmagan", 0]; }
@@ -156,7 +157,8 @@ const SZL = (() => {
   // «Qo'shimcha funksiyalar» — alohida faylda: funksiyalar.js / funksiyalar.css (tasdiqlangan maket v2.1, 2026-11-07)
   const sec6 = () => FNK.sec6(flash);
   const sec3 = () => ({body: DZN.body(), acts: []});
-  const SECF = [sec0, sec1, sec2, sec3, sec4, sec5, sec6];
+  const sec7 = () => RJM.secBody();   // Oddiy / Pro — rejim.js
+  const SECF = [sec0, sec1, sec2, sec3, sec4, sec5, sec6, sec7];
 
   /* ───────── qidiruv ───────── */
   const IDX = () => [[0, "addc", "Sinf qo'shish", "yangi sinf ro'yxat excel word"], [0, "cls", "O'quvchi qo'shish yoki faolsizlantirish", "o'quvchi faolsiz ketgan"], [0, "cls", "Sinfni tahrirlash yoki o'chirish", "nomi fani o'chirish"],
@@ -166,6 +168,7 @@ const SZL = (() => {
     [3, "", "Mavzu, rang, yozuv, tugmalar joyi", "dizayn mavzu rang shrift tun tungi kechqurun menyu tugma belgi"], [4, "prot", "Baholarni himoyalash", "himoya qulf"], [4, "pin", "Parol", "parol pin"], [4, "alm", "Avtomatik qulflash", "qulf daqiqa"],
     [5, "tg", "Telegram'ga zaxira", "telegram bot zaxira shifrlash"], [5, "kr", "Kunlik hisobot rasmi", "telegram kunlik hisobot rasm ota-ona guruh"], [5, "exp", "Faylga saqlash", "zaxira fayl json yuklab"], [5, "snaps", "Kunlik nusxalar", "nusxa qaytarish tiklash"], [5, "imp", "Fayldan yuklash", "import fayl"],
     [5, "emk", "emaktab'dan import", "emaktab excel"], [5, "roll", "Yangi o'quv yili", "o'quv yili arxiv"], [5, "hist", "O'zgarishlar tarixi", "tarix qaytarish"], [5, "inst", "Ilovani o'rnatish", "o'rnatish ilova"], [5, "wipe", "Hammasini o'chirish", "o'chirish tozalash"],
+    [7, "", "Ish rejimi: Oddiy yoki Pro", "oddiy pro rejim ruxsat to'lov"],
     ...FEATS.map(([k, n, d]) => [6, "ft" + k, n, d.toLowerCase()])];
   function found() {
     const s = q.toLowerCase().trim(); if (s.length < 2) return "";
