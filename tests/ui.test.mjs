@@ -3506,7 +3506,7 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       await page.click(".g-gcard:has-text('Katta guruh')");
       await page.click("[data-o=go][data-v=dars]"); await page.waitForSelector("text=Mavzusi yozilmagan");
       // reja: 2-mavzu 2 dars; 2-noyabrdan (dushanba) boshlanadi
-      await page.click("[data-tpl]");
+      await page.click("[data-tpl]"); await page.click("[data-o=tw][data-v=yoz]");
       await page.fill("#g-tt", "1. Tanishuv\nPresent Simple | 2\nTakrorlash");
       assert.match(await page.textContent("#g-tc"), /3 mavzu · 4 dars/);
       await page.click("[data-tpo]");   // kalendar reja boshlanishi (1-sentabr) oyida ochiladi
@@ -3515,14 +3515,13 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       await page.click(".g-dlg [data-save]");
       const lay = () => page.evaluate(() => { const c = D.classes.find((x) => x.name === "Katta guruh"); return TPTM.layout(c).rows.map((r) => r.d + ":" + (r.n || r.own)).join(","); });
       assert.equal(await lay(), "2026-11-02:1,2026-11-04:2,2026-11-06:3,2026-11-09:4");
-      await page.click("[data-o=go][data-v=his]"); await page.click("[data-o=see]"); await page.click("[data-tpv=plan]"); assert.equal(await page.textContent(".g-tnext b"), "2. Present Simple (1/2)");
+      assert.match(await page.textContent(".o-tl .cur"), /^2Present Simple2 darsBugun$/);
       // 4-noyabr «Dars bo'lmadi» — mavzular bir darsga suriladi
-      await page.click("[data-tpf=all]");
-      await page.click("[data-tpe='2026-11-04']");
-      await page.click("[data-tk=off]"); await page.click(".g-dlg [data-save]");
+      await page.click("[data-o=back]");   // «Mavzular» Darslardan ochilgan edi
+      await page.click("[data-o=day][data-v='2026-11-04']"); await page.click("[data-tpe='2026-11-04']");
+      await page.click("[data-k=off]");
       assert.equal(await lay(), "2026-11-02:1,2026-11-06:2,2026-11-09:3,2026-11-11:4");
       // Darslar: kun mavzusi va nechta kelgani ko'rinadi; sahifa telefonda yon tomonga siljimaydi
-      await page.click("[data-o=back]"); await page.click("[data-o=back]");
       assert.match(await page.textContent("[data-o=day][data-v='2026-11-02']"), /Tanishuv.*30\/36/);
       assert.match(await page.textContent("[data-tpe='2026-11-04']"), /Dars bo'lmadi/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -3537,17 +3536,75 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       await page.click("[data-home]");
       await page.click(".g-gcard:has-text('Kichik guruh')");
       await page.click("[data-o=go][data-v=dars]");
-      await page.click("[data-tpl]");
+      await page.click("[data-tpl]"); await page.click("[data-o=tw][data-v=yoz]");
       await page.fill("#g-tt", "Robot nima\nMotorlar\nDatchiklar");
       await page.click("[data-tpo]");   // kalendar reja boshlanishi (1-sentabr) oyida ochiladi
       await page.click(".g-dlg [data-m='2026-10']"); await page.click(".g-dlg [data-m='2026-11']");
       await page.click(".g-dlg [data-day='2026-11-03']");
       await page.click(".g-dlg [data-save]");
-      await page.click("[data-o=day][data-v='2026-11-03']"); await page.click("[data-tpe='2026-11-03']");
-      await page.click("[data-tk=own]"); await page.fill("#g-to", "Xavfsizlik qoidalari"); await page.click(".g-dlg [data-save]");
+      await page.click("[data-o=back]"); await page.click("[data-o=day][data-v='2026-11-03']"); await page.click("[data-tpe='2026-11-03']");
+      await page.fill("#g-to", "Xavfsizlik qoidalari"); await page.click(".g-dlg [data-save]");
       assert.equal(await page.evaluate(() => { const c = D.classes.find((x) => x.name === "Kichik guruh"); return TPTM.layout(c).rows.map((r) => r.d + ":" + (r.n || r.own)).join(","); }), "2026-11-03:Xavfsizlik qoidalari,2026-11-05:1,2026-11-10:2,2026-11-12:3");
       await page.click("[data-o=back]");
       assert.match(await page.textContent("[data-tpe='2026-11-05']"), /Robot nima/);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+
+  test(`${name}: Guruhlar — Mavzular: o'zgartirish, qo'shish, surish, uzaytirish, qaytarish; sahifa surilmaydi`, async () => {
+    const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
+    try {
+      const page = await browser.newPage({viewport: name === "telefon" ? {width: 360, height: 640} : {width: 1366, height: 625}});
+      const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+      await page.clock.install({time: new Date(2026, 11, 10, 10, 0)});   // 10-dekabr, payshanba
+      await page.goto(APP);
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
+      await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
+      // 36 a'zoli to'garak (Se·Pa, 1-dekabrdan 40 mavzu) va 18 o'quvchili pullik guruh (mavzusiz)
+      await page.evaluate(() => {
+        const mk = (n, p) => Array.from({length: n}, (_, i) => ({id: p + i, name: `${p} O'quvchi ${i + 1}`, marks: {}, joined: "2026-12-01"}));
+        D.classes.push(...normalize({classes: [
+          {name: "Robototexnika", subject: "", kind: "club", gdays: [2, 4], dates: [], students: mk(36, "R"), gplan: {topics: Array.from({length: 40}, (_, i) => ({t: `M${i + 1}`, h: 1})), start: "2026-11-26"}},
+          {name: "Ingliz tili", subject: "", kind: "paid", gdays: [4], dates: [], packs: [{id: "pk1", name: "12 dars", n: 12, sum: 600000}], students: mk(18, "E")}]}).classes);
+        save();
+      });
+      const open = async (g) => { while (await page.locator(".tpt [data-o=back]").count()) await page.click(".tpt [data-o=back]"); if (await page.locator(".tpt [data-home]").count()) await page.click(".tpt [data-home]"); await page.click(`.g-gcard:has-text('${g}')`); await page.waitForSelector(".o-ti"); };
+      const C = (g, f) => page.evaluate(([g, f]) => { const c = D.classes.find((x) => x.name === g); return new Function("c", `return (${f})`)(c); }, [g, f]);
+      const first = (g, n) => C(g, `c.gplan.topics.slice(0, ${n}).map((x) => x.t + "*" + x.h).join()`);
+      const still = async (w) => assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1), `${w}: surilmasligi kerak`);
+      await page.click(`${name === "telefon" ? ".tabbar" : ".side"} [data-go=groups]`);
+      await open("Robototexnika");
+      // bosh sahifa: bugungi mavzu → «yana bir dars», keyin «Qaytarish»
+      assert.match(await page.textContent(".o-tm"), /M4/);
+      await page.click(".o-tm"); await page.click("[data-k=more]");
+      assert.equal(await first("Robototexnika", 5), "M1*1,M2*1,M3*1,M4*2,M5*1"); assert.match(await page.textContent(".o-tm"), /M4 \(1\/2\)/);
+      await page.click("[data-o=tundo]"); assert.equal(await first("Robototexnika", 5), "M1*1,M2*1,M3*1,M4*1,M5*1");
+      await page.click(".o-tm"); await page.click("[data-k=off]"); assert.equal(await C("Robototexnika", "JSON.stringify(c.gtop)"), '{"2026-12-10":{"off":true}}');
+      await page.click("[data-o=tundo]"); assert.equal(await C("Robototexnika", "c.gtop === undefined"), true);
+      // ro'yxat: joriy mavzu ko'rinadi, varaqlanadi, surilmaydi
+      await page.click("[data-o=go][data-v=mav]"); await still("Mavzular"); assert.match(await page.textContent(".o-tl .cur"), /M4.*Bugun/);
+      const shown = await page.locator("[data-o=tt]").count(); assert.ok(shown >= 6 && shown < 40, `bir varaqda ${shown} mavzu`);
+      await page.click("[data-o=tpg][data-v='1']"); assert.equal(await page.locator(`[data-o=tt][data-v='${shown}']`).count(), 1); await page.click("[data-o=tpg][data-v='-1']");
+      // matni, darslar soni va o'rni birga o'zgaradi; qolgani joyida
+      await page.click("[data-o=tt][data-v='4']"); await page.fill("#o-tt", "Yangi nom"); await page.click("[data-l=hp]"); await page.click("[data-l=up]");
+      assert.equal(await page.inputValue("#o-tt"), "Yangi nom"); await page.click("[data-l=ok]");
+      assert.equal(await first("Robototexnika", 6), "M1*1,M2*1,M3*1,Yangi nom*2,M4*1,M6*1"); await still("xabar bilan");
+      // oldidan qo'shish, bo'sh mavzu saqlanmaydi, o'chirish va qaytarish
+      await page.click("[data-o=tt][data-v='4']"); await page.click("[data-l=bf]"); await page.click("[data-l=ok]"); assert.equal(await C("Robototexnika", "c.gplan.topics.length"), 40);
+      await page.fill("#o-tt", "Oraliq"); await page.keyboard.press("Enter"); assert.equal(await first("Robototexnika", 6), "M1*1,M2*1,M3*1,Yangi nom*2,Oraliq*1,M4*1");
+      await page.click("[data-o=tt][data-v='4']"); await page.click("[data-l=dl]"); assert.equal(await C("Robototexnika", "c.gplan.topics.length"), 40);
+      await page.click("[data-o=tundo]"); assert.equal(await C("Robototexnika", "c.gplan.topics[4].t"), "Oraliq");
+      // «Qaytarish» 7 soniyadan keyin yo'qoladi, o'rniga «Ro'yxat» qaytadi
+      await page.click("[data-o=tnew]"); await page.fill("#o-tt", "Oxirgi"); await page.click("[data-l=ok]"); assert.equal(await C("Robototexnika", "c.gplan.topics[41].t"), "Oxirgi");
+      await page.clock.runFor(7500); assert.equal(await page.locator("[data-o=tundo]").count(), 0);
+      await page.click("[data-o=go][data-v=roy]"); await still("Ro'yxat");
+      // pullik guruh: mavzusiz kunga ham mavzu yoziladi; reja boshqa guruhdan olinadi
+      await open("Ingliz tili"); await page.click("[data-o=go][data-v=mav]"); await still("bo'sh Mavzular");
+      await page.click("[data-o=tw][data-v=nus]"); await page.click(".g-dlg [data-k='0']"); await page.click("[data-tps='2026-12-10']"); await page.click("[data-save]");
+      assert.equal(await C("Ingliz tili", "[c.gplan.topics.length, c.gplan.start].join()"), "42,2026-12-10");
+      await C("Robototexnika", "c.gplan.topics[0].t = 'Boshqa'"); assert.equal(await C("Ingliz tili", "c.gplan.topics[0].t"), "M1", "nusxa mustaqil");
+      await page.click("[data-o=back]"); assert.match(await page.textContent(".o-tm"), /M1/);
+      await page.click(".o-tm"); await page.fill("#g-to", "Nazorat ishi"); await page.click("[data-save]"); assert.match(await page.textContent(".o-tm"), /Nazorat ishi/);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
@@ -3755,12 +3812,11 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
         await page.click("[data-o=go][data-v=dars]");
         assert.equal(await page.locator("[data-tgrpa]").count(), 1, "Darslar: «SI prompt»");
         await page.click("[data-o=back]"); await page.click("[data-o=go][data-v=huj]"); await page.click("[data-o=doc][data-v='1']"); await page.click("[data-o=see]");
-        await page.click("[data-tpv=plan]");
-        await page.click("[data-tpf=all]");
-        assert.equal(await page.locator("[data-tgrpa]").count(), 1, "«SI uchun prompt» tugmasi");
-        assert.equal(await page.locator("[data-tgrp1]").count(), 31, "har mavzu qatorida «Prompt» (30 mavzu, 31 dars)");
+        while (await page.locator(".tpt [data-o=back]").count()) await page.click(".tpt [data-o=back]");
         // bitta mavzu: avtomatik ma'lumotlar
-        await page.locator("[data-tgrp1]").nth(1).click();
+        await page.click("[data-o=go][data-v=mav]");
+        while (!(await page.locator("[data-o=tt][data-v='1']").count())) await page.click("[data-o=tpg][data-v='-1']");
+        await page.click("[data-o=tt][data-v='1']"); await page.click("[data-l=si]");
         await page.waitForSelector(".tgrp");
         assert.match(await page.textContent(".tgrp-hint b"), /^2-mashg'ulot/);
         let t = await txt();
@@ -3899,7 +3955,6 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       await page.click("[data-o=back]"); await page.click("[data-o=back]"); await page.click("[data-home]");
       await page.click(".g-gcard:has-text('Katta guruh')");
       await page.click("[data-o=go][data-v=dars]"); await page.click("[data-o=go][data-v=his]"); await page.click("[data-o=see]");
-      await page.click("[data-tpv=rep]");
       await page.click("[data-tprk=st]");
       await page.click("[data-tpst='nv']", {timeout: 1500}).catch(() => {});
       assert.equal(await page.locator("#g-rsel option").count(), 36);
