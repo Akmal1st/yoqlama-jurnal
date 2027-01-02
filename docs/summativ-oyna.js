@@ -167,7 +167,7 @@ const SMO = (() => {
     const em = a.R.filter((x) => !x.r.off && x.em != null && !filled(x.r)).length, pan = cur && side(X);
     const ib = (k, ic, l, cls = "", dis = "") => `<button type="button" class="so-ib ${cls}" data-sma="${k}" title="${l}" aria-label="${l}" ${dis}>${bi(ic)}</button>`;
     return `<div class="so-r2"><button type="button" class="so-ttl" data-sma="set" aria-label="Ish sozlamalari"><b>${esc(X.name)}</b><span>${fmt(X.date)} · ${nf(X.M)} ball</span>${bi("pencil")}</button>
-      ${X.w ? `<span class="so-sv" title="Ballar «Umumiy» sahifasiga o'zi yoziladi">${bi("check2")} Umumiyga yozildi</span>` : ""}<span class="sp"></span>
+      ${X.w ? `<span class="so-sv" title="Ballar «Chorak» sahifasida o'zi chiqadi">${bi("check2")} Chorakka yozildi</span>` : ""}<span class="sp"></span>
       <button type="button" class="so-b p" data-sma="go1">${bi("pencil-square")} Ball qo'yish</button>
       <div class="seg"><button type="button" data-sma="tab" data-v="tbl" class="${tab === "tbl" ? "on" : ""}">Jadval</button><button type="button" data-sma="tab" data-v="an" class="${tab === "an" ? "on" : ""}">Tahlil</button></div>
       ${ib("undo", "arrow-counterclockwise", "Oxirgi o'zgarishni bekor qilish", "so-ho", H.length ? "" : "disabled")}${ib("exp", "printer", "Chop etish va yuborish", "so-ho")}${ib("more", "three-dots", "Amallar")}${ib("help", "question-lg", "Belgilar ma'nosi", "so-ho")}</div>

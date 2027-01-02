@@ -106,7 +106,7 @@ const HEX = (() => {
     const c = X.c, q = +o.q, per = `${q}-chorak`, base = {who: label(c), doc: "BSB va CHSB", period: per};
     if (!qRange(q)) return {...base, empty: `${q}-chorak sanalari belgilanmagan`, emptyHint: "Sozlamalar → Dars kunlari va choraklar."};
     const S0 = sumData(c, q), {W, rows} = S0, N = S0.N, r = qRange(q);
-    if (!W.length) return {...base, empty: `${q}-chorakda BSB yoki CHSB ishlari yo'q`, emptyHint: "Jurnal → «Umumiy» sahifasida ish qo'shilgach, natijalar shu yerda chiqadi."};
+    if (!W.length) return {...base, empty: `${q}-chorakda BSB yoki CHSB ishlari yo'q`, emptyHint: "Jurnal → «Summativ tahlili»da ish qo'shilgach, natijalar shu yerda chiqadi."};
     const bp = bsbPartName(S0.works), nT = (t) => W.filter((x) => x.w.type === t).length, ql = S0.ql;
     const L = rows.map((x, i) => ({...x, i})); if (o.ord === "g") L.sort((a, b) => (b.r.complete ? b.r.total : -1) - (a.r.complete ? a.r.total : -1));
     const sc = (s, w) => { const v = (s.scores || {})[w.id]; return isNum(v) ? {v: fmtNum(v), n: v} : {v: "—", c: "g2"}; };

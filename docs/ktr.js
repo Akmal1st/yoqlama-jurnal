@@ -477,7 +477,7 @@ const KTR = (() => {
     const c = cls(), k = b.dataset.k, v = b.dataset.v, i = b.dataset.i !== undefined ? +b.dataset.i : -1, p = c.plan || {topics: []}, x = p.topics[i];
     if (!["dpop", "rmenu", "imp", "exp", "tgp"].includes(k)) closePop();
     switch (k) {
-      case "back": S.jpage = "j"; render(); window.scrollTo(0, 0); return;
+      case "back": S.jpage = "ch"; render(); window.scrollTo(0, 0); return;
       case "tab": st.tab = v; break;
       case "qf": st.qf = st.qf === +v ? 0 : +v; st.closed.delete(+v); break;
       case "flt": st.flt = v; break;

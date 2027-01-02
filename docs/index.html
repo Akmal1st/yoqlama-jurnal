@@ -47,6 +47,7 @@
 <link rel="stylesheet" href="taxminiy.css?v=193">
 <link rel="stylesheet" href="summativ.css?v=282">
 <link rel="stylesheet" href="summativ-oyna.css?v=282">
+<link rel="stylesheet" href="chorak.css?v=283">
 <link rel="stylesheet" href="loyiha.css?v=205">
 <link rel="stylesheet" href="funksiyalar.css?v=279">
 <link rel="stylesheet" href="kalit.css?v=213">
@@ -76,38 +77,39 @@
 <script src="dizayn.js?v=275"></script>
 <script src="anim.js?v=243"></script>
 <script src="eksport.js?v=278"></script>
-<script src="hisobotlar.js?v=255"></script>
-<script src="hisobot-eksport.js?v=237"></script>
+<script src="hisobotlar.js?v=283"></script>
+<script src="hisobot-eksport.js?v=283"></script>
 <script src="bosh-varaq.js?v=247"></script>
 <script src="davomat.js?v=221"></script>
 <script src="bsb-eksport.js?v=274"></script>
 <script src="bsb-exp.js?v=274"></script>
 <script src="bugun-arxiv.js?v=213"></script>
 <script src="bugun-tatil.js?v=207"></script>
-<script src="bugun.js?v=279"></script>
-<script src="funksiyalar.js?v=279"></script>
+<script src="bugun.js?v=283"></script>
+<script src="funksiyalar.js?v=283"></script>
 <script src="sozlamalar.js?v=274"></script>
-<script src="mezon.js?v=249"></script>
+<script src="mezon.js?v=283"></script>
 <script src="kriterial.js?v=250"></script>
 <script src="kriterial-chop.js?v=248"></script>
 <script src="baholash.js?v=252"></script>
 <script src="orindiq.js?v=256"></script>
-<script src="ktr.js?v=275"></script>
+<script src="ktr.js?v=283"></script>
 <script src="kunlik.js?v=274"></script>
 <script src="pdf-tg.js?v=274"></script>
 <script src="miniapp.js?v=277"></script>
 <script src="tg-umumiy.js?v=277"></script>
-<script src="arxiv.js?v=282"></script>
+<script src="arxiv.js?v=283"></script>
 <script src="emk-bir.js?v=197"></script>
 <script src="emk-server.js?v=273"></script>
 <script src="ota-emk.js?v=233"></script>
 <script src="boshlash.js?v=213"></script>
-<script src="taxminiy.js?v=282"></script>
-<script src="summativ.js?v=282"></script>
-<script src="summativ-oyna.js?v=282"></script>
-<script src="loyiha.js?v=282"></script>
+<script src="taxminiy.js?v=283"></script>
+<script src="summativ.js?v=283"></script>
+<script src="summativ-oyna.js?v=283"></script>
+<script src="chorak.js?v=283"></script>
+<script src="loyiha.js?v=283"></script>
 <script src="rejim.js?v=280"></script>
-<script src="yangilik.js?v=282"></script>
+<script src="yangilik.js?v=283"></script>
 <script src="saqlash.js?v=216"></script>
 <script src="sinx.js?v=235"></script>
 <script src="telegram.js?v=277"></script>
@@ -1379,7 +1381,7 @@ function putMark(c, si, date, nw, quiet) {
   if (preJoin(c, s, date)) { if (!quiet) toast(`${s.name} ${fmt(s.joined)} dan qo'shilgan — undan oldingi darslarga belgi qo'yilmaydi`); return false; }
   if (old === nw) return false;
   const sw = sumOn(c, date);
-  if (sw && gradesOf(nw).length && gradesOf(nw).join("/") !== gradesOf(old).join("/")) { if (!quiet || quiet === "batch") toast(`${fmt(date).slice(0, 5)} — ${sumTag(sw)} kuni: oddiy dars bahosi qo'yilmaydi, faqat yo'qlama. Ballni «Umumiy» sahifasiga kiriting.`); return false; }
+  if (sw && gradesOf(nw).length && gradesOf(nw).join("/") !== gradesOf(old).join("/")) { if (!quiet || quiet === "batch") toast(`${fmt(date).slice(0, 5)} — ${sumTag(sw)} kuni: oddiy dars bahosi qo'yilmaydi, faqat yo'qlama. Ballni «Summativ tahlili» sahifasiga kiriting.`); return false; }
   if (old && !isAdditive(old, nw) && isLocked()) { toast("🔒 Qo'yilgan baho himoyalangan. O'zgartirish uchun qulfni oching."); return false; }
   if (nw) s.marks[date] = nw; else delete s.marks[date];
   log(c, s, date, old, nw); ARX.note(c, s, date, old, nw); if (!quiet || quiet === "batch") pushUndo([{kind: "mark", c, s, key: date, old, nw}]); touchLock(); save();
@@ -1431,7 +1433,7 @@ function download(name, text, type = "application/json") {
 const initials = (n) => n.split(/\s+/).filter((p) => /\p{L}/u.test(p[0] || "")).slice(0, 2).map((p) => p[0].toUpperCase()).join("") || "?";
 
 /* ───────── holat va navigatsiya ───────── */
-const S = {page: "today", ci: 0, sel: null, jpage: "j", lesson: null, step: 0, sec: 0, rep: {ci: 0, per: "cur"}};
+const S = {page: "today", ci: 0, sel: null, jpage: "ch", lesson: null, step: 0, sec: 0, rep: {ci: 0, per: "cur"}};
 const ICONS = {
   today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
   journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>',
@@ -1472,7 +1474,7 @@ function renderNav() {
   $("#tabbar").innerHTML = navs; RJM.bindMode($("#side"));
   document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => {
     // «Jurnal» — faqat sinflar; guruhdan o'tilsa birinchi sinf ochiladi
-    if (b.dataset.go === "journal" && isGrp(D.classes[S.ci])) { const r = D.classes.findIndex((c) => !isGrp(c)); if (r < 0) return go("today"); S.ci = r; S.jpage = "j"; }
+    if (b.dataset.go === "journal" && isGrp(D.classes[S.ci])) { const r = D.classes.findIndex((c) => !isGrp(c)); if (r < 0) return go("today"); S.ci = r; S.jpage = "ch"; }
     // telefonda «Sozlamalar» avval bo'limlar ro'yxatini ochadi (sozlamalar.js)
     if (b.dataset.go === "settings" && SZL.phone()) S.sec = -1;
     go(b.dataset.go);
@@ -1500,7 +1502,7 @@ function cmdItems() {
     {ic: "❔", t: "Yordam — shu sahifa", s: "Amal", run: () => helpDialog()});
   if (UNDO.length) it.push({ic: "↶", t: "Oxirgi o'zgarishni bekor qilish", s: "Ctrl+Z", run: undoLast});
   if (tgOn()) it.push({ic: "✈️", t: "Telegram'ga hozir yuborish", s: "Amal", run: () => tgAction("tgsend")});
-  D.classes.forEach((x, ci) => !isGrp(x) && it.push({ic: "📒", t: label(x), s: "Sinf", run: () => { S.ci = ci; S.jpage = "j"; go("journal"); }}));
+  D.classes.forEach((x, ci) => !isGrp(x) && it.push({ic: "📒", t: label(x), s: "Sinf", run: () => { S.ci = ci; S.jpage = "ch"; go("journal"); }}));
   D.classes.forEach((x, ci) => x.students.forEach((st) => it.push({ic: "👤", t: st.name, s: label(x), run: () => studentCard(ci, st.name)})));
   return it;
 }
@@ -1561,7 +1563,7 @@ const HELP = [
     ["Baho qo'yish", "Katakni bosing, pastdagi tugmalardan baho yoki S/DQ/K/KQ ni tanlang. Klaviatura: 1–9, 0 (=10), S, D, K, Q; o'qlar bilan yuring. Xato bo'lsa — ↶ (Ctrl+Z)."],
     ["Ko'rinish", "Kun / Hafta / Oy / Chorak. «Kompakt» — butun chorak bitta ekranda. Telefonda ismlar qisqa chiqadi."],
     ["«Yana ▾» menyusi", "Barcha qo'shimcha amallar bo'limlarga ajratilgan, tepada qidiruv bor. Keraksizlarini Sozlamalar → «🧩 Funksiyalar»dan yashirish mumkin."],
-    ["Umumiy, Summativ tahlili va Yillik", "«Umumiy» sahifasida summativ ishlar (BSB, CHSB, Loyiha ishi) ballari, «Summativ tahlili»da ish turini tanlab topshiriqlar (test) bo'yicha tahlil, «Yillik»da chorak va yillik baholar."],
+    ["Chorak, Summativ tahlili va Yillik", "«Chorak» faqat ko'rsatadi: har o'quvchining kundalik baholari, davomati, BSB/CHSB ballari va chorak bahosi bir qatorda, kunlik jadval «Kunlar» tugmasida. Ballar «Summativ tahlili»da, chorak va yillik baholar «Yillik»da qo'yiladi."],
     ["Himoya", "Qo'yilgan bahoni o'zgartirish uchun qulfni ochish kerak (yon paneldagi tugma). Parol Sozlamalar → Himoya'da."],
   ]],
   ["lesson", "▶ Darsni boshlash", [
@@ -1679,7 +1681,6 @@ function bindWelcome(m) { BSH.bind(m); }
 
 /* ───────── 2. Jurnal ───────── */
 function visDates(c) { const [lo, hi] = vRange(); return c.dates.filter((d) => lo <= d && d <= hi); }
-const JSORT = [["list", "Ro'yxat tartibida"], ["avgd", "O'rtacha baho: yuqoridan"], ["avga", "O'rtacha baho: pastdan"], ["atta", "Davomat: pastdan"]];
 // jurnal qatorlari tartibi (o'quvchi indekslari) — klaviatura bilan yurish ham shu tartibda
 function jOrder(c, rows) {
   const k = S.jsort || "list", idx = c.students.map((_, i) => i); if (k === "list" || !rows) return idx;
@@ -1688,7 +1689,7 @@ function jOrder(c, rows) {
 }
 function jFilter(root) {
   const q = normName(S.jq || ""); let n = 0;
-  root.querySelectorAll("table.j tr[data-q], .drow[data-q], .kr-t tr[data-q], .bh-r[data-q]").forEach((tr) => { const ok = !q || tr.dataset.q.includes(q); tr.style.display = ok ? "" : "none"; n += ok; });
+  root.querySelectorAll("table.j tr[data-q], .ck-t tr[data-q], .drow[data-q], .kr-t tr[data-q], .bh-r[data-q]").forEach((tr) => { const ok = !q || tr.dataset.q.includes(q); tr.style.display = ok ? "" : "none"; n += ok; });
   const ft = root.querySelector("table.j tr.ft"); if (ft) ft.style.display = q ? "none" : "";
 }
 function colStat(c, d) {
@@ -1710,8 +1711,9 @@ function colMenu(ci, d) {
       ${grp ? (!x && ed ? `<button class="btn" data-ok title="Belgisiz qolganlarning hammasiga «dars o'tildi»">✓ Qolganlarga o'tildi</button>` : "")
         : `${!x && ed && !absent.length && !c.att_ok.includes(d) ? `<button class="btn" data-ok title="Hech kim qoldirmagan — yo'qlama tugadi">✓ Hamma keldi</button>` : ""}
       ${!x && c.att_ok.includes(d) ? `<span class="ok">✓ Yo'qlama: hamma kelgan</span>` : ""}`}
-      <button class="btn" data-x2>${x ? "↺ Dars kuni qilish" : "✕ Dars yo'q (X)"}</button><span class="sp"></span><button class="btn" data-cl>Yopish</button></div>`, (mm, close) => {
+      ${S.page === "journal" && V.mode !== "day" ? `<button class="btn" data-od>Shu kunni ochish</button>` : ""}<button class="btn" data-x2>${x ? "↺ Dars kuni qilish" : "✕ Dars yo'q (X)"}</button><span class="sp"></span><button class="btn" data-cl>Yopish</button></div>`, (mm, close) => {
     $("[data-cl]", mm).onclick = () => close();
+    { const od = $("[data-od]", mm); if (od) od.onclick = () => { close(); CHK.openDay(d); }; }
     $("[data-x2]", mm).onclick = () => { close(); toggleX(c, d); };
     const sv = $("[data-sv]", mm); if (sv) sv.onclick = () => {
       const tp = $("#cmt", mm).value.trim(), hw = $("#cmh", mm).value.trim(), nl = Object.assign({}, c.lessons[d] || {}, {topic: tp, hw});
@@ -1749,12 +1751,14 @@ const ACH_PL = ["1-o'rin", "2-o'rin", "3-o'rin", "Faxriy yorliq", "Ishtirok"];
 const monthOf = (d) => d.slice(0, 7);
 const monthName = (m) => `${MONTHS[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
 const shiftMonth = (m, n) => iso(new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1)).slice(0, 7);
-const JPAGES = ["j", "sum", "year", "sm", "bsb", "chsbt", "ktr"];   // "bsb" / "chsbt" — eski sahifalar (endi «Summativ tahlili» — summativ.js)
+const JPAGES = ["ch", "j", "sum", "year", "sm", "bsb", "chsbt", "ktr"];   // "bsb" / "chsbt" — eski sahifalar (endi «Summativ tahlili» — summativ.js)
 function pageJournal(m) {
   if (!D.classes.some((c) => !isGrp(c))) { go("today"); return; }
   S.ci = Math.min(S.ci, D.classes.length - 1);
   if (isGrp(D.classes[S.ci])) S.ci = D.classes.findIndex((c) => !isGrp(c));
-  if (!JPAGES.includes(S.jpage)) S.jpage = "j";
+  if (!JPAGES.includes(S.jpage)) S.jpage = "ch";
+  if (S.jpage === "ch") return CHK.page(m);   // «Chorak» — chorak.js / chorak.css
+  // eski «Umumiy» sahifasi: menyudan olib tashlangan (2027-01-02), ball kiritish qoidalari testlarda tekshiriladi
   if (S.jpage === "sum") { pageSum(m); return ARX.decorate(m, D.classes[S.ci]); }
   if (S.jpage === "year") { pageYear(m); return ARX.decorate(m, D.classes[S.ci]); }
   if (S.jpage === "sm") return SMV.page(m);
@@ -1768,9 +1772,9 @@ function pageJournal(m) {
   // o'rtacha va davomat ustuni: ko'rinishda ikki chorak bo'lsa (hafta/oy chegarada) — faqat oxirgi chorak darslari, choraklar aralashmaydi
   const jhi = ds[ds.length - 1] || t, jq = quarterOf(jhi), jlo = jq && qRange(jq)[0] > (ds[0] || t) ? qRange(jq)[0] : ds[0] || t;
   const {rows} = reportRows(c, jlo, jhi), order = S.jord = jOrder(c, rows);
-  const [plo, phi, pq] = periodNow(); const riskWhy = new Map(grp ? [] : reportRows(c, plo, phi, pq).rows.filter((r) => r.why.some((w) => !w.startsWith("baholar soni"))).map((r) => [r.name, r.why]));
-  const modes = viewModes().map(([k, n]) => `<button class="${V.mode === k ? "on" : ""}" data-mode="${k}">${n}</button>`).join("");
-  let head = `<tr><th class="nm">O'quvchi</th>`;
+  const [plo, phi, pq] = CHK.period(jhi); const riskWhy = new Map(grp || plo > phi ? [] : reportRows(c, plo, phi, pq).rows.filter((r) => r.why.some((w) => !w.startsWith("baholar soni"))).map((r) => [r.name, r.why]));
+  const jo = S.jsort || "list", so = (k, n, a) => `<button type="button" data-jso="${k}">${n}<small>${a}</small></button>`;
+  let head = `<tr><th class="nm"><button type="button" data-jso="list" title="Ro'yxat tartibida">O'quvchi</button></th>`;
   ds.forEach((d, i) => {
     const sc = S.sel && S.sel[1] === d ? "selc" : "";
     const x = isNoLesson(c, d), mo = V.mode === "quarter" && (i === 0 || ds[i - 1].slice(5, 7) !== d.slice(5, 7));
@@ -1779,11 +1783,15 @@ function pageJournal(m) {
     const les = c.lessons[d]; const tip = les ? `Mavzu: ${les.topic || "—"}${les.hw ? "\nUy vazifasi: " + les.hw : ""}` : "";
     head += `<th class="d ${d === t ? "today" : ""} ${x ? "x" : ""} ${sw ? "bsbd" : ""} ${mo ? "m" : ""} ${sc}" data-col="${d}" title="${sw ? `${sumTag(sw)} kuni — faqat yo'qlama, baho qo'yilmaydi\n` : ""}${esc(tip ? tip + "\n" : "")}Bosing: mavzu, «hamma keldi», ustun xulosasi">${top}${les && d !== t ? "•" : ""}<small>${sub}</small></th>`;
   });
-  head += `${grp ? "" : "<th>O'rt.</th>"}<th>Dav.</th></tr>`;
+  head += `${grp ? "" : `<th class="v">${so(jo === "avgd" ? "avga" : "avgd", "O'rt.", jo === "avgd" ? "▼" : jo === "avga" ? "▲" : "")}</th>`}<th class="v">${so(jo === "atta" ? "list" : "atta", "Dav.", jo === "atta" ? "▲" : "")}</th></tr>`;
+  // xulosa va filtrlar (chorak.js): «E'tibor kerak» — shu chorak bo'yicha xavfdagilar
+  const risky = new Set(c.students.map((_, i) => i).filter((i) => riskWhy.has(c.students[i].name))), marks = rows.flatMap((r) => r.avg !== null ? [r.avg] : []), atts = rows.flatMap((r) => r.att !== null ? [r.att] : []), mean = (L) => L.reduce((a, b) => a + b, 0) / L.length;
+  const sumO = {on: ds.length > 0, st: [marks.length && [mean(marks).toFixed(1), "o'rtacha"], atts.length && [Math.round(mean(atts)) + "%", "davomat"]].filter(Boolean), f: {rk: ["E'tibor kerak", risky]}};
+  const sumH = CHK.daySum(c, sumO), vis = CHK.keep(sumO);
   let body = "";
-  order.forEach((si) => {
+  order.filter(vis).forEach((si) => {
     const s = c.students[si], r = rows[si];
-    // xavf ostidagi o'quvchi: tartib raqami qizil, butun qator och qizil fonda
+    // xavf ostidagi o'quvchi: faqat tartib raqami qizil (baho ranglari ko'rinib tursin), sababi — filtrda va ism ustida
     const rw = riskWhy.get(s.name);
     body += `<tr class="${S.sel && S.sel[0] === si ? "cur" : ""} ${rw ? "risk" : ""}" data-q="${esc(normName(s.name))}"><td class="nm" data-st="${si}" title="${esc(s.name)}${rw ? ` — ⚠ xavf: ${esc(rw.join("; "))}` : ""} — kartochkani ochish"><i>${si + 1}</i>${s.star ? "⭐ " : ""}${nmHtml(s.name)}</td>`;
     ds.forEach((d, di) => {
@@ -1805,12 +1813,11 @@ function pageJournal(m) {
     });
     body += `${grp ? "" : "<td></td>"}<td></td></tr>`;
   }
-  const tools = ds.length ? `${jTools(c)}<button class="btn jonlyb" data-jonly title="${S.jonly ? "Yon panel va kartalarni qaytarish (Esc)" : "Yon panel va kartalarni yashirib, jadvalga butun ekranni berish"}">${S.jonly ? "✕ Oddiy ko'rinish" : "⛶ Faqat jadval"}</button>` : "";
+  const full = ds.length ? `<button class="btn jonlyb ck-ib" data-jonly title="${S.jonly ? "Yon panel va kartalarni qaytarish (Esc)" : "Faqat jadval: butun ekran"}" aria-label="${S.jonly ? "Oddiy ko'rinish" : "Faqat jadval"}">${S.jonly ? "✕" : "⛶"}</button>` : "";
   if (!grp) document.body.classList.toggle("jonly", !!S.jonly && ds.length > 0);
   m.innerHTML = `<div class="vcol" style="gap:12px">
-    ${jHead(perNav(), "", tools)}${ARX.banner(c, ds)}
-    ${ds.length ? `<div class="tblwrap" id="tw"><table class="j">${head}${body}</table></div>` : `<div class="card muted">Tanlangan davrda dars sanalari yo'q. «⋯ → Sana qo'shish (dars kunlari bo'yicha)» yoki «Sozlamalar → Dars kunlari va choraklar».</div>`}
-    ${ds.length ? `<p class="muted jhint" style="margin:0">Katakni bossangiz o'sha kunning kunlik rejimi ochiladi: belgi va baho shu yerda qo'yiladi.</p>` : ""}
+    ${jHead(CHK.nav(c, full))}${ARX.banner(c, ds)}${sumH}
+    ${ds.length ? `<div class="tblwrap" id="tw"><table class="j ckj ${ds.length > 16 ? "ti" : ""}" style="--k:${ds.length}">${head}${body}</table></div>` : `<div class="card muted">Tanlangan davrda dars sanalari yo'q. «⋯ → Sana qo'shish (dars kunlari bo'yicha)» yoki «Sozlamalar → Dars kunlari va choraklar».</div>`}
     ${grp || !(vRange()[0] <= todayIso() && todayIso() <= vRange()[1]) ? "" : todayCard(c)}
 </div>`;
   bindJHead(m);
@@ -1818,10 +1825,11 @@ function pageJournal(m) {
   $("[data-now]", m).onclick = () => { V.anchor = todayIso(); render(); scrollToday(); };
   m.querySelectorAll("td.nm[data-st]").forEach((td) => td.onclick = () => studentCard(S.ci, c.students[+td.dataset.st].name));
   m.querySelectorAll("th[data-col]").forEach((th) => th.onclick = () => colMenu(S.ci, th.dataset.col));
-  bindJTools(m);
+  CHK.bindSearch(m); CHK.bindSum(m);
+  m.querySelectorAll("[data-jso]").forEach((b) => b.onclick = () => { S.jsort = b.dataset.jso; render(); });
   { const jo = $("[data-jonly]", m); if (jo) jo.onclick = () => { S.jonly = !S.jonly; render(); }; }
-  // katakni bosish: o'sha kunning kunlik rejimi ochiladi (belgi va baho shu yerda qo'yiladi)
-  m.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => { V.mode = "day"; V.anchor = b.dataset.c.split("|")[1]; render(); });
+  // katakni bosish: shu dars haqida oyna, undan «Shu kunni ochish»
+  m.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => { const [i, d] = b.dataset.c.split("|"); CHK.cell(c, +i, d); });
   if (!grp) { fitJournal(m); requestAnimationFrame(() => { if (document.body.contains(m)) fitJournal(m); }); }
   window.onscroll = null;
 }
@@ -1883,12 +1891,12 @@ function widenJournal(tw) {
 }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.jonly && document.body.classList.contains("jonly") && !document.querySelector(".modal")) { S.jonly = false; render(); } });
 window.addEventListener("resize", () => { clearTimeout(fitJournal.t); fitJournal.t = setTimeout(() => { if (FITM && document.body.contains(FITM) && $("#tw", FITM)) fitJournal(FITM); }, 120); });
-/* jurnal sarlavhasi: 1-qator sinf va amallar, 2-qator davr, 3-qator bo'limlar + qidiruv */
-function jHead(per, row2 = "", tools = "") {
-  return `<div class="jhead" style="${ccOf(S.ci)}">
-    <div class="hrow jr1">${classChips()}<span class="sp"></span>${per}${UNDO.length ? `<button class="btn" data-undo title="Bekor qilish (Ctrl+Z)">↶</button>` : ""}<button class="btn btn-primary" data-start>▶ <span class="lg">Darsni boshlash</span><span class="sh">Dars</span></button><button class="btn more" data-more title="Yana: boshqa amallar" aria-label="Yana">⋯</button></div>
-    ${row2 ? `<div class="hrow jr2">${row2}</div>` : ""}
-    <div class="hrow jr3">${jpSeg()}<span class="sp"></span>${tools}</div></div>`;
+/* jurnal sarlavhasi: sinf va amallar, bo'limlar, keyin sahifaning o'z qatori (chorak yoki davr — chorak.js) */
+function jHead(bar, row2 = "") {
+  return `<div class="jhead ck-hd" style="${ccOf(S.ci)}">
+    <div class="hrow jr1">${classChips()}<span class="sp"></span>${UNDO.length ? `<button class="btn" data-undo title="Bekor qilish (Ctrl+Z)" aria-label="Bekor qilish">↶</button>` : ""}<button class="btn btn-primary" data-start>▶ <span class="lg">Darsni boshlash</span><span class="sh">Dars</span></button><button class="btn more" data-more title="Yana: boshqa amallar" aria-label="Yana">⋯</button></div>
+    <div class="hrow jr3">${jpSeg()}</div>${bar}
+    ${row2 ? `<div class="hrow jr2">${row2}</div>` : ""}</div>`;
 }
 // davr: ‹ [📅 Oktabr 2026 · Oy ▾] › Bugun
 function perNav() {
@@ -1900,6 +1908,7 @@ function bindJHead(m) {
   m.querySelectorAll("[data-start]").forEach((b) => b.onclick = () => startLesson(S.ci));
   $("[data-more]", m).onclick = moreMenu;
   const pb = $("[data-per]", m); if (pb) pb.onclick = () => perPop(pb);
+  bindView(m);
 }
 // davr oynasi: rejim (Kun/Hafta/Oy/Chorak) va oy taqvimi — nuqta dars kuni, bosilgan sana «Kun»da ochiladi
 function perPop(btn) {
@@ -1927,15 +1936,6 @@ function perPop(btn) {
   const r = btn.getBoundingClientRect(), w = el.offsetWidth;
   el.style.top = r.bottom + 8 + "px"; el.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8)) + "px";
   document.addEventListener("mousedown", out, true); document.addEventListener("keydown", esc2, true);
-}
-function jTools(c) {
-  if (c.students.length <= 5) return "";
-  return `<div class="hrow jtools"><input class="form-control" type="search" id="jq" placeholder="🔍 O'quvchini qidirish" value="${esc(S.jq || "")}" aria-label="O'quvchini qidirish">
-    <select id="jsort" aria-label="Tartib">${JSORT.map(([k, n]) => `<option value="${k}" ${(S.jsort || "list") === k ? "selected" : ""}>${n}</option>`).join("")}</select></div>`;
-}
-function bindJTools(m) {
-  const jq = $("#jq", m); if (jq) { jq.oninput = () => { S.jq = jq.value; jFilter(m); }; jFilter(m); }
-  const js = $("#jsort", m); if (js) js.onchange = () => { S.jsort = js.value; render(); };
 }
 // sinf tanlash oynasi: sinflar guruhlab, har birida fanlari
 function classPicker() {
@@ -1971,7 +1971,7 @@ function dayState(c, d) {
 function pageDay(m) {
   const c = D.classes[S.ci], t = todayIso(), d = dayDate(c); S.sel = null;
   if (!d) {
-    m.innerHTML = `<div class="vcol" style="gap:12px">${jHead(perNav())}<div class="card muted">Bu sinfda dars sanalari yo'q. «Sozlamalar → Dars kunlari va choraklar»da dars kunlarini belgilang.</div></div>`;
+    m.innerHTML = `<div class="vcol" style="gap:12px">${jHead(CHK.nav(c))}<div class="card muted">Bu sinfda dars sanalari yo'q. «Sozlamalar → Dars kunlari va choraklar»da dars kunlarini belgilang.</div></div>`;
     bindJHead(m); m.querySelectorAll("[data-sh]").forEach((b) => b.onclick = () => { vShift(+b.dataset.sh); render(); }); $("[data-now]", m).onclick = () => { V.anchor = t; render(); }; return;
   }
   V.anchor = d;
@@ -1979,7 +1979,7 @@ function pageDay(m) {
   const strip = L.slice(from, from + 8).map((x) => { const [k, lb] = dayState(c, x);
     return `<button class="dday ${x === d ? "on" : ""} ${x === t ? "today" : ""} ${k}" data-dd="${x}" title="${fmt(x)} · ${WD_FULL[pyWd(x)]}${lb ? " · " + lb : ""}"><small>${WD[pyWd(x)]}</small><b>${+x.slice(8)}</b><i>${lb}</i></button>`; }).join("");
   const x = isNoLesson(c, d), ed = canEdit(d) && !x, l = c.lessons[d] || {};
-  const [plo, phi, pq] = periodNow(), pr = reportRows(c, plo, phi, pq).rows, order = S.jord = jOrder(c, pr);
+  const [plo, phi, pq] = CHK.period(d), pr = reportRows(c, plo, phi, pq).rows, order = S.jord = jOrder(c, null);
   const sw = sumOn(c, d), grp = isGrp(c), gon = feat("dgrade"), roA = !grp && !x && !gon, ro = roA && !sw, nu = !grp && !sw && !x && gon, kr = nu && BHL.view() === "tab", risk = new Set(grp ? [] : pr.filter((r) => r.why.some((w) => !w.startsWith("baholar soni"))).map((r) => r.name));
   const absentOf = () => c.students.filter((s) => ["s", "dq", "k", "ox"].includes(attPart(s.marks[d] || "")));
   const btn = (cls, data, v, on, title) => { const col = on && markColors(v), base = markColors(v); return `<button class="${cls} ${on ? "on" : ""}" ${data} style="${base ? `--c:${esc(base[0])};` : ""}${col ? `background:${col[0]};color:${col[1]};border-color:transparent` : ""}"${title ? ` title="${title}"` : ""}>${GRP_ATT[v] ? `${GRP_ATT[v][1]} ${GRP_ATT[v][2]}` : v.toUpperCase()}</button>`; };
@@ -2003,7 +2003,11 @@ function pageDay(m) {
   };
   // moslashuvchan baholash (baholash.js): ro'yxat / bitta o'quvchi / jadval (kriterial.js)
   const bhCtx = {ed, risk, order};
-  const rows = nu ? "" : order.map(rowHtml).join("");
+  // faqat ko'rish holatida: xulosa va filtrlar (chorak.js)
+  const iset = (fn) => new Set(c.students.map((_, i) => i).filter((i) => fn(c.students[i].marks[d] || "", c.students[i])));
+  const sumO = {on: roA && !x && d <= t, st: [], f: {rk: ["E'tibor kerak", iset((_, s) => risk.has(s.name))], ab: ["Kelmagan, kech", iset((mk) => attPart(mk) || lateOf(mk))], ...(ro ? {ng: ["Bahosiz", iset((mk) => !gradesOf(mk).length)]} : {})}};
+  const sumH = CHK.daySum(c, sumO), vis = sumO.on ? CHK.keep(sumO) : () => true;
+  const rows = nu ? "" : order.filter(vis).map(rowHtml).join("");
   const tile = (k, v) => `<div><small>${k}</small><b>${v}</b></div>`;
   const statsHtml = () => { const absent = absentOf(), cs = colStat(c, d); return grp ? tile("O'tildi", c.students.filter((s) => s.marks[d] === "ot").length) + tile("O'tilmadi", absent.length)
     : tile("Keldi", `${c.students.length - absent.length - c.students.filter((s) => s.marks[d] === "ch").length} / ${c.students.length}`) + tile("Qoldirgan", absent.length) + tile("Baholar", cs.n) + tile("O'rtacha", cs.avg !== null ? cs.avg.toFixed(1) : "—"); };
@@ -2012,9 +2016,9 @@ function pageDay(m) {
           ${!x && c.att_ok.includes(d) ? `<span class="ok">✓ Yo'qlama tugagan</span>` : ""}`}
           <button class="btn" data-colm>⋯ Dars menyusi</button>`; };
   m.innerHTML = `<div class="vcol" style="gap:12px">
-    ${jHead(perNav(), `<div class="dstrip">${strip}</div>`, jTools(c))}${ARX.banner(c, [d])}
+    ${jHead(CHK.nav(c), `<div class="dstrip">${strip}</div>`)}${ARX.banner(c, [d])}${sumH}
     <div class="dview ${kr ? "krw" : ""}">
-      ${nu ? `<div class="bh-col">${BHL.main(c, d, bhCtx)}${kr ? `<div class="dlist ${ed ? "" : "ro"} kr">${KRT.view(c, d, krCtx)}</div>` : ""}</div>` : `<div class="dlist ${ed ? "" : "ro"}">${sw && !x ? `<div class="warn" style="padding:10px 14px">📝 ${sumTag(sw)} kuni${sw.title ? ` («${esc(sw.title)}»)` : ""}: oddiy dars o'tilmaydi — faqat yo'qlama. Ballar «Umumiy» sahifasida.</div>` : ""}${roA ? `<div class="dsync"><span>📥 ${sw ? "Yo'qlama" : "Baho va yo'qlama"} <b>eMaktab</b>'dan — faqat ko'rish</span><button class="btn btn-sm" data-dgon title="Sozlamalar → Funksiyalar → Kundalik baholash va yo'qlama">✏️ Qo'yishni yoqish</button></div>` : ""}${x ? `<div class="muted" style="padding:14px">${fmt(d)} — dars yo'q (X). «Dars menyusi»dan dars kuni qilishingiz mumkin.</div>` : rows}</div>`}
+      ${nu ? `<div class="bh-col">${BHL.main(c, d, bhCtx)}${kr ? `<div class="dlist ${ed ? "" : "ro"} kr">${KRT.view(c, d, krCtx)}</div>` : ""}</div>` : `<div class="dlist ${ed ? "" : "ro"} ${roA ? "two" : ""}">${sw && !x ? `<div class="warn" style="padding:10px 14px">📝 ${sumTag(sw)} kuni${sw.title ? ` («${esc(sw.title)}»)` : ""}: oddiy dars o'tilmaydi — faqat yo'qlama. Ballar «Summativ tahlili»da.</div>` : ""}${roA ? `<div class="dsync"><span>📥 ${sw ? "Yo'qlama" : "Baho va yo'qlama"} <b>eMaktab</b>'dan — faqat ko'rish</span><button class="btn btn-sm" data-dgon title="Sozlamalar → Funksiyalar → Kundalik baholash va yo'qlama">✏️ Qo'yishni yoqish</button></div>` : ""}${x ? `<div class="muted" style="padding:14px">${fmt(d)} — dars yo'q (X). «Dars menyusi»dan dars kuni qilishingiz mumkin.</div>` : rows}</div>`}
       <aside class="dinfo" aria-label="Dars">
         <div class="card vcol"><b>${WD_FULL[pyWd(d)]}, ${fmt(d)}${d === t ? " · bugun" : ""}</b>
           ${x ? `<span class="muted">Dars yo'q (X)</span>` : `<label class="vcol"><span class="muted">Mavzu</span><input class="form-control" type="text" id="dmt" value="${esc(l.topic || "")}" placeholder="Dars mavzusi" ${ARX.dateLocked(d, c) ? "readonly" : ""}></label>
@@ -2026,7 +2030,7 @@ function pageDay(m) {
         <div class="hrow wrap dacts" style="gap:8px">${actsHtml()}</div>
         <p class="muted dtip">${grp ? "Har o'quvchiga: «✓ O'tildi» yoki «✗ O'tilmadi». Uyida o'qiydiganlarga faqat «o'tildi» darslar hisoblanadi. Belgini qayta bossangiz o'chadi." : kr ? "Katakni bosing: bo'sh → + → − → bo'sh. Kompyuterda katakni tanlab + yoki − yozing (keyingi o'quvchiga o'tadi), Del — tozalash. Sarlavhadagi deskriptorni yoki ism yonidagi ⋯ ni bosing — ustun/qatorni to'ldirish. 9 tasi belgilansa baho jurnalga tushadi." : nu ? "Baho katagini bosing — baho oynasi ochiladi. Usul dars turidan olinadi (Tez 1–10, 6 + 4 yoki +/−), oynada boshqasiga o'tish mumkin. «✓» — yo'qlama. Kelgan o'quvchiga hech narsa bosmang — bo'sh qolsa «keldi» hisoblanadi." : roA ? "Yo'qlama va baholar eMaktab bilan sinxronlangan (yangilash — «🔄 eMaktab'dan yangilash»). «✓» — kelgan. Qo'yish: Sozlamalar → Funksiyalar → «Kundalik baholash va yo'qlama»." : "Yo'qlama chapda, baho o'ngda. Kelgan o'quvchiga hech narsa bosmang — bo'sh qolsa «keldi» hisoblanadi. Belgini qayta bossangiz o'chadi."}</p>
       </aside></div></div>`;
-  bindJHead(m); bindJTools(m);
+  bindJHead(m); CHK.bindSearch(m); CHK.bindSum(m);
   m.querySelectorAll("[data-sh]").forEach((b) => b.onclick = () => { V.anchor = L[Math.min(Math.max(i + +b.dataset.sh, 0), L.length - 1)]; render(); });
   $("[data-now]", m).onclick = () => { V.anchor = t; render(); };
   m.querySelectorAll("[data-dd]").forEach((b) => b.onclick = () => { V.anchor = b.dataset.dd; render(); });
@@ -2142,7 +2146,7 @@ const FEATS = [
   ["vquarter", "📚 Chorak rejimi", "Jurnalda butun chorak jadvali"],
   ["timer", "⏳ Dars taymeri", "Darsda qolgan vaqt (dars jadvali qo'ng'irog'idan yoki 45 daqiqa), 5 daqiqa qolganda ogohlantirish"],
   ["absmsg", "✉ Kelmaganlar ota-onasiga xabar", "Yo'qlamadan keyin har kelmaganga tayyor matn, Telegram yoki SMS"],
-  ["dgrade", "✏️ Kundalik baholash va yo'qlama", "Jurnal → Kundalik: baho va yo'qlama qo'yish (Tez 1–10, 6 + 4, +/−; S, DQ, K, KQ, CH). O'chiq bo'lsa kundalikda eMaktab bilan sinxronlangan baho va yo'qlama faqat ko'rinadi"],
+  ["dgrade", "✏️ Kundalik baholash va yo'qlama", "Jurnal → Chorak → Kunlar: baho va yo'qlama qo'yish (Tez 1–10, 6 + 4, +/−; S, DQ, K, KQ, CH). O'chiq bo'lsa kundalikda eMaktab bilan sinxronlangan baho va yo'qlama faqat ko'rinadi"],
   ["goal", "🎯 Maqsad bahosi", "Chorak natijasida: keyingi baho (5, 4 yoki 3) uchun yana qancha ball yoki «10» kerak"],
 ];
 const SIMPLE_OFF = ["call", "groups", "seats", "attmodes", "debts", "timer"];
@@ -2150,7 +2154,7 @@ const SIMPLE_OFF = ["call", "groups", "seats", "attmodes", "debts", "timer"];
 // 2026-12-26: Navbatchi (duty), BSB/CHSB yaqinlashmoqda (bsbrem — «Yaqin kunlarda» 7 kun oldin ko'rsatadi) — ma'lumoti saqlanadi
 const FEAT_GONE = new Set(["act", "week", "ish", "duty", "bsbrem"]);   // "ish" — Dars ishlanma olib tashlandi (Akmal, 2026-11-14)
 // sukut bo'yicha o'chiq funksiyalar (Akmal, 2026-11-11): foydalanuvchi o'zi yoqadi — D.web.on = {id: 1}
-// «Kundalik baholash» ham (Akmal, 2026-11-15): Jurnal → Kundalik qismida eMaktab bilan sinxronlangan baholar turadi, baho qo'yish yoqilgandagina
+// «Kundalik baholash» ham (Akmal, 2026-11-15): Jurnal → Chorak → Kunlar qismida eMaktab bilan sinxronlangan baholar turadi, baho qo'yish yoqilgandagina
 const FEAT_OPTIN = new Set(["otaemk", "dgrade"]);
 // «Ota-onalar eMaktab'i» faqat «Kelajak soati» (ruscha «Час будущего») fani bor sinflarda (Akmal, 2026-11-11):
 // shu sinf nomidagi istalgan jurnalda (masalan 7-A · Matematika ham) chiqadi, chunki bu fan sinf rahbarida bo'ladi
@@ -2202,7 +2206,8 @@ async function moreMenu() {
       !isGrp(c) && (TGU.adm() || feat("otaemk") && ksClass(c)) && typeof OTE !== "undefined" && [`🔑 eMaktab'ga kirish · ${OTE.count(c)}/${c.students.length}`, () => OTE.open(S.ci)],
     ]],
     ["Baholash", [
-      ["📊 Umumiy (summativ ballar)", () => { S.jpage = "sum"; render(); }],
+      ["📊 Chorak (ballar va baholar)", () => { S.jpage = "ch"; render(); }],
+      ["❔ Baho qanday chiqadi", () => CHK.rule()],
       ["🔍 BSB tahlili", () => { S.jpage = "sm"; S.smt = "bsb"; render(); }],
       ["📝 CHSB testi", () => { S.jpage = "sm"; S.smt = "chsb"; render(); }],
       ["⭐ Loyiha ishi", () => { S.jpage = "sm"; S.smt = "loyiha"; render(); }],
@@ -2335,7 +2340,7 @@ function pageLesson(m) {
   m.innerHTML = `<div class="vcol" style="gap:12px"><div class="hrow"><button class="btn btn-sm" data-exit>‹ Chiqish</button>
     <div class="vcol sp" style="gap:0"><h2>${esc(label(c))}</h2><span class="muted">${longDate(t)}${les.topic ? " · " + esc(les.topic) : ""}</span></div>
     <div class="steps">${steps}</div></div>
-    ${sw ? `<p class="warn" style="margin:0">📝 Bugun ${sumTag(sw)}${sw.title ? ` («${esc(sw.title)}»)` : ""}: oddiy dars bahosi qo'yilmaydi — faqat yo'qlama. Ballar «Umumiy» sahifasida.</p>` : ""}
+    ${sw ? `<p class="warn" style="margin:0">📝 Bugun ${sumTag(sw)}${sw.title ? ` («${esc(sw.title)}»)` : ""}: oddiy dars bahosi qo'yilmaydi — faqat yo'qlama. Ballar «Summativ tahlili»da.</p>` : ""}
     ${(() => { const b = feat("bday") ? birthdays(0).filter((x) => x.ci === S.lesson) : []; return b.length ? `<div class="card hrow bday" style="padding:10px 14px">🎂 Bugun tug'ilgan kun: <b>${b.map((x) => esc(x.s.name)).join(", ")}</b></div>` : ""; })()}
     ${!grp && (feat("call") || feat("groups")) ? `<div class="hrow wrap" style="gap:8px">${feat("call") ? `<button class="btn btn-sm" data-call>🎲 Doskaga chaqirish</button>` : ""}${feat("groups") ? `<button class="btn btn-sm" data-grp>👥 Guruhlarga bo'lish</button>` : ""}</div>` : ""}${FNK.lessonBar(c, S.lesson, t, absent)}${body}
     <div class="foot"><span class="muted sp">${grp ? `O'tildi: ${c.students.filter((x) => x.marks[t] === "ot").length} · o'tilmadi: ${absent}` : `Kelmagan: ${absent}${away ? ` · chet elda: ${away}` : ""} · kech qolgan: ${late} · baho qo'yilgan: ${graded}${noGr ? "" : ` (${gradedShare(c, t).pct}% ${gradedShare(c, t).ok ? "✓" : "⚠"})`}`}${(() => { const no = c.students.filter((x) => x.hwd && x.hwd[t] === 0).length; return no ? ` · UV bajarmagan: ${no}` : ""; })()}</span>
@@ -2495,11 +2500,11 @@ async function settingsAction(a, i) {
   else if (a === "sysfont") fontDialog();
   else if (a === "stud") addStudents(i);
   else if (a === "rmst") studentsDialog(i);
-  else if (a === "jur") { S.ci = i; S.jpage = "j"; go("journal"); }
+  else if (a === "jur") { S.ci = i; S.jpage = "ch"; go("journal"); }
   else if (a === "cmore") { const c = D.classes[i]; await rowMenu(label(c), [
     // telefonda sinf qatorining o'zi shu menyuni ochadi — «O'quvchi» va «Faolsiz» ham shu yerda
     ...(SZL.phone() ? [["＋ O'quvchi qo'shish", () => settingsAction("stud", i)], [`⏸ Faolsiz o'quvchilar${c.students_off.length ? ` (${c.students_off.length})` : ""}`, () => settingsAction("rmst", i)]] : []),
-    ["📖 Jurnalni ochish", () => { S.ci = i; S.jpage = "j"; go("journal"); }],
+    ["📖 Jurnalni ochish", () => { S.ci = i; S.jpage = "ch"; go("journal"); }],
     ["✎ Nomi va fanini o'zgartirish", () => editClass(i)],
     ["📅 Dars kunlari qo'shish", () => addDatesDialog(i)],
     ["🗑 Sinfni o'chirish", () => settingsAction("del", i), true],
@@ -2604,7 +2609,7 @@ function addClassDialog() {
       const studs = $("#cl", mm).value.split(/\r?\n/).map((s) => s.replace(/^\s*\d+[.)]?\s*/, "").trim()).filter(Boolean).map((n) => ({name: n, marks: {}}));
       const c = normalize({classes: [{name, subject, weekdays, dates: [], students: studs}]}).classes[0];
       D.classes.push(c); const q = quarterOf(todayIso()); if (q && weekdays.length) genQuarter(q, [c]);
-      save(); S.ci = D.classes.length - 1; S.jpage = "j"; close(); go("journal"); toast(`«${label(c)}» qo'shildi: ${studs.length} o'quvchi`);
+      save(); S.ci = D.classes.length - 1; S.jpage = "ch"; close(); go("journal"); toast(`«${label(c)}» qo'shildi: ${studs.length} o'quvchi`);
     };
   });
 }
@@ -2840,7 +2845,7 @@ const shownVal = (e, v) => e.work ? fmtNum(v) : /activate/.test(e.kind) ? v : (d
 
 /* ───────── jurnal bo'limlari: kundalik / BSB-CHSB / yillik ───────── */
 function jpSeg() {
-  return `<div class="jtabs" role="tablist">${([["j", "Kundalik"], ["sum", "Umumiy"], ["sm", "Summativ tahlili"], ["year", "Yillik"]]).map(([k, n]) => `<button role="tab" aria-selected="${S.jpage === k}" class="${S.jpage === k ? "on" : ""}" data-jp="${k}">${n}</button>`).join("")}</div>`;
+  return `<div class="jtabs" role="tablist">${([["ch", "Chorak"], ["sm", "Summativ tahlili"], ["year", "Yillik"]]).map(([k, n]) => [k, n, S.jpage === k || k === "ch" && S.jpage === "j"]).map(([k, n, on]) => `<button role="tab" aria-selected="${on}" class="${on ? "on" : ""}" data-jp="${k}">${n}</button>`).join("")}</div>`;
 }
 function classGroups() {
   const g = new Map(); D.classes.forEach((c, i) => { if (isGrp(c)) return; const k = c.name; if (!g.has(k)) g.set(k, []); g.get(k).push(i); }); return [...g];
@@ -2856,7 +2861,8 @@ function bindTop(m) {
   m.querySelectorAll("[data-jp]").forEach((b) => b.onclick = () => { S.jpage = b.dataset.jp; S.sel = null; render(); });
 }
 const g5pill = (g, title = "") => g ? `<span class="pill" title="${esc(title)}" style="background:${gradeColor(G5COL[g])};color:${contrast(gradeColor(G5COL[g]))}">${g}</span>` : `<span class="muted">—</span>`;
-const g5select = (attr, v) => `<select ${attr} class="g5">${["", 5, 4, 3, 2].map((g) => `<option value="${g}" ${String(v ?? "") === String(g) ? "selected" : ""}>${g || "—"}</option>`).join("")}</select>`;
+// rec — tavsiya etilgan baho: qo'yilmagan bo'lsa qavs ichida ko'rinadi
+const g5select = (attr, v, rec) => `<select ${attr} class="g5 ${+v ? "g" + +v : rec ? "rec" : ""}">${["", 5, 4, 3, 2].map((g) => `<option value="${g}" ${String(v ?? "") === String(g) ? "selected" : ""}>${g || (rec ? `(${rec})` : "—")}</option>`).join("")}</select>`;
 function curQuarter() { return S.sq || viewQuarter(); }
 // yangi summativ ish qaysi chorakka: ochiq turgan (tanlangan) chorak, u arxivlangan yoki sanasiz bo'lsa — workQuarter()
 function newWorkQuarter() { return S.sq && qRange(S.sq) && !(typeof ARX !== "undefined" && ARX.lockedQ(S.sq)) ? S.sq : workQuarter(); }
@@ -3042,7 +3048,7 @@ function pageChsbTest(m) {
     const rows = c.students.map((s, si) => { const on = !out0.includes(s.id);
       return `<tr class="${on ? "" : "off"}" data-row="${si}"><td class="c"><input type="checkbox" data-tin="${si}" ${on ? "checked" : ""}></td><td class="nm" title="${esc(s.name)}"><i>${si + 1}</i>${nmHtml(s.name)}</td>${Array.from({length: t0.n}, (_, i) => `<td class="c"><input class="sc ta${TXC.cls(w, s)}" data-ta="${si}|${i}" maxlength="1" value="${((t0.ans[s.id] || "")[i] || ".") === "." ? "" : t0.ans[s.id][i]}" autocomplete="off" autocapitalize="characters" enterkeyhint="next" inputmode="${BA_COARSE ? "none" : "text"}" ${on ? "" : "disabled"}></td>`).join("")}<td class="s" data-ok></td><td class="s" data-sc2></td><td class="s a" data-pct></td><td class="s" data-g></td><td class="c"><button type="button" class="btn btn-sm" data-tmax="${si}" title="Yuqori ball olgan o'quvchi: barcha savollarga to'g'ri javob yozadi (to'liq ball)">max</button></td></tr>`; }).join("");
     body = `${TXC.banner(w)}<div class="tblwrap"><table class="j bsa tst">${head}${rows}<tr class="mx"><td></td><td class="nm"><b>To'g'ri javob, %</b></td>${Array.from({length: t0.n}, (_, i) => `<td class="c" data-qp="${i}"></td>`).join("")}<td class="s"></td><td class="s" data-avg></td><td class="s a" data-avgp></td><td></td><td></td></tr></table></div>
-      <p class="muted" style="margin:0">Birinchi qatorda har savolning bali (o'zgartirish mumkin), keyingisida to'g'ri variant. Pastda har o'quvchining tanlagan varianti: ${L[0]}–${L.at(-1)} yoki 1–${t0.o}; katakni bosganda variantlar oynasi chiqadi, Excel'dan ko'p katakli nusxa joylash mumkin. Mos kelsa — savolning bali, aks holda 0; bo'sh katak — javob berilmagan. ✔ olib tashlansa, o'quvchi ishtirok etmagan hisoblanadi va balli o'chadi. Ball «Umumiy» sahifasiga o'zi yoziladi. Baho: 86–100% → 5, 66–85% → 4, 30–65% → 3, qolgani → 2.</p>`;
+      <p class="muted" style="margin:0">Birinchi qatorda har savolning bali (o'zgartirish mumkin), keyingisida to'g'ri variant. Pastda har o'quvchining tanlagan varianti: ${L[0]}–${L.at(-1)} yoki 1–${t0.o}; katakni bosganda variantlar oynasi chiqadi, Excel'dan ko'p katakli nusxa joylash mumkin. Mos kelsa — savolning bali, aks holda 0; bo'sh katak — javob berilmagan. ✔ olib tashlansa, o'quvchi ishtirok etmagan hisoblanadi va balli o'chadi. Ball «Chorak» sahifasida o'zi chiqadi. Baho: 86–100% → 5, 66–85% → 4, 30–65% → 3, qolgani → 2.</p>`;
   } else {
     const B = chsbB(c, w), an = baAnalysis(c, B), tiles = an.n ? gTiles([["Bilim sifati", pct0(an.quality)], ["O'zlashtirish", pct0(an.mastery)], ["O'rtacha ball", `${pyFixed(an.mean_total, 1)} / ${gnum(an.tot_max)}`], ["O'rtacha %", pct0(an.mean_pct)]]) : "";
     body = tab === "er" ? `${tiles}<div class="paper"><div class="pd">${bsbErrHtml(an, [])}${chsbOptHtml(c, w)}</div></div>` : `${tiles}<div class="paper"><div class="pd">${bsbReportHtml(baMeta(c, B), an, bsbRecs(an), false)}</div></div>`;
@@ -3057,7 +3063,7 @@ function pageChsbTest(m) {
       <label class="f" style="width:110px">Savollar soni<input class="form-control" type="number" id="tn" min="1" max="100" value="${t0.n}" inputmode="numeric"></label>
       <label class="f" style="width:110px">Variantlar soni<input class="form-control" type="number" id="to" min="2" max="6" value="${t0.o}" inputmode="numeric"></label></div>
     <div class="hrow" style="gap:8px">${ctabs}
-      <span class="muted" id="tsaved">✓ saqlangan</span><span class="sp"></span>${TXC.button()}<button class="btn" data-peq title="Barcha savollarga teng ball: ${gnum(w.max)} ÷ ${t0.n}">⚖ Teng ball</button><button class="btn" data-bexp>⬇ Eksport</button><button class="btn" data-btr title="Barcha o'quvchilarning ballini «Umumiy» sahifasiga qayta yozadi">↳ Summativga o'tkazish</button></div>
+      <span class="muted" id="tsaved">✓ saqlangan</span><span class="sp"></span>${TXC.button()}<button class="btn" data-peq title="Barcha savollarga teng ball: ${gnum(w.max)} ÷ ${t0.n}">⚖ Teng ball</button><button class="btn" data-bexp>⬇ Eksport</button><button class="btn" data-btr title="Barcha o'quvchilarning ballini «Chorak» sahifasiga qayta yozadi">↳ Summativga o'tkazish</button></div>
     ${body}</div>`;
   bindTop(m);
   const ensure = () => { if (!w.test) w.test = testBlank(); cleanTest(w); return w.test; };
@@ -3100,7 +3106,7 @@ function pageChsbTest(m) {
     if (!w.test) { toast("Avval to'g'ri javoblar va o'quvchi variantlarini kiriting"); return; }
     await rescoreAll(); const n = c.students.filter((s) => !(w.test.out || []).includes(s.id) && isNum((s.scores || {})[w.id])).length;
     const q = quarterOf(w.date); if (q) S.sq = q;
-    toast(`CHSB (${fmt(w.date)}, maks. ${fmtNum(w.max)}): ${n} ta o'quvchining bali «Umumiy» sahifasida`); render();
+    toast(`CHSB (${fmt(w.date)}, maks. ${fmtNum(w.max)}): ${n} ta o'quvchining bali «Chorak»da`); render();
   });
   on("[data-tdel]", async () => {
     const scored = c.students.some((s) => ((s.scores || {})[w.id] ?? "") !== "");
@@ -3233,22 +3239,28 @@ function pageChsbTest(m) {
 }
 function pageYear(m) {
   const c = D.classes[S.ci], qOk = [1, 2, 3, 4].every(qRange);
+  const qEd = [1, 2, 3, 4].map((q) => !!qRange(q) && qRange(q)[0] <= todayIso() && !ARX.lockedQ(q));
+  // tavsiya tayyor, lekin chorak bahosi qo'yilmagan o'quvchilar
+  const recs = (q) => { const W = worksInQuarter(c, q); return c.students.map((s) => [s, quarterResult(c, s, q, W)]).filter(([s, r]) => r.complete && ((s.scores || {})[`final:q${q}`] ?? "") === ""); };
+  const apqTxt = (q, n) => `${q}-chorak tavsiyasini qo'yish: ${n} ta`;
+  const apq = [1, 2, 3, 4].filter((q) => qEd[q - 1]).map((q) => [q, recs(q).length]).filter(([, n]) => n);
   const head = `<tr><th class="nm">O'quvchi</th>${[1, 2, 3, 4].map((q) => `<th>${q}-ch.</th>`).join("")}<th title="(4 chorak BSB+CHSB) / 4 + yillik FB">Yillik ball</th><th>Tavsiya</th><th>Yillik baho</th>
     ${c.has_exam ? `<th>Imtihon<small>/100</small></th><th>Yakuniy ball</th><th>Tavsiya</th><th>Yakuniy baho</th>` : ""}</tr>`;
   const rowHtml = (s, si) => {
     const y = yearResult(c, s), sc = s.scores || {};
-    const qcells = y.q.map((r, i) => { const fq = sc[`final:q${i + 1}`]; return `<td class="s">${fq !== undefined && fq !== "" ? g5pill(+fq) : r && r.grade ? `<span class="muted" title="Tavsiya (qo'yilmagan)">(${r.grade})</span>` : "—"}</td>`; }).join("");
-    return `<tr data-yr="${si}"><td class="nm" title="${esc(s.name)}"><i>${si + 1}</i>${nmHtml(s.name)}</td>${qcells}<td class="s">${y.ready ? fmtNum(y.year) : `<span class="muted" title="Hamma choraklar ballari to'liq emas">…</span>`}</td>
-      <td class="s">${g5pill(y.year_grade)}</td><td class="s">${g5select(`data-fy="${si}|final:y"`, sc["final:y"])}</td>
-      ${c.has_exam ? `<td class="c"><input class="sc" data-ex="${si}" value="${esc(fmtNum(sc.exam ?? ""))}" inputmode="decimal"></td><td class="s">${y.final !== null ? fmtNum(y.final) : "…"}</td><td class="s">${g5pill(y.final_grade)}</td>
-      <td class="s">${g5select(`data-fy="${si}|final:f"`, sc["final:f"])}</td>` : ""}</tr>`;
+    // chorak bahosi shu yerda qo'yiladi (Akmal, 2027-01-02): boshlangan va arxivlanmagan chorak — ro'yxat, qolgani faqat ko'rinadi
+    const qcells = y.q.map((r, i) => { const fq = sc[`final:q${i + 1}`]; return `<td class="s" data-l="${i + 1}-chorak">${qEd[i] ? g5select(`data-fy="${si}|final:q${i + 1}" aria-label="${i + 1}-chorak bahosi"`, fq, r && r.grade) : fq !== undefined && fq !== "" ? g5pill(+fq) : r && r.grade ? `<span class="muted" title="Tavsiya (qo'yilmagan)">(${r.grade})</span>` : "—"}</td>`; }).join("");
+    return `<tr data-yr="${si}"><td class="nm" title="${esc(s.name)}"><i>${si + 1}</i>${nmHtml(s.name)}</td>${qcells}<td class="s" data-l="Yillik ball">${y.ready ? fmtNum(y.year) : `<span class="muted" title="Hamma choraklar ballari to'liq emas">…</span>`}</td>
+      <td class="s" data-l="Tavsiya">${g5pill(y.year_grade)}</td><td class="s" data-l="Yillik baho">${g5select(`data-fy="${si}|final:y"`, sc["final:y"])}</td>
+      ${c.has_exam ? `<td class="c" data-l="Imtihon"><input class="sc" data-ex="${si}" value="${esc(fmtNum(sc.exam ?? ""))}" inputmode="decimal"></td><td class="s" data-l="Yakuniy ball">${y.final !== null ? fmtNum(y.final) : "…"}</td><td class="s" data-l="Tavsiya">${g5pill(y.final_grade)}</td>
+      <td class="s" data-l="Yakuniy baho">${g5select(`data-fy="${si}|final:f"`, sc["final:f"])}</td>` : ""}</tr>`;
   };
   const rows = c.students.map(rowHtml).join("");
   m.innerHTML = `<div class="vcol" style="gap:12px">${classChips()}
     <div class="hrow" style="gap:8px">${jpSeg()}<label class="hrow" style="gap:6px;font-weight:600"><input type="checkbox" id="hx" ${c.has_exam ? "checked" : ""} style="width:20px;height:20px"> Yil oxirida imtihon bor</label>
-      <span class="sp"></span><button class="btn" data-apy>↳ Tavsiya → yillik${c.has_exam ? " / yakuniy" : ""} baho</button>${UNDO.length ? `<button class="btn" data-undo title="Ctrl+Z">↶</button>` : ""}</div>
+      <span class="sp"></span>${apq.map(([q, n]) => `<button class="btn btn-primary" data-apq="${q}">${apqTxt(q, n)}</button>`).join("")}<button class="btn" data-apy>↳ Tavsiya → yillik${c.has_exam ? " / yakuniy" : ""} baho</button>${UNDO.length ? `<button class="btn" data-undo title="Ctrl+Z">↶</button>` : ""}</div>
     ${qOk ? "" : `<div class="card warnbox">⚠ Hamma 4 chorak sanalari belgilanmagan — yillik ball hisoblanmaydi.</div>`}
-    <div class="tblwrap"><table class="j sum">${head}${rows}</table></div>
+    <div class="tblwrap yr"><table class="j sum">${head}${rows}</table></div>
     <p class="muted" style="margin:0">Yillik ball = 4 chorak (BSB + CHSB) yig'indisi / 4 + yil bo'yi kundalik baholar o'rtachasi.${c.has_exam ? " Yakuniy = 70% yillik + 30% imtihon." : ""} Qavs ichidagi chorak baholari — tavsiya, hali qo'yilmagan.</p></div>`;
   bindTop(m);
   const ud = $("[data-undo]", m); if (ud) ud.onclick = undoLast;
@@ -3262,13 +3274,19 @@ function pageYear(m) {
     if (UNDO.length && !$("[data-undo]", m)) { const b = h(`<button class="btn" data-undo title="Ctrl+Z">↶</button>`); b.onclick = undoLast; $("[data-apy]", m).after(b); }
   };
   const bindY = (root) => {
-    root.querySelectorAll("[data-fy]").forEach((sel) => sel.onchange = async () => { const [si, k] = sel.dataset.fy.split("|"); await putScore(c, c.students[+si], k, sel.value === "" ? "" : +sel.value); yPatch(+si); });
+    root.querySelectorAll("[data-fy]").forEach((sel) => sel.onchange = async () => { const [si, k] = sel.dataset.fy.split("|"); await putScore(c, c.students[+si], k, sel.value === "" ? "" : +sel.value); yPatch(+si);
+      const q = +(/^final:q(\d)$/.exec(k) || [])[1], b = q && $(`[data-apq="${q}"]`, m); if (b) { const n = recs(q).length; b.hidden = !n; b.textContent = apqTxt(q, n); } });
     root.querySelectorAll("[data-ex]").forEach((inp) => inp.onchange = async () => {
       const v = parseScore(inp.value); if (v === null || (isNum(v) && v > 100) || (v !== "" && !isNum(v))) { toast("Imtihon bali 0–100"); inp.classList.add("bad"); return; }
       await putScore(c, c.students[+inp.dataset.ex], "exam", v); yPatch(+inp.dataset.ex);
     });
   };
   bindY(m);
+  m.querySelectorAll("[data-apq]").forEach((b) => b.onclick = () => {
+    const q = +b.dataset.apq, k = `final:q${q}`; if (ARX.lockedQ(q)) return ARX.deny(q);
+    const batch = recs(q).map(([s, r]) => { s.scores = s.scores || {}; s.scores[k] = r.grade; return {kind: "score", c, s, key: k, old: "", nw: r.grade}; });
+    pushUndo(batch); save(); render(); toast(`${q}-chorak bahosi qo'yildi: ${batch.length} ta`);
+  });
   $("[data-apy]", m).onclick = () => {
     const batch = []; let n = 0;
     for (const s of c.students) { const y = yearResult(c, s), sc = s.scores = s.scores || {};
@@ -5001,7 +5019,7 @@ function navRestore() {
   if (!n || typeof n !== "object") return;
   const okCi = (i) => Number.isInteger(i) && i >= 0 && i < D.classes.length;
   if (okCi(n.ci)) S.ci = n.ci;
-  if (JPAGES.includes(n.jpage)) S.jpage = n.jpage;
+  if (JPAGES.includes(n.jpage)) S.jpage = n.jpage === "sum" ? "ch" : n.jpage;
   if (Number.isInteger(n.sec)) S.sec = n.sec;
   if (typeof n.smt === "string") S.smt = n.smt;
   if (typeof n.smw === "string") S.smw = n.smw;
