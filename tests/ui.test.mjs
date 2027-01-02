@@ -1892,6 +1892,7 @@ for (const [name, viewport, n] of [["kompyuter", {width: 1366, height: 850}, 36]
       // qidiruv uchala bo'limda bitta
       await page.click("[data-jqo]"); await page.fill("#jq", `karimov jasur ${n}`); assert.equal(await page.locator(".yl-w").count(), 1);
       await page.click(".jtabs [data-jp=sm]"); assert.deepEqual(await page.$$eval(".so [data-r]", (r) => r.filter((x) => x.offsetParent).map((x) => +x.dataset.r)), [n - 1]);
+      assert.deepEqual(await page.evaluate(() => { const q = S.jq; S.ci = 1; go("journal"); const r = S.jq; S.ci = 0; go("journal"); S.jq = q; render(); return [!!q, r]; }), [true, ""], "boshqa sinfda eski qidiruv qolmaydi");
       // ball qo'yish boshlansa, yashirin o'quvchi ko'rinadi
       await page.click("[data-sma=go1]"); assert.equal(await page.isVisible('.so [data-r="0"]'), true); await page.keyboard.press("Escape");
       // «⋯»: avval shu bo'limning amallari

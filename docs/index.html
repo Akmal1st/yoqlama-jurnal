@@ -1746,6 +1746,7 @@ function pageJournal(m) {
   if (!D.classes.some((c) => !isGrp(c))) { go("today"); return; }
   S.ci = Math.min(S.ci, D.classes.length - 1);
   if (isGrp(D.classes[S.ci])) S.ci = D.classes.findIndex((c) => !isGrp(c));
+  if (S.jqc !== S.ci) { if (S.jqc !== undefined) S.jq = ""; S.jqc = S.ci; }   // boshqa sinfga (Bugun, Hisobotlar, Ctrl+K dan ham) eski qidiruv bilan o'tilmaydi
   if (!JPAGES.includes(S.jpage)) S.jpage = "ch";
   if (S.jpage === "ch") return CHK.page(m);   // «Chorak» — chorak.js / chorak.css
   if (S.jpage === "year") return YIL.page(m);   // «Yillik» — yillik.js / yillik.css
