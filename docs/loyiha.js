@@ -352,7 +352,7 @@ const LYH = (() => {
     const items = SMV.item('data-ly="date"', "calendar3", "Sanani o'zgartirish") + SMV.item('data-ly="rub"', "file-earmark-text", "O'quvchilar uchun mezonlar varaqasi")
       + SMV.item('data-ly="exp"', "download", "Eksport (Excel / PDF)") + SMV.item('data-ly="copy"', "copy", "Mezonlarni boshqa sinfga nusxalash")
       + (v === "j" ? SMV.item('data-ly="teamb"', "people", `Jamoa bo'yicha guruhlash${S.lyteam ? " ✓" : ""}`) : "") + SMV.item("data-smdel", "trash", "O'chirish", "dng");
-    return `<div class="sm-bar ly-bar"><div class="seg ly-vseg">${[["j", "Jadval"], ["k", "O'quvchi"], ["t", "Tahlil"]].map(([k, l]) => `<button type="button" data-ly="view" data-v="${k}" class="${v === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    return `<div class="sm-bar ly-bar">${v === "j" ? `<button type="button" class="so-b p" data-ly="go">${bi("pencil-square")} Ball qo'yish</button>` : ""}<div class="seg ly-vseg">${[["j", "Jadval"], ["k", "O'quvchi"], ["t", "Tahlil"]].map(([k, l]) => `<button type="button" data-ly="view" data-v="${k}" class="${v === k ? "on" : ""}">${l}</button>`).join("")}</div>
       ${v !== "t" ? chips(X) : ""}<span class="sp"></span>
       ${v !== "t" ? `<button type="button" class="btn ly-txb" data-ly="txo" title="eMaktabdagi jami balldan mezonlarga taxminiy taqsimlash">${bi("magic")}<span class="ly-full"> Taxminiy ball</span></button>` : ""}
       <button type="button" class="btn ly-ib" data-ly="undo" ${UNDO.some((u) => u.a === X.a) ? "" : "disabled"} title="Bekor qilish (Ctrl+Z)" aria-label="Bekor qilish">${bi("arrow-counterclockwise")}</button>
@@ -484,7 +484,7 @@ const LYH = (() => {
     const X = ctx(), c = D.classes[S.ci];
     if (!X) { m.innerHTML = ""; return; }
     const v = S.lyv || (tel() ? "k" : "j");
-    m.innerHTML = `<div class="vcol sm-page ly" style="gap:12px">${classChips()}<div class="hrow">${jpSeg()}</div>${SMV.top(c)}
+    m.innerHTML = `<div class="vcol sm-page ly" style="gap:12px">${SMO.head(c)}${SMO.strip(X.w.date)}
       ${mzBox(X)}${bar(X, v)}${v !== "t" ? txBanner(X) : ""}${v !== "t" ? guide(X) : ""}
       ${v === "j" ? jadval(X) : v === "k" ? karta(X) : tahlil(X)}</div>`;
     bindTop(m); SMV.bind(m, c, {w: X.w, a: X.a});
@@ -496,7 +496,7 @@ const LYH = (() => {
   function closeDlg() { S.lyp = null; S.lyd = null; drawDlg(); }
   function drawDlg() {
     let ov = document.getElementById("ly-ov");
-    const X = ctx(), on = S.page === "journal" && S.jpage === "sm" && S.smt === "loyiha";
+    const X = ctx(), on = active();
     if (!on || (!S.lyp && !S.lyd) || (!X && !(S.lyd && S.lyd.mode === "new"))) { if (ov) ov.remove(); if (!on) { S.lyp = null; S.lyd = null; } return; }
     const html = S.lyp ? popDlg(X) : dlgHtml(X);
     if (!html) { S.lyp = null; S.lyd = null; if (ov) ov.remove(); return; }
@@ -669,7 +669,7 @@ const LYH = (() => {
     const T = S.lyd, c = D.classes[S.ci], t = chosenTpl(); if (!t) return;
     if (T.mode === "new") {
       const w = createWork(c, T.date, t); if (!w) return;
-      S.smw = w.id; S.sq = quarterOf(w.date) || S.sq; S.lyd = null; S.lysj = 0; S.lyf = "all"; S.lysort = null; S.lystu = 0; save(); render(); drawDlg(); toast(`${SMV.wname(c, w)} yaratildi`); return;
+      S.smt = "loyiha"; S.smw = w.id; S.sq = quarterOf(w.date) || S.sq; S.lyd = null; S.lysj = 0; S.lyf = "all"; S.lysort = null; S.lystu = 0; save(); render(); drawDlg(); toast(`${SMV.wname(c, w)} yaratildi`); return;
     }
     const X = ctx(); if (!X) return;
     if (T.sel !== "own" && T.sel === X.L.tpl) { S.lyd = null; drawDlg(); return; }
@@ -732,7 +732,7 @@ const LYH = (() => {
   }
 
   /* ── hodisalar (bitta joyda: sahifa softRender bilan yangilanganda ham ishlaydi) ── */
-  const active = () => S.page === "journal" && S.jpage === "sm" && S.smt === "loyiha";
+  const active = () => S.page === "journal" && S.jpage === "sm" && (S.smt === "loyiha" || !!(S.lyd && S.lyd.mode === "new"));   // yangi ish oynasi istalgan ish ustida ochiladi
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-ly]"); if (!el || !el.closest(".ly, #ly-ov") || !active()) return;
     const a = el.dataset.ly, X = ctx(), i = +el.dataset.r, ci = +el.dataset.c;
@@ -769,6 +769,7 @@ const LYH = (() => {
       }
       case "absr": { if (!begin(X, `${s.name.split(" ")[0]} — qatnashmagan`)) return; edit(X.a, s).in = false; if (S.lyp) navStu(X, 1); if (S.lyp && S.lyp.r === i) S.lyp = null; done(X); toast(`${s.name.split(" ")[0]} — qatnashmagan`); break; }
       case "unabs": if (!begin(X, "qatnashdi")) return; edit(X.a, s).in = true; done(X); break;
+      case "go": { const k = X.c.students.findIndex((_, n) => ["bosh", "chala"].includes(rowState(X, n))); S.lystu = Math.max(0, k); S.lyv = "k"; S.lyf = "all"; redraw(); break; }
       case "gostu": S.lystu = i; S.lyv = "k"; S.lyf = "all"; redraw(); break;
       case "stu": { const vr = visRows(X), k = vr.indexOf(S.lystu); S.lystu = vr[(k + +el.dataset.d + vr.length) % vr.length] ?? S.lystu; redraw(); document.querySelector(".ly-stuh")?.scrollIntoView({block: "nearest"}); break; }
       case "colfill": {

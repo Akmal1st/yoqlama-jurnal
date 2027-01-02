@@ -45,7 +45,8 @@
 <link rel="stylesheet" href="boshlash.css?v=213">
 <link rel="stylesheet" href="alifbo.css?v=213">
 <link rel="stylesheet" href="taxminiy.css?v=193">
-<link rel="stylesheet" href="summativ.css?v=218">
+<link rel="stylesheet" href="summativ.css?v=282">
+<link rel="stylesheet" href="summativ-oyna.css?v=282">
 <link rel="stylesheet" href="loyiha.css?v=205">
 <link rel="stylesheet" href="funksiyalar.css?v=279">
 <link rel="stylesheet" href="kalit.css?v=213">
@@ -96,16 +97,17 @@
 <script src="pdf-tg.js?v=274"></script>
 <script src="miniapp.js?v=277"></script>
 <script src="tg-umumiy.js?v=277"></script>
-<script src="arxiv.js?v=207"></script>
+<script src="arxiv.js?v=282"></script>
 <script src="emk-bir.js?v=197"></script>
 <script src="emk-server.js?v=273"></script>
 <script src="ota-emk.js?v=233"></script>
 <script src="boshlash.js?v=213"></script>
-<script src="taxminiy.js?v=193"></script>
-<script src="summativ.js?v=274"></script>
-<script src="loyiha.js?v=274"></script>
+<script src="taxminiy.js?v=282"></script>
+<script src="summativ.js?v=282"></script>
+<script src="summativ-oyna.js?v=282"></script>
+<script src="loyiha.js?v=282"></script>
 <script src="rejim.js?v=280"></script>
-<script src="yangilik.js?v=281"></script>
+<script src="yangilik.js?v=282"></script>
 <script src="saqlash.js?v=216"></script>
 <script src="sinx.js?v=235"></script>
 <script src="telegram.js?v=277"></script>
@@ -332,6 +334,7 @@ function cleanTest(w) {
   const ans = {};
   if (t.ans && typeof t.ans === "object") for (const [k, v] of Object.entries(t.ans)) if (SAFE_ID.test(k)) ans[k] = fix(v);
   w.test = {n, o, key: fix(t.key), ans};
+  if (Array.isArray(t.names) && t.names.some(Boolean)) w.test.names = Array.from({length: n}, (_, i) => String(t.names[i] || "").slice(0, 40));   // savol nomlari (ixtiyoriy)
   if (Array.isArray(t.out)) w.test.out = [...new Set(t.out.filter((x) => typeof x === "string" && SAFE_ID.test(x)))];
   // har savolning bali (bo'lmasa — teng taqsimot)
   if (Array.isArray(t.pts) && t.pts.length === n && t.pts.every((x) => typeof x === "number" && x >= 0 && x <= 1000)) w.test.pts = t.pts.map((x) => Math.round(x * 100) / 100);
@@ -735,6 +738,7 @@ function openAnalysis(ci, wid) {
   // «Summativ tahlili» sahifasi (summativ.js): ish turi va shu ish tanlanadi
   S.jpage = "sm"; S.smt = w.type; S.smw = w.id; S.sq = quarterOf(w.date) || S.sq;
   if (w.type === "chsb") { S.tw = w.id; S.cttab = "tbl"; } else S.batab = "tbl";
+  S.smtab = "tbl";
   go("journal");
 }
 /* qarzdorlar: past baho (qizil oraliq) yoki o'tgan BSB/CHSB topshirilmagan / past natija; s.retake[kalit] = {d, v} — qayta topshirdi */
@@ -1632,6 +1636,7 @@ function render() {
   const m = $("#main");
   // Guruhlar (to'garak va pullik ta'lim) — alohida faylda: guruhlar.js / guruhlar.css
   document.body.classList.toggle("tpt-on", S.page === "groups"); if (S.page !== "groups" && typeof TPT !== "undefined") TPT.leave(); if (typeof HSB !== "undefined") HSB.leave();
+  SMO.leave();
   if (typeof BHL !== "undefined") BHL.leave(!(S.page === "journal" && V.mode === "day"));   // baho oynasi (baholash.js) — kerak bo'lsa pageDay qayta ochadi
   if (od) { const pp = $(".perpop"); if (pp) pp.remove(); RJM.page(m); return; }
   ({today: pageToday, journal: pageJournal, groups: (x) => TPT.page(x), lesson: pageLesson, reports: pageReports, settings: pageSettings, archive: (x) => ARX.page(x)})[S.page](m);
@@ -2995,7 +3000,7 @@ function chsbB(c, w) {
     const a = t.ans[s.id] || ".".repeat(t.n), has = !/^\.*$/.test(a);
     rows[s.name] = {in: !(t.out || []).includes(s.id), pts: Array.from({length: t.n}, (_, i) => has ? (a[i] !== "." && a[i] === t.key[i] ? P[i] : 0) : null)};
   }
-  return {kind: "CHSB", ci: S.ci, id: w.id, title: w.title || "", date: w.date, q: t.n, max: P, names: [], rows, dirty: false};
+  return {kind: "CHSB", ci: S.ci, id: w.id, title: w.title || "", date: w.date, q: t.n, max: P, names: (t.names || []).slice(), rows, dirty: false};
 }
 function chsbOptions(c, w) {   // har savol bo'yicha variantlar taqsimoti
   const t = w.test || testBlank(), L = TEST_L.slice(0, t.o), out = t.out || [];
@@ -3031,7 +3036,7 @@ function pageChsbTest(m) {
   const sel = `<select id="tws" title="Saqlangan CHSB testlari" style="width:auto;flex:0 1 280px;min-width:0">${ws.map((x) => `<option value="${esc(x.id)}" ${x.id === w.id ? "selected" : ""}>${esc(x.title || "Nomsiz")} · ${fmt(x.date)}</option>`).join("")}</select>`;
   let body;
   if (tab === "tbl") {
-    const head = `<tr><th title="Ishtirok etdi">✔</th><th class="nm">O'quvchi</th>${Array.from({length: t0.n}, (_, i) => `<th class="d">${i + 1}${SMV.on() ? "" : "<small>savol</small>"}</th>`).join("")}<th>To'g'ri</th><th>Ball</th><th>%</th><th>Baho</th><th></th></tr>
+    const head = `<tr><th title="Ishtirok etdi">✔</th><th class="nm">O'quvchi</th>${Array.from({length: t0.n}, (_, i) => `<th class="d">${i + 1}<small>savol</small></th>`).join("")}<th>To'g'ri</th><th>Ball</th><th>%</th><th>Baho</th><th></th></tr>
       <tr class="mx"><td></td><td class="nm"><b>Savol bali</b></td>${P0.map((v, i) => `<td class="c"><input class="sc tp" data-tp="${i}" value="${gnum(Math.round(v * 100) / 100)}" inputmode="decimal" autocomplete="off" title="${i + 1}-savol: maksimal ball"></td>`).join("")}<td class="s"></td><td class="s" data-psum></td><td class="s">100</td><td></td><td></td></tr>
       <tr class="mx"><td></td><td class="nm"><b>To'g'ri javob</b></td>${Array.from({length: t0.n}, (_, i) => `<td class="c"><input class="sc tk" data-tk="${i}" maxlength="1" value="${t0.key[i] === "." ? "" : t0.key[i]}" autocomplete="off" autocapitalize="characters" enterkeyhint="next" inputmode="${BA_COARSE ? "none" : "text"}" title="${i + 1}-savol: to'g'ri variant"></td>`).join("")}<td class="s" colspan="5"></td></tr>`;
     const rows = c.students.map((s, si) => { const on = !out0.includes(s.id);
@@ -3042,13 +3047,7 @@ function pageChsbTest(m) {
     const B = chsbB(c, w), an = baAnalysis(c, B), tiles = an.n ? gTiles([["Bilim sifati", pct0(an.quality)], ["O'zlashtirish", pct0(an.mastery)], ["O'rtacha ball", `${pyFixed(an.mean_total, 1)} / ${gnum(an.tot_max)}`], ["O'rtacha %", pct0(an.mean_pct)]]) : "";
     body = tab === "er" ? `${tiles}<div class="paper"><div class="pd">${bsbErrHtml(an, [])}${chsbOptHtml(c, w)}</div></div>` : `${tiles}<div class="paper"><div class="pd">${bsbReportHtml(baMeta(c, B), an, bsbRecs(an), false)}</div></div>`;
   }
-  const SM = SMV.on(), ctabs = `<div class="seg"><button class="${tab === "tbl" ? "on" : ""}" data-ctab="tbl">✎ ${SM ? "Jadval" : "Javoblar jadvali"}</button><button class="${tab === "an" ? "on" : ""}" data-ctab="an">🔍 Tahlil</button><button class="${tab === "er" ? "on" : ""}" data-ctab="er">❌ ${SM ? "Xatolar" : "Xatolar kesimi"}</button></div>`;
-  if (SM) {   // «Summativ tahlili» sahifasi (summativ.js)
-    m.innerHTML = `<div class="vcol sm-page" style="gap:12px">${classChips()}<div class="hrow">${jpSeg()}</div>${SMV.top(c)}
-      ${SMV.bar(ctabs, SMV.menu("chsb", `<button type="button" data-bexp><i class="bi bi-download" aria-hidden="true"></i> Eksport</button>${TXC.button()}<button type="button" data-peq title="Barcha savollarga teng ball: ${gnum(w.max)} ÷ ${t0.n}"><i class="bi bi-distribute-vertical" aria-hidden="true"></i> Teng ball</button>`))}
-      ${body}</div>`;
-    SMV.bind(m, c, {w});
-  } else
+  const ctabs = `<div class="seg"><button class="${tab === "tbl" ? "on" : ""}" data-ctab="tbl">✎ Javoblar jadvali</button><button class="${tab === "an" ? "on" : ""}" data-ctab="an">🔍 Tahlil</button><button class="${tab === "er" ? "on" : ""}" data-ctab="er">❌ Xatolar kesimi</button></div>`;
   m.innerHTML = `<div class="vcol" style="gap:12px">${classChips()}
     <div class="hrow" style="gap:8px">${jpSeg()}<span class="sp"></span>${sel}<button class="btn" data-newt>＋ Yangi</button><button class="btn btn-primary" data-tsave title="Barcha o'zgarishlar kiritilgan zahoti o'zi ham saqlanadi">💾 Saqlash</button><button class="btn" data-tdel title="O'chirish">🗑</button></div>
     <div class="card hrow bahd" style="gap:10px;align-items:flex-end;flex-wrap:wrap">
@@ -3495,10 +3494,10 @@ function pageBsb(m) {
   const c = D.classes[S.ci], B = baCur(), tab = S.batab || "tbl";
   const saved = c.analyses.slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const sel = `<select id="bas" title="Saqlangan tahlillar" style="width:auto;flex:0 1 260px;min-width:0"><option value="">— yangi tahlil —</option>${saved.map((a) => `<option value="${esc(a.id)}" ${a.id === B.id ? "selected" : ""}>${esc(a.title || "Nomsiz")} · ${fmt(a.date)}</option>`).join("")}</select>`;
-  const tot = sumOf(B.max), SM = SMV.on();   // SM — «Summativ tahlili» sahifasi (summativ.js): o'z sarlavhasi, avtomatik saqlash
+  const tot = sumOf(B.max);
   let body;
   if (tab === "tbl") {
-    const head = `<tr><th title="Ishtirok etdi">✔</th><th class="nm">O'quvchi</th>${B.max.map((_, i) => `<th class="d">${i + 1}${SM ? ((B.names || [])[i] ? `<small class="sm-qn" title="${esc(B.names[i])}">${esc(B.names[i])}</small>` : "") : "<small>savol</small>"}</th>`).join("")}${TXB.head(c, B)}<th>Jami</th><th>%</th><th>Baho</th><th></th></tr>
+    const head = `<tr><th title="Ishtirok etdi">✔</th><th class="nm">O'quvchi</th>${B.max.map((_, i) => `<th class="d">${i + 1}<small>savol</small></th>`).join("")}${TXB.head(c, B)}<th>Jami</th><th>%</th><th>Baho</th><th></th></tr>
       <tr class="mx"><td></td><td class="nm"><b>Maksimal ball</b></td>${B.max.map((v, i) => `<td class="c"><input class="sc" data-bx="${i}" value="${gnum(v)}" inputmode="decimal" autocomplete="off"></td>`).join("")}${TXB.mxCell(c, B)}<td class="s">${gnum(tot)}</td><td class="s">100</td><td></td><td></td></tr>`;
     const rows = c.students.map((s, si) => {
       const r = baRow(B, s.name), on = r.in !== false;
@@ -3507,7 +3506,7 @@ function pageBsb(m) {
         ${TXB.cell(c, B)}<td class="s" data-tot></td><td class="s a" data-pct></td><td class="s" data-g></td><td class="c"><button type="button" class="btn btn-sm" data-bmax="${si}" title="Yuqori ball olgan o'quvchi: barcha savollarga maksimal ball yozadi" ${on ? "" : "disabled"}>max</button></td></tr>`;
     }).join("");
     body = `${TXB.banner(c, B)}<div class="tblwrap"><table class="j bsa">${head}${rows}</table></div>
-      <p class="muted" style="margin:0">${SM ? "Ballar «Umumiy» sahifasiga o'zi yoziladi. " : ""}Birinchi qator — savollarning maksimal ballari (o'zgartirish mumkin). ✔ olib tashlansa, o'quvchi ishtirok etmagan hisoblanadi. Bo'sh katak — 0 ball. Ball maksimaldan oshmaydi (oshirib yozsangiz, maksimal ball qo'yiladi); maksimal ball yozilganda keyingi katakka o'zi o'tadi. Baho: 86–100% → 5, 66–85% → 4, 30–65% → 3, qolgani → 2.</p>`;
+      <p class="muted" style="margin:0">Birinchi qator — savollarning maksimal ballari (o'zgartirish mumkin). ✔ olib tashlansa, o'quvchi ishtirok etmagan hisoblanadi. Bo'sh katak — 0 ball. Ball maksimaldan oshmaydi (oshirib yozsangiz, maksimal ball qo'yiladi); maksimal ball yozilganda keyingi katakka o'zi o'tadi. Baho: 86–100% → 5, 66–85% → 4, 30–65% → 3, qolgani → 2.</p>`;
   } else if (tab === "er") {
     const an = baAnalysis(c, B);
     body = `${an.n ? gTiles([["Bilim sifati", pct0(an.quality)], ["O'zlashtirish", pct0(an.mastery)], ["O'rtacha ball", `${pyFixed(an.mean_total, 1)} / ${gnum(an.tot_max)}`], ["O'rtacha %", pct0(an.mean_pct)]]) : ""}<div class="paper"><div class="pd">${bsbErrHtml(an, B.names)}</div></div>`;
@@ -3515,14 +3514,7 @@ function pageBsb(m) {
     const an = baAnalysis(c, B);
     body = `${an.n ? gTiles([["Bilim sifati", pct0(an.quality)], ["O'zlashtirish", pct0(an.mastery)], ["O'rtacha ball", `${pyFixed(an.mean_total, 1)} / ${gnum(an.tot_max)}`], ["O'rtacha %", pct0(an.mean_pct)]]) : ""}<div class="paper"><div class="pd">${bsbReportHtml(baMeta(c, B), an, bsbRecs(an), false)}</div></div>`;
   }
-  const btabs = `<div class="seg"><button class="${tab === "tbl" ? "on" : ""}" data-btab="tbl">✎ ${SM ? "Jadval" : "Ballar jadvali"}</button><button class="${tab === "an" ? "on" : ""}" data-btab="an">🔍 Tahlil</button><button class="${tab === "er" ? "on" : ""}" data-btab="er">❌ ${SM ? "Xatolar" : "Xatolar kesimi"}</button></div>`;
-  if (SM) {
-    const w = B.wid && c.works.find((x) => x.id === B.wid);
-    m.innerHTML = `<div class="vcol sm-page" style="gap:12px">${classChips()}<div class="hrow">${jpSeg()}</div>${SMV.top(c)}
-      ${SMV.bar(btabs, SMV.menu(w ? w.type : "bsb", `<button type="button" data-bexp><i class="bi bi-download" aria-hidden="true"></i> Eksport</button>${TXB.button()}<button type="button" data-bnames><i class="bi bi-pencil" aria-hidden="true"></i> ${w && w.type === "loyiha" ? "Mezon nomlari" : "Topshiriq nomlari"}</button>`))}
-      ${body}</div>`;
-    SMV.bind(m, c, {w, a: c.analyses.find((x) => x.id === B.id), B});
-  } else
+  const btabs = `<div class="seg"><button class="${tab === "tbl" ? "on" : ""}" data-btab="tbl">✎ Ballar jadvali</button><button class="${tab === "an" ? "on" : ""}" data-btab="an">🔍 Tahlil</button><button class="${tab === "er" ? "on" : ""}" data-btab="er">❌ Xatolar kesimi</button></div>`;
   m.innerHTML = `<div class="vcol" style="gap:12px">${classChips()}
     <div class="hrow" style="gap:8px">${jpSeg()}<span class="sp"></span>${sel}<button class="btn" data-bnew>＋ Yangi</button><button class="btn btn-primary" data-bsave>💾 Saqlash</button>${B.id ? `<button class="btn" data-bdel title="O'chirish">🗑</button>` : ""}</div>
     <div class="card hrow bahd" style="gap:10px;align-items:flex-end">
@@ -3535,7 +3527,7 @@ function pageBsb(m) {
       ${TXB.button()}<button class="btn" data-bnames title="Har bir savol yoki mezonga nom bering — hisobotlarda ko'rinadi">✎ Savol nomlari</button><button class="btn" data-bexp>⬇ Eksport</button><button class="btn" data-btr title="Har bir o'quvchining jami ballini BSB / CHSB sahifasidagi BSB ishiga yozadi">↳ Summativga o'tkazish</button></div>
     ${body}</div>`;
   bindTop(m);
-  const dirty = () => { B.dirty = true; if (SM) { SMV.autosave(c, B); return; } const el = $("#bdirty", m); if (el) el.textContent = "• saqlanmagan o'zgarishlar"; };
+  const dirty = () => { B.dirty = true; const el = $("#bdirty", m); if (el) el.textContent = "• saqlanmagan o'zgarishlar"; };
   const on = (q, f, ev = "onclick") => { const el = $(q, m); if (el) el[ev] = f; };
   on("#bas", async (e) => {
     const id = e.target.value, r = await baAskDiscard(B);
@@ -3586,7 +3578,7 @@ function pageBsb(m) {
     m.querySelectorAll(`[data-bp^="${si}|"]`).forEach((x) => { const i = +x.dataset.bp.split("|")[1]; x.value = gnum(B.max[i]); x.classList.remove("bad", "tx-est"); }); paint(si); TXB.refresh(m, c, B, reTx); toast(`${c.students[si].name}: barcha savollarga maksimal ball (${gnum(tot)})`);
   });
   m.querySelectorAll("[data-bin]").forEach((cb) => cb.onchange = () => {
-    const si = +cb.dataset.bin, r = edit(c.students[si]); r.in = cb.checked; dirty(); if (SM) SMV.absent(c, B, c.students[si], r.in);
+    const si = +cb.dataset.bin, r = edit(c.students[si]); r.in = cb.checked; dirty();
     const tr = cb.closest("tr"); tr.classList.toggle("off", !r.in); tr.querySelectorAll("[data-bp]").forEach((x) => x.disabled = !r.in); paint(si); TXB.refresh(m, c, B, reTx);
   });
   /* katakdan katakka: ↑ ↓ ← → (← → matn chetiga yetganda), Enter / Shift+Enter, Home / End; Excel'dan ko'p katakli joylash */

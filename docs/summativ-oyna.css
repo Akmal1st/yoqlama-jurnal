@@ -1,0 +1,134 @@
+/* «Summativ tahlili» oynasi (summativ-oyna.js) — tasdiqlangan maket v5, 2027-01-02.
+   .so — sahifa, #sop.so-p — ochiladigan oyna va ball paneli, .sod — «Yangi ish» / sozlash oynasi */
+.sm-page,.so-p,.sod{--g5:#2f9a5b;--g4:#9fce63;--g3:#f2cf57;--g2:#e4776f;--okb:#dcf3e2;--okt:#14602f;--erb:#fbdedb;--ert:#97251c;--wb:#fdf0cf;--wt:#7a5200;--c-bsb:#2563eb;--c-chsb:#7c3aed;--c-loyiha:#0f8a4f}
+:root[data-theme="dark"] :is(.sm-page,.so-p,.sod){--g5:#4cc07c;--g4:#a9d36c;--g3:#ecc94f;--g2:#ee837b;--okb:#1b3d2a;--okt:#9be5b3;--erb:#4a2424;--ert:#ffb3ab;--wb:#3d3217;--wt:#f3cd77;--c-bsb:#7aa5ff;--c-chsb:#b593ff;--c-loyiha:#5fd39a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="dark"]) :is(.sm-page,.so-p,.sod){--g5:#4cc07c;--g4:#a9d36c;--g3:#ecc94f;--g2:#ee837b;--okb:#1b3d2a;--okt:#9be5b3;--erb:#4a2424;--ert:#ffb3ab;--wb:#3d3217;--wt:#f3cd77;--c-bsb:#7aa5ff;--c-chsb:#b593ff;--c-loyiha:#5fd39a}}
+.t-bsb{--c:var(--c-bsb)}.t-chsb{--c:var(--c-chsb)}.t-loyiha{--c:var(--c-loyiha)}
+:where(.so,.so-r1,.so-qs,.so-p,.sod) button:where(:not(.btn)){border:0;background:none;padding:0;color:inherit}
+:where(.so,.so-r1,.so-p,.sod) *{min-width:0;box-sizing:border-box}
+:is(.so,.so-p,.sod) [hidden]{display:none!important}
+.so .sp,#sop .sp,.sod .sp{flex:1}
+.so-dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;display:inline-block}
+/* tepa: chorak va shu chorakdagi hamma ishlar */
+.so-r1{display:flex;gap:10px;align-items:stretch}
+.so-qs{flex:none!important;display:inline-flex!important;flex-wrap:nowrap!important;align-items:center}
+.seg.so-qs button{flex:none;min-width:38px;min-height:44px;padding:0 8px;font-weight:700;color:var(--muted)}
+.seg.so-qs button.on{background:var(--base);color:var(--text)}
+.so-qs span{padding:0 8px 0 4px;color:var(--muted);font-size:13px}.so-qs .bi{font-size:11px;margin-left:3px}
+.so-ws{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.so-r1 .so-wk{flex:none;display:flex;align-items:center;gap:9px;padding:4px 14px 4px 11px;min-height:50px;border-radius:12px;background:var(--base);border:1px solid var(--line);text-align:left;line-height:1.25}
+.so-wk b{display:block;font-weight:700;white-space:nowrap}.so-wk small{color:var(--muted);font-size:13px;white-space:nowrap}
+.so-r1 .so-wk.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);background:color-mix(in srgb,var(--c) 11%,var(--base))}
+.so-r1 .so-new{flex:none;border:1px dashed var(--muted);border-radius:12px;padding:0 16px;min-height:50px;font-weight:700;white-space:nowrap}
+/* ish nomi va tugmalar */
+.so-r2{display:flex;gap:8px;align-items:center}
+.so .so-ttl{display:flex;gap:4px 10px;align-items:baseline;border-radius:8px;text-align:left;padding:6px 0}.so-ttl b{font-size:18px;font-weight:800;white-space:nowrap}.so-ttl span{color:var(--muted);white-space:nowrap}.so-ttl .bi{font-size:13px;color:var(--muted)}
+.so-sv{color:var(--muted);font-size:13px;display:flex;gap:5px;align-items:center;white-space:nowrap}.so-sv .bi{color:var(--ok)}
+:is(.so,.so-p) .so-ib{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--base);display:grid;place-items:center;flex:none;font-size:16px}:is(.so,.so-p) .so-ib:disabled{opacity:.35;cursor:default}
+:is(.so,.so-p,.sod,.ly) .so-b{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--base);font-weight:700;white-space:nowrap}
+:is(.so,.so-p,.sod,.ly) .so-b.p{background:var(--acc);color:var(--acc-fg);border-color:transparent}:is(.so,.so-p,.sod) .so-b.s{min-height:34px;padding:0 12px;font-size:14px}
+.so-lock,.so-tip{display:flex;gap:4px 10px;align-items:center;border-radius:10px;padding:5px 6px 5px 14px;font-weight:600;flex-wrap:wrap}
+.so-lock{background:var(--soft)}.so-tip{background:var(--wb);color:var(--wt)}
+.so-lock .so-b,.so .so-tip .so-b{min-height:34px;padding:0 12px;font-size:14px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;font-weight:700}
+.so-lock .so-b{border-color:var(--line);background:var(--base)}
+/* natija va jadval yonma-yon */
+.so-bd{display:grid;gap:14px;align-items:start;grid-template-columns:minmax(0,1fr)}.so-bd.two{grid-template-columns:minmax(0,1fr) 350px}
+.so-bd.two .so-sm{order:2;position:sticky;top:10px}
+.so-sm{background:var(--base);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
+.so-bd:not(.two) .so-sm{grid-template-columns:auto minmax(120px,1fr) auto;align-items:center;padding:8px 14px;gap:10px 18px}.so-bd:not(.two) .so-qb{display:none}
+.so-av{display:flex;align-items:baseline;gap:8px;white-space:nowrap}.so-av b{font-size:32px;line-height:1;font-weight:800}.so-bd:not(.two) .so-av b{font-size:24px}
+.so-gb{display:flex;gap:3px;min-height:36px}.so .so-gb button{border-radius:7px;color:#1a1a12;font-weight:800;font-size:13px;min-width:max-content;padding:0 7px;white-space:nowrap}.so-gb .on{outline:2px solid var(--text);outline-offset:1px}
+:is(.so,.so-p) .g5{background:var(--g5)}:is(.so,.so-p) .g4{background:var(--g4)}:is(.so,.so-p) .g3{background:var(--g3)}:is(.so,.so-p) .g2{background:var(--g2)}
+.so-fl{display:flex;gap:6px;flex-wrap:wrap}.so .so-fl button{flex:none;min-height:34px;padding:0 11px;border-radius:17px;background:var(--soft);font-weight:600;font-size:14px;white-space:nowrap}.so .so-fl .on{background:var(--text);color:var(--win)}
+.so-qb{display:grid;gap:2px}.so-qb button,.so-tq>button{display:grid;grid-template-columns:22px minmax(0,1fr) 44px;gap:8px;align-items:center;min-height:32px;text-align:left;font-weight:600;width:100%}
+.so-br{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;display:block}.so-br i{display:block;height:100%;border-radius:5px;background:var(--b,var(--g4))}
+.so-rt{text-align:right}
+/* jadval */
+.so-tw{background:var(--base);border:1px solid var(--line);border-radius:14px;overflow:clip}
+.so-tw.sc{overflow:auto;max-height:calc(100dvh - 110px)}
+.so-t{border-collapse:separate;border-spacing:0;width:100%}
+.so-t th{position:sticky;top:0;z-index:3;background:var(--base);font-weight:700;padding:4px 2px;border-bottom:1px solid var(--line);font-size:14px;text-align:center}
+.so .so-t th button{width:100%;min-height:44px;border-radius:8px;line-height:1.15;font-weight:700}.so .so-t th button:hover{background:var(--soft)}
+.so-t th small{display:block;font-weight:500;color:var(--muted);font-size:13px;max-width:92px;margin:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.so-t th .ky,.so-kh .ky{color:var(--acc)!important;font-weight:800!important}
+.so-t td{padding:2px;height:38px;text-align:center}
+.so-t .n{position:sticky;left:0;z-index:2;background:var(--base);text-align:left;width:230px}.so-t th.n{z-index:4}
+.so .so-t .n button{display:flex;gap:9px;align-items:center;width:100%;min-height:34px;padding:0 4px 0 12px;text-align:left;font-weight:600}
+.so-t .n button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.so-t .n em{font-style:normal;color:var(--muted);width:20px;flex:none;text-align:right;font-weight:500;font-size:13px}
+.so-t .n .bi{margin-left:auto;color:var(--muted);opacity:0}.so-t tr:hover .n .bi{opacity:1}
+.so-t .r{position:sticky;right:0;z-index:2;background:var(--base);width:140px}.so-t th.r{z-index:4}
+:is(.so,.so-p) .so-c{width:100%;max-width:86px;min-width:30px;height:34px;border-radius:8px;background:var(--soft);font-weight:700;display:inline-grid;place-items:center}
+:is(.so,.so-p) .so-c.e{color:var(--muted);font-weight:500;background:transparent;box-shadow:inset 0 0 0 1px var(--line)}:is(.so,.so-p) .so-c.ok{background:var(--okb);color:var(--okt)}:is(.so,.so-p) .so-c.no{background:var(--erb);color:var(--ert)}:is(.so,.so-p) .so-c.z{color:var(--ert)}
+:is(.so,.so-p) .so-c.est{box-shadow:inset 0 0 0 1.5px var(--wt);font-style:italic}.so .so-c.cur{outline:2.5px solid var(--acc);outline-offset:0}
+tr.cr .n button span{color:var(--acc)}
+.so .so-rs{display:flex;align-items:center;justify-content:flex-end;gap:7px;width:100%;min-height:34px;padding-right:10px;font-weight:800;white-space:nowrap}.so-rs small{font-weight:500;color:var(--muted);font-size:13px;min-width:34px;text-align:right}
+.so-pl{width:28px;height:26px;border-radius:7px;display:grid;place-items:center;color:#1a1a12;font-weight:800;flex:none}
+.so-df{background:var(--wb);color:var(--wt);border-radius:6px;padding:1px 6px;font-size:13px;font-weight:700}.so-em{color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}
+tr.off .n span{color:var(--muted)}.so-ab{color:var(--muted);font-weight:500}
+.so-t tfoot td{position:sticky;bottom:0;z-index:2;background:var(--base);border-top:1px solid var(--line);font-weight:700;font-size:13px}.so-t tfoot .n,.so-t tfoot .r{z-index:3}.so-t tfoot .n{padding-left:41px}.so-t tfoot .r{text-align:right;padding-right:12px}
+/* ochiladigan oyna */
+#sop{position:fixed;z-index:45;background:var(--base);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px #0006;padding:12px;width:304px;color:var(--text)}
+#sop[hidden],#sop.dk[hidden]{display:none}
+.so-ph{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-weight:700}.so-ph>span{overflow:hidden;text-overflow:ellipsis}.so-ph .so-ib{width:32px!important;height:32px!important}
+.so-pn{display:grid;grid-template-columns:repeat(var(--k),1fr);gap:6px}#sop .so-pn button{height:42px;border-radius:9px;background:var(--soft);font-weight:800;font-size:16px}#sop .so-pn .on{background:var(--acc);color:var(--acc-fg)}
+#sop .so-it{display:flex;gap:11px;align-items:center;width:100%;min-height:42px;padding:0 8px;border-radius:8px;font-weight:600;text-align:left}#sop .so-it:hover{background:var(--soft)}#sop .so-it.d{color:var(--ert)}#sop .so-it:disabled{opacity:.4}
+.so-f{display:grid;gap:4px;font-size:14px;font-weight:600;flex:1;margin-bottom:10px}.so-f input{width:100%}
+.so-row{display:flex;gap:10px}.so-row>.so-b{flex:1}
+.so-scl{display:flex;gap:2px;margin:4px 0 8px;position:relative}.so-scl span{height:30px;display:grid;place-items:center;color:#1a1a12;font-weight:800;font-size:13px}.so-scl span:first-child{border-radius:7px 0 0 7px}.so-scl span:nth-child(4){border-radius:0 7px 7px 0}.so-scl i{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--text);border-radius:2px}
+.so-hl{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;margin:0;font-weight:500}.so-hl dd{margin:0}.so-hl dt{display:grid;place-items:center}
+/* ball paneli: bitta o'quvchining hamma topshirig'i, har ball bitta bosish */
+.so-pq{display:grid;gap:5px}.so-pq>div{display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px;align-items:center;border-radius:10px}
+:is(.so,.so-p) .so-pq .no{line-height:1.1;font-weight:800;text-align:center;color:var(--muted);height:40px;display:grid;place-items:center;border-radius:8px;font-size:15px}.so-pq .no small{display:block;font-size:13px;font-weight:500}:is(.so,.so-p) .so-pq .now .no{background:var(--acc-soft);color:var(--acc)}
+.so-vs{display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));gap:4px}:is(.so,.so-p) .so-vs button{height:42px;border-radius:9px;background:var(--soft);font-weight:800;font-size:16px}:is(.so,.so-p) .so-vs .mx{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 55%,transparent)}:is(.so,.so-p) .so-vs .on{background:var(--acc);color:var(--acc-fg)}
+.so-pt{display:flex;align-items:center;gap:8px}.so-pt>span{flex:1;text-align:center;line-height:1.25;overflow:hidden}.so-pt b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.so-pt b em{font-style:normal;color:var(--muted);font-weight:600}
+:is(.so,.so-p) .so-pt .so-ib.go{background:var(--acc);color:var(--acc-fg)}
+.so-pa{display:flex;gap:6px;align-items:center}:is(.so,.so-p) .so-pa .so-b{flex:1 0 auto;padding:0 8px;font-size:13px}:is(.so,.so-p) .so-pa .so-ib{width:36px;height:36px}
+.so-qn{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px}#sop .so-qn button{height:40px;border-radius:8px;background:var(--soft);font-weight:800;line-height:1.05;font-size:14px}.so-qn small{display:block;font-size:13px;font-weight:500;color:var(--muted)}#sop .so-qn .ok{background:var(--okb);color:var(--okt)}#sop .so-qn .no{background:var(--erb);color:var(--ert)}.so-qn .now{outline:2.5px solid var(--acc)}
+.so-lt{display:grid;grid-template-columns:repeat(var(--k),1fr);gap:8px}#sop .so-lt button{height:54px;border-radius:12px;background:var(--soft);font-size:20px;font-weight:800}#sop .so-lt .on{background:var(--acc);color:var(--acc-fg)}
+#sop.dk{display:grid;gap:10px;left:50%!important;translate:-50% 0;top:auto!important;bottom:14px;width:min(860px,calc(100vw - 40px));max-height:calc(100dvh - 28px);overflow:auto}
+body.so-open .toast{bottom:auto;top:64px}
+/* tahlil */
+.so-tl{display:grid;gap:14px}.so-fnd{font-size:22px;line-height:1.3;font-weight:800;margin:4px 0 0;max-width:46ch}
+.so-tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.so-cd{background:var(--base);border:1px solid var(--line);border-radius:14px;padding:16px}.so-cd h3{margin:0 0 10px;font-size:16px;font-weight:800}
+.so-kp{display:flex;gap:8px 30px;flex-wrap:wrap}.so-kp b{font-size:24px;font-weight:800;margin-right:6px}
+.so-tq{border-top:1px solid var(--line)}.so-tq:first-of-type{border:0}.so .so-tq>button{min-height:44px;grid-template-columns:minmax(90px,170px) minmax(0,1fr) 44px 14px}.so-tq>button span:first-child{overflow:hidden;text-overflow:ellipsis}.so-tq>div{padding:0 0 12px}
+.so-nm{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.so .so-nm button{background:var(--soft);border-radius:8px;padding:5px 10px;font-weight:600;font-size:14px;text-align:left}
+.so-td{padding:10px 0;border-top:1px solid var(--line)}.so-td:first-of-type{border:0;padding-top:0}.so-td>b{display:block}
+.so details summary{cursor:pointer;font-weight:700;min-height:28px}.so-dt{overflow-x:auto}.so-dt table{font-size:14px;margin-top:8px;width:100%;border-collapse:collapse}.so-dt td,.so-dt th{padding:6px 8px;border-top:1px solid var(--line);text-align:right}.so-dt td:first-child,.so-dt th:first-child{text-align:left}
+.so-emp{background:var(--base);border:1px solid var(--line);border-radius:14px;padding:36px 20px;text-align:center}.so-emp h2{margin:0 0 16px;font-size:20px}.so-emp .so-ty{max-width:520px;margin:auto}
+/* yangi ish / sozlash */
+.so-ty{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}:is(.so,.sod) .so-ty button{border:1px solid var(--line);border-radius:12px;padding:10px 6px;font-weight:700;min-height:64px}.so-ty small{display:block;color:var(--muted);font-weight:500;font-size:13px}:is(.so,.sod) .so-ty .on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.so-ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;max-height:236px;overflow:auto}.so-ms div{display:grid;grid-template-columns:22px 30px 1fr 30px;align-items:center;background:var(--soft);border-radius:10px;height:44px;padding:0 3px 0 6px;text-align:center}.so-ms small{color:var(--muted);font-size:13px;text-align:left}.so-ms b{font-size:17px}.sod .so-ms button{height:38px;border-radius:8px;font-size:19px;font-weight:700}.sod .so-ms button:hover{background:var(--base)}
+.so-jm{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.so-jm b{font-size:20px}.sod .so-f{margin:0}
+/* ko'p savolli ish telefonda: har o'quvchi kartochka, hamma kataklari ko'rinadi */
+.so-kr{display:grid;gap:4px;grid-template-columns:repeat(var(--k),minmax(0,1fr))}.so-kh{position:sticky;top:0;z-index:5;background:var(--base);border:1px solid var(--line);border-radius:12px;padding:6px;margin-bottom:8px}
+.so .so-kh button{border-radius:7px;background:var(--soft);padding:3px 0;font-weight:700;line-height:1.15;font-size:14px;min-height:36px}.so-kh small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+.so-rw{background:var(--base);border:1px solid var(--line);border-radius:12px;padding:4px 6px 6px;margin-bottom:6px}.so-rh{display:flex;align-items:center;gap:6px;min-height:38px}.so .so-rh>button:first-child{flex:1;text-align:left;font-weight:700;padding:4px 2px;line-height:1.25}.so-rh em{font-style:normal;font-weight:500;color:var(--muted);margin-right:5px}.so .so-rw .so-rs{width:auto;flex:none}.so-rw.cr{border-color:var(--acc)}.so .so-rw .so-c{max-width:none}
+
+/* Loyiha ishi sahifasidagi tugma */
+@media (max-width:820px){.ly-bar>.so-b{flex:1 1 100%}.ly .ly-bar .ly-vseg{flex:1 1 13em}}
+.sm-page .jtabs button{flex:none;min-width:max-content}
+/* telefon: hech narsa yonga chiqib ketmaydi */
+@media (max-width:820px){
+  .sm-page .jtabs{gap:2px 14px;flex-wrap:wrap;overflow:visible}
+  .so-hr{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}.so-hr .jtitle{flex:1 1 170px;width:auto}.so-hr .jtt :is(b,small){white-space:normal;overflow:visible}.so-hr .so-qs{margin-left:auto}.seg.so-qs button{min-width:33px;min-height:36px;padding:0 5px}
+  .so-r1{display:block}.so-ws{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.2em,1fr));gap:6px}
+  .so-r1 .so-wk{min-height:46px;padding:4px 6px 4px 8px;gap:6px}.so-wk b{font-size:14px;white-space:normal}.so-wk small{white-space:normal}.so-wk .so-dot{width:8px;height:8px}.so-r1 .so-new{min-height:46px;padding:0 6px}
+  .so .so-ttl,.so-sv,.so-r2 .sp,.so .so-ho{display:none}
+  .so-r2{flex-wrap:wrap;gap:6px}.so .so-r2 .so-b{order:-1;flex:1 1 auto;padding:0 8px}.so-r2 .seg{flex:1 1 auto;order:2}.so .so-r2 .seg button{flex:1 0 auto;min-height:36px;padding:0 7px}.so .so-r2 .so-ib{order:3}
+  .so-tip,.so-lock{font-size:14px}
+  .so-bd{gap:8px}.so-bd .so-sm,.so-bd:not(.two) .so-sm{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px}.so-gb{flex:1 1 16em;min-height:32px}.so .so-gb button{min-height:32px}.so-fl{flex:1 1 100%;gap:5px}.so-fl:empty{display:none}.so .so-fl button{padding:0 8px;min-height:32px;font-size:13px}
+  .so-t .n{width:8.1em}.so .so-t .n button{padding:3px 0 3px 2px;gap:4px;font-size:14px;line-height:1.2;min-height:40px}.so-t .n button span{white-space:normal;overflow:visible}.so-t .n small{display:block;font-size:13px;font-weight:500;color:var(--muted)}.so-t .n .bi{display:none}.so-t .n em{width:16px;font-size:13px}.so-t tfoot .n{padding-left:24px}
+  .so-tw:not(.sc) .so-t{table-layout:fixed}.so-t .r{width:3.9em}.so-t th{padding:2px 1px}.so .so-c{min-width:0;height:36px}
+  .so .so-rs{gap:4px;padding-right:4px}.so-rs small{display:none}.so-pl{width:24px}.so-rs .so-df{width:9px;height:9px;padding:0;border-radius:50%;background:var(--wt);font-size:0}
+  .so-tg{grid-template-columns:minmax(0,1fr)}.so-fnd{font-size:19px}
+  .so .so-tq>button{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 3em 1.1em}
+  body.so-open .so{padding-bottom:78vh}body.so-open .tabbar{visibility:hidden}
+  #sop,#sop.dk{translate:none;bottom:0;left:0!important;top:auto!important;width:100%;max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -12px 34px #0006}
+  #sop.dk{grid-template-rows:auto minmax(0,1fr) auto;gap:8px;overflow:hidden}#sop.dk.cq{grid-template-rows:auto auto auto auto;overflow:auto}#sop .so-pq{overflow-y:auto}
+  .so-qn{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}#sop .so-qn button{height:auto;min-height:36px;padding:2px 0}
+  .so-pt b{white-space:normal;font-size:16px;line-height:1.2}.so-pa{flex-wrap:wrap;gap:5px}#sop .so-pa .so-b{padding:0 6px}#sop .so-pa .so-ib{width:34px;height:34px}.so-ms{grid-template-columns:repeat(auto-fill,minmax(8em,1fr))}
+}
+@media (max-width:480px){.sod .so-row{flex-wrap:wrap}.sod .so-f{flex:1 1 9.5em}.so-ty{gap:5px}:is(.so,.sod) .so-ty button{font-size:14px;padding:8px 1px}.so-ms{max-height:34dvh}}
+@media (max-height:620px){:is(.so,.so-p) .so-vs button,:is(.so,.so-p) .so-pq .no{height:36px}#sop .so-lt button{height:46px}}
+@media print{#sop{display:none!important}}

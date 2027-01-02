@@ -139,7 +139,7 @@ const ARX = (() => {
     else if (S.jpage === "chsbt") { const w = (c.works || []).find((x) => x.id === S.tw); q = w ? quarterOf(w.date) : null; }
     else if (S.jpage === "sm") { const w = (c.works || []).find((x) => x.id === S.smw); q = w ? quarterOf(w.date) : null; }   // «Summativ tahlili» (summativ.js)
     if (!q || !entry(q)) return;
-    const r = qRange(q); put(banner(c, [r[0]]));
+    const r = qRange(q); if (S.jpage !== "sm") put(banner(c, [r[0]]));   // «Summativ tahlili» — o'zining bir qatorli belgisi (summativ-oyna.js)
     if (!lockedQ(q)) return;
     const ro = S.jpage === "sum" ? "[data-sc],[data-fq]" : "[data-bp],[data-bx],[data-bin],[data-bmax],[data-btx],[data-smset],[data-smdel],[data-ta],[data-tin],[data-tk],[data-tp],[data-tmax],[data-tsave],[data-tdel],[data-peq],[data-psum],[data-btr],[data-qp],input.tp,input.ta";
     m.querySelectorAll(ro).forEach((x) => { x.disabled = true; });
@@ -290,5 +290,5 @@ const ARX = (() => {
     if (d.axgr !== undefined) { cfg().grace = GRACE[+d.axgr] ?? 3; save(); tick(); return render(); }
   });
 
-  return {cfg, tick, entry, pending, gaps, lockedQ, dateLocked, scoreQ, scoreLocked, deny, note, noteScore, banner, decorate, todayCard, page, openDialog, isOpen, due, status, GRACE, go: go2};
+  return {cfg, tick, entry, pending, gaps, lockedQ, dateLocked, scoreQ, scoreLocked, deny, note, noteScore, banner, decorate, todayCard, page, openDialog, isOpen, untilTxt, due, status, GRACE, go: go2};
 })();
