@@ -640,12 +640,12 @@ function pyFixed(x, d) {
 }
 /* Kundalik baho va davomat manbai — emaktab.uz (Akmal, 2027-01-02: «faqat ko'rish va tahlil, o'zgartirish faqat emaktab.uz'dan»).
    emkUpto — shu chorak ma'lumoti qaysi dars kunigacha ma'lum: oxirgi import qamragan kun yoki undan keyingi belgisi bor kun.
-   Har chorak alohida: boshqa chorak belgilari bu chorak hisobini o'zgartirmaydi. emkKnown(c, d) — d kungi dars ma'lummi.
+   c.emk_to = {chorak: oxirgi sana}. Har chorak alohida: boshqa chorak belgilari bu chorak hisobini o'zgartirmaydi. emkKnown(c, d) — d kungi dars ma'lummi.
    Noma'lum dars «keldi» deb sanalmaydi, davomat foizi va «baholar kam»ga kirmaydi. */
 function emkUpto(c, q = quarterOf(todayIso())) {
   const t = todayIso(); if (isGrp(c)) return t;
   return memo(c, `eu|${t}|${q}`, () => {
-    const lo = c.emk_to || "", ok = new Set(c.att_ok);
+    const lo = (c.emk_to || {})[q || 0] || "", ok = new Set(c.att_ok);
     for (let i = c.dates.length - 1; i >= 0; i--) { const d = c.dates[i]; if (d > t) continue; if (d <= lo) break; if (quarterOf(d) === q && (ok.has(d) || hasMarks(c, d))) return d; }
     return lo;
   });
@@ -814,10 +814,16 @@ function hwOverview() {
   if (feat("hw")) D.classes.forEach((c, ci) => !isGrp(c) && c.students.forEach((s) => { const h = hwStat(s, lo, hi); if (h.no >= HW_WARN) out.push({ci, name: s.name, why: [`uy vazifasini ${h.no} marta bajarmagan`]}); }));
   return out;
 }
+// bugungi dars tugaganmi: «Darsni yakunlash» bosilgan yoki jadvaldagi oxirgi soati o'tgan
+function lessonOver(c) {
+  const f = D.web.fin, t = todayIso(); if (f && f.d === t && f.k.includes(ckey(c))) return true;
+  const ci = D.classes.indexOf(c), L = schedToday(t).filter((x) => x.ci === ci), n = new Date(), h = `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`;
+  return L.length > 0 && L.every((x) => x.to && x.to.padStart(5, "0") <= h);
+}
 function lessonsToday() {
   const t = todayIso(), sc = schedToday(t);
   const L = D.classes.map((c, ci) => ({c, ci})).filter(({c}) => !isGrp(c) && c.dates.includes(t) && !isNoLesson(c, t))
-    .map(({c, ci}) => ({c, ci, done: hasMarks(c, t) || c.att_ok.includes(t)}));
+    .map(({c, ci}) => ({c, ci, done: hasMarks(c, t) || c.att_ok.includes(t) || emkKnown(c, t)}));
   if (!sc.length) return L;
   // jadval bo'yicha: birinchi soati bo'yicha tartiblash, vaqtini qo'shish
   const at = (ci) => sc.filter((x) => x.ci === ci);
@@ -1277,8 +1283,9 @@ function mergeImport(imp, replace) {
   const dropFp = (cs, d) => { if (cs.fp && cs.fp[d]) delete cs.fp[d]; if (cs.fk && cs.fk[d]) delete cs.fk[d]; };
   c.dates = [...new Set([...c.dates, ...imp.dates])].sort();
   const idx = {}; c.students.forEach((s) => idx[normName(s.name)] = s); c.students_off.forEach((s) => idx[normName(s.name)] = idx[normName(s.name)] || s);
-  // import qamragan oxirgi o'tgan dars (bugungisi belgi bo'lsagina ma'lum — emkUpto)
-  if (replace) { const pd = imp.dates.filter((d) => d < todayIso()).pop(); if (pd && pd > (c.emk_to || "")) c.emk_to = pd; }
+  // import qamragan oxirgi dars, har chorakda. Bugungisi: belgi bo'lsa yoki dars tugagach olingan bo'lsa ma'lum (hamma kelgan kunda belgi bo'lmaydi)
+  if (replace) { const t = todayIso(), m = c.emk_to = Object.assign({}, c.emk_to);
+    for (const d of imp.dates) { const q = quarterOf(d) || 0; if ((d < t || d === t && lessonOver(c)) && d > (m[q] || "")) m[q] = d; } }
   let prev = null; const touched = new Set(), pairs = [], inFile = new Set();
   for (const st of imp.students) {
     const key = normName(st.name); inFile.add(key); let cs = idx[key];

@@ -1970,14 +1970,22 @@ test("Mavzusiz darslar, eMaktab'dan olinmagan darslar, KTR bajarilishi va qo'lla
     // oxirgi darslari eMaktab'dan olinmagan sinf — hamma sinfga bitta qator, «Yangilash» tugmasi bilan
     const st = await page.evaluate(() => {
       const c = D.classes[2], t = todayIso(), L = c.dates.filter((x) => x < t && !isNoLesson(c, x)).slice(-3), d = L[0];
-      for (const k of D.classes) if (!isGrp(k)) k.emk_to = iso(addDays(pdate(t), -1));
-      c.emk_to = ""; c.students.forEach((s) => { for (const x of c.dates) if (x >= d) delete s.marks[x]; }); c.att_ok = c.att_ok.filter((x) => x < d); save(); go("today");
+      for (const k of D.classes) if (!isGrp(k)) k.emk_to = {[quarterOf(t)]: iso(addDays(pdate(t), -1))};
+      c.emk_to = {}; c.students.forEach((s) => { for (const x of c.dates) if (x >= d) delete s.marks[x]; }); c.att_ok = c.att_ok.filter((x) => x < d); save(); go("today");
       return emkStale().map((x) => [x.ci, x.n]);
     });
     assert.deepEqual(st, [[2, 3]]);
     const row = page.locator(".bn-grp", {hasText: "eMaktab'dan olinmagan"});
     assert.equal(await row.count(), 1); assert.match(await row.textContent(), /3 ta dars/); assert.equal(await row.locator("[data-ekgo]").count(), 1);
     assert.equal(await page.locator("[data-gapok], [data-allok]").count(), 0);
+    // hamma kelgan kun (import belgisiz): dars tugamaguncha noma'lum, yakunlangach «olingan» — kunlik hisobot ham ketadi
+    const imp = await page.evaluate(() => {
+      const c = D.classes[2], t = todayIso(), x = {name: c.name, subject: c.subject, dates: [t], students: c.students.map((s) => ({name: s.name, marks: {}, scores: {}})), works: [], skipped: {}};
+      if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); } c.extra_x = []; c.held.push(t); c.students.forEach((s) => delete s.marks[t]); D.web.schedule = null; delete D.web.fin;
+      const done = () => { EPOCH++; return lessonsToday().find((l) => l.ci === 2).done; };
+      mergeImport(x, true); const a = done(); D.web.fin = {d: t, k: [ckey(c)]}; mergeImport(x, true); return [a, done(), c.emk_to[quarterOf(t)] === t];
+    });
+    assert.deepEqual(imp, [false, true, true]);
     // mavzu yozib boriladigan sinfda mavzusiz kun — «To'ldirish» mavzular oynasini o'sha kunda ochadi
     const d0 = await page.evaluate(() => { const g = lessonGaps()[0]; return g && `${g.ci}|${g.d}`; });
     if (d0) { await page.click(`[data-gap="${d0}"]`); await page.waitForSelector(`.modal [data-lt="${d0.split("|")[1]}"]`); assert.equal(await page.evaluate(() => document.activeElement.dataset.lt), d0.split("|")[1]); await page.click(".modal [data-x]"); }
