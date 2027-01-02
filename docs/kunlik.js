@@ -96,7 +96,7 @@ const KRJ = (() => {
     const gs = r.rows.flatMap((x) => x.gs || (x.g != null ? [x.g] : [])), avg = gs.length ? gs.reduce((a, b) => a + b, 0) / gs.length : null;
     return {n, came: own - abs, abs, ch, late, pct: own ? Math.round((own - abs) / own * 100) : 0, avg, gn: gs.length};
   }
-  return {draw, stats, num, setFont: (x) => { FAM = x; }, setStyle: (x) => { STY = x; }};
+  return {draw, stats, num, setFont: (x) => { FAM = x; }, setStyle: (x) => { STY = x; }, style: () => STY};
 })();
 
 const KUN = (() => {

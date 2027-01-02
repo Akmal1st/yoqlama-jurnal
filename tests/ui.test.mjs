@@ -5559,7 +5559,7 @@ test("Choraklar ajratilgan: oldingi chorak ma'lumoti yangi chorakka aralashmaydi
       await page.evaluate(() => { S.ci = 0; S.page = "journal"; S.jpage = "sm"; S.sq = workQuarter(); render(); }); await page.click("[data-sma=new]");
       if (!await page.isVisible("#smd")) await page.click(".modal .so-ty [data-v=bsb]");
       assert.equal(await page.inputValue(".modal #smd"), "2027-01-11");
-      await page.click(".modal [data-x]");
+      await page.click(".modal [data-x]"); await page.evaluate(() => go("today"));
       // Bajarish kerak: ta'til kunidagi (30.10) va arxivlangan chorak darslari yo'q
       const todo2 = await page.locator(".bn-todo").first().innerText();
       assert.doesNotMatch(todo2, /\d\d\.12\b/, "arxivlangan 2-chorak sanalari Bajarish kerak ro'yxatida");
