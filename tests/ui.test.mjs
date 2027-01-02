@@ -3753,6 +3753,7 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       for (const [g, n] of [["Robototexnika", 36], ["Shaxmat", 18]]) {
         const C = (f) => page.evaluate(([g, f]) => { const c = D.classes.find((x) => x.name === g); return new Function("c", "TGRP", `return (${f})`)(c, TGRP); }, [g, f]);
         await page.click(`${nav} [data-go=groups]`);
+        while (await page.locator(".tpt [data-o=back]").count()) await page.click(".tpt [data-o=back]");
         if (await page.locator(".tpt [data-home]").count()) await page.click(".tpt [data-home]");
         await page.click(`.g-gcard:has-text('${g}')`);
         await page.click("[data-o=go][data-v=dars]");
