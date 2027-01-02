@@ -2098,6 +2098,7 @@ test("To'ldirilmagan darslar, KTR bajarilishi va qo'llanma", async () => {
   try {
     const page = await browser.newPage({viewport: {width: 390, height: 844}});
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+    await page.clock.setFixedTime(new Date(2026, 9, 20, 10, 0));   // chorak ichidagi kun: test sanaga bog'liq bo'lmasin
     await page.goto(APP);
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
     await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
@@ -2625,6 +2626,7 @@ test("KTR: reja boshlanadigan sanani tanlash", async () => {
   try {
     const page = await browser.newPage({viewport: {width: 1280, height: 800}});
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+    await page.clock.setFixedTime(new Date(2026, 9, 20, 10, 0));   // chorak ichidagi kun: ta'tilda oldingi chorak arxivlangan bo'ladi
     await page.goto(APP);
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
     await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
@@ -6896,6 +6898,11 @@ test("Oddiy rejim: faqat jami bali bor ish kiritilgan hisoblanadi va yuboriladi,
         const s = getComputedStyle(document.querySelector(q)), l = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map(Number); return .3 * r + .6 * g + .1 * b; };
         return {ap: s.appearance, d: Math.abs(l(s.color) - l(s.backgroundColor)), arrow: s.backgroundImage !== "none"}; }));
       for (const x of sel) { assert.equal(x.ap, "none"); assert.ok(x.d > 100, `${tag}: kontrast ${x.d}`); assert.ok(x.arrow); }
+      // qolgan select turlari ham (Summativ'dagi #smw — .form-select, guruhlar — .g-inp): birortasi tizim ko'rinishida qolmasin
+      const nat = await page.evaluate(() => [["", "form-select sm-sel"], ["", "form-select form-select-sm"], ["", "g5"], ["", "ly-tmsel"], ["tpt", "g-inp"]].filter(([w, k]) => {
+        const d = document.createElement("div"), s = document.createElement("select"); d.className = w; s.className = k; d.append(s); document.body.append(d);
+        const ap = getComputedStyle(s).appearance; d.remove(); return ap !== "none"; }).map((x) => x[1]));
+      assert.deepEqual(nat, [], `${tag}: tizim ko'rinishidagi select`);
       await page.evaluate(() => tgSet({key: "k", chat: 1, mode: "shared", bot: "b"}));
       await page.click("[data-a=send]"); await page.waitForSelector(".rj-sh .e-pg");
       const all = (await page.locator(".rj-sh .e-pg").allTextContents()).join(" ");
