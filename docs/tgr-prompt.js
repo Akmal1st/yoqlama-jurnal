@@ -193,8 +193,6 @@ const TGRP = (() => {
   }
 
   /* ── Mavzular bo'limidagi tugmalar ── */
-  const rowBtn = (c, r) => on(c) && r.n ? `<button class="g-btn sm tgrp-b" type="button" data-tgrp1="${r.d}" aria-label="Shu mavzu uchun SI prompt" title="Shu mavzu uchun SI prompt">${ICO}<span>Prompt</span></button>` : "";
-  const box = (c) => on(c) ? `<div class="tgrp-box"><span class="tgrp-ic">${ICO}</span><div><b>Dars ishlanma va tarqatma uchun prompt</b><small>Hamma, qolgan, chorak yoki tanlangan mavzular uchun · ChatGPT, Claude, Gemini'ga qo'yiladi</small></div><button class="g-btn tgrp-go" type="button" data-tgrpa>SI uchun prompt</button></div>` : "";
 
   /* ── oyna ── */
   const chip = (attr, v, cur, lab, sm, dis) => `<button type="button" class="g-chip ${cur === v ? "on" : ""}" data-${attr}="${v}" aria-pressed="${cur === v}" ${dis ? "disabled" : ""}><b>${lab}</b>${sm != null ? `<small>${sm}</small>` : ""}</button>`;
@@ -306,8 +304,7 @@ const TGRP = (() => {
   }
   function bind(m, c) {
     if (!on(c)) return;
-    H.qa("[data-tgrp1]", m).forEach((b) => b.onclick = () => open(c, "one", b.dataset.tgrp1));
     H.qa("[data-tgrpa]", m).forEach((b) => b.onclick = () => open(c, O.sc === "one" ? "next" : O.sc));
   }
-  return {init: (h) => { H = h; }, on, rowBtn, box, bind, prompts, rowsOf, docHtml, ages, _O: O};
+  return {init: (h) => { H = h; }, on, open, bind, prompts, rowsOf, docHtml, ages, _O: O};
 })();

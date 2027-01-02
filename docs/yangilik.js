@@ -8,7 +8,7 @@
    va NEWS boshiga yozuv qo'shing.
    Bu fayl asosiy skriptdan OLDIN ulanadi; S, go, render, renderNav, esc, $ … faqat chaqirilganda ishlatiladi. */
 const YNG = (() => {
-  const VER = 297, KEY = "yoqlama_yangilik";
+  const VER = 298, KEY = "yoqlama_yangilik";
   const P = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = {
     spark: P('<path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
@@ -22,6 +22,9 @@ const YNG = (() => {
     bug: P('<rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 7v13M4 12h3M17 12h3"/>')};
   // go: [sahifa, Sozlamalar bo'limi] — «Ochish» shu joyga olib boradi
   const NEWS = [
+    {v: 298, d: "3-yanvar", items: [
+      {ic: "spark", t: "Guruh mavzulari bilan ishlash osonlashdi", s: "«Mavzular» sahifasida har mavzuning sanasi ko'rinadi. Mavzuni bossangiz matni, darslar soni va o'rni o'zgaradi, oldidan yoki keyin yangisi qo'shiladi.", go: ["groups"]},
+      {ic: "refresh", t: "Bugungi mavzu guruh sahifasida", s: "Uni bosib «Dars bo'lmadi», «Boshqa mavzu o'tildi» yoki «Yana bir dars davom etadi»ni tanlaysiz, qolganlari o'zi suriladi. Xato bo'lsa, «Qaytarish» bor.", go: ["groups"]}]},
     {v: 297, d: "3-yanvar", items: [
       {ic: "refresh", t: "Chorak arxivlanishidan oldin eslatma", s: "eMaktab'dan olinmagan darslar qolgan bo'lsa, «Bugun» va «Choraklar arxivi» nechta ekanini aytadi. Yangilaganda tugagan chorakning oxirgi darslari ham olinadi.", go: ["today"]},
       {ic: "bug", t: "Chorak arxivi aniqroq ishlaydi", s: "Vaqtincha ochib tuzatilgan baholar arxiv natijasida ham ko'rinadi. Arxivdagi mavzular va BSB/CHSB ishlari reja o'zgarganda joyida qoladi.", go: ["archive"]}]},
