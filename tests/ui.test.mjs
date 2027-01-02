@@ -67,9 +67,9 @@ for (const [name, viewport] of [["kompyuter", {width: 1440, height: 900}], ["tel
       await page.waitForSelector(".bn-hd");
       await nav("journal"); await page.waitForSelector(".ck-t, .ck-emp");   // «Chorak» — asosiy bo'lim
       await page.click("[data-ck=grid]");   // kunlik jadval — «Kunlar»
-      await page.click("[data-per]"); await page.click(".perpop [data-mode=week]");
+      await page.click(".ck-md [data-mode=week]");
       assert.equal(await page.evaluate(() => V.mode), "week");
-      await page.click("[data-per]"); await page.click(".perpop [data-mode=month]");
+      await page.click(".ck-md [data-mode=month]");
       await page.click("[data-jp=year]"); await page.waitForSelector("table.sum");
       await page.click(".jtabs [data-jp=ch]"); await page.click("[data-ck=grid]"); await page.click('td.nm[data-st="0"]');
       for (const t of ["grow", "notes", "msg", "sum"]) await page.click(`.modal [data-tab=${t}]`);
@@ -695,7 +695,7 @@ test("jurnal: Kun ko'rinishi, katak yonidagi belgi oynasi, sinf tanlash", async 
     await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
     const t = await page.evaluate(() => { const c = D.classes[0], t = todayIso(); D.settings.method_weekday = null; c.extra_x = [];
       if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); } D.settings.protect.enabled = false; c.students[0].marks[t] = ""; delete c.students[0].marks[t]; D.web.fmode = "plain"; D.web.on = {dgrade: 1}; save(); return t; });
-    await page.click(".side [data-go=journal]"); await page.evaluate((d) => { S.jpage = "j"; V.anchor = d; render(); }, t); await page.click("[data-per]"); await page.click(".perpop [data-mode=day]");
+    await page.click(".side [data-go=journal]"); await page.evaluate((d) => { S.jpage = "j"; V.anchor = d; render(); }, t); await page.click(".ck-md [data-mode=day]");
     assert.equal(await page.locator("table.j").count(), 0, "Kun — jadval emas, ro'yxat");
     assert.equal(await page.locator(`.dday.on[data-dd="${t}"]`).count(), 1);
     const mark = () => page.evaluate((d) => D.classes[0].students[0].marks[d] || "", t);
@@ -718,7 +718,7 @@ test("jurnal: Kun ko'rinishi, katak yonidagi belgi oynasi, sinf tanlash", async 
     await page.fill("#dmt", "Kvadrat tenglamalar"); await page.press("#dmt", "Tab");
     assert.equal(await page.evaluate((d) => D.classes[0].lessons[d].topic, t), "Kvadrat tenglamalar");
     // davr oynasi: Hafta — jadval; belgilar paneli bir qatorda
-    await page.click("[data-per]"); await page.click(".perpop [data-mode=week]");
+    await page.click(".ck-md [data-mode=week]");
     assert.equal(await page.locator(".perpop").count(), 0);
     assert.equal(await page.locator(`[data-c="0|${t}"]`).count(), 1);
     assert.equal(await page.locator(".keys").count(), 0, "jadvalda belgi tugmalari yo'q");
@@ -727,7 +727,7 @@ test("jurnal: Kun ko'rinishi, katak yonidagi belgi oynasi, sinf tanlash", async 
     assert.equal(await page.evaluate(() => V.mode), "day", "katak oynasidan kunlik rejim ochiladi");
     assert.equal(await page.evaluate(() => V.anchor), t);
     await page.click("[data-bhg='0|0']"); await page.click("#bh-sheet [data-bhpv='7']"); assert.equal(await mark(), "7");
-    await page.click("[data-per]"); await page.click(".perpop [data-mode=week]");
+    await page.click(".ck-md [data-mode=week]");
     // taqvimdagi sana — o'sha dars «Kun»da ochiladi; Esc oynani yopadi
     await page.click("[data-per]"); await page.keyboard.press("Escape"); assert.equal(await page.locator(".perpop").count(), 0);
     await page.click("[data-per]"); await page.click(`.perpop [data-day="${t}"]`);
@@ -2930,9 +2930,7 @@ test("Sozlamalar: hafta/oy/chorak rejimlarini o'chirib-yoqish, ixcham dizayn va 
     assert.deepEqual(await page.evaluate(() => viewModes().map(([k]) => k)), ["day", "quarter"]);
     await page.evaluate(() => { V.mode = "week"; S.jpage = "j"; go("journal"); });
     assert.equal(await page.evaluate(() => V.mode), "day", "o'chirilgan rejim o'rniga kunlik ochiladi");
-    await page.click("[data-per]");
-    assert.deepEqual(await page.$$eval(".perpop [data-mode]", (x) => x.map((e) => e.dataset.mode)), ["day", "quarter"]);
-    await page.keyboard.press("Escape");
+    assert.deepEqual(await page.$$eval(".ck-md [data-mode]", (x) => x.map((e) => e.dataset.mode)), ["day", "quarter"]);
     await page.evaluate(() => { S.sec = 6; go("settings"); });
     await page.click('[data-ft="vweek"]'); await page.click('[data-ft="vmonth"]');
     assert.equal(await page.evaluate(() => viewModes().length), 4);
@@ -5068,6 +5066,12 @@ for (const [name, viewport, n] of [["kompyuter", {width: 1366, height: 800}, 36]
       await page.evaluate(() => document.querySelector(".so [data-sma=undo]").click()); assert.equal(await sc(0), 35);
       assert.match(await page.textContent('.so [data-r="0"]'), /35.*[45]/); await shot("4-jadval");
       await page.click("[data-sma=tab][data-v=an]"); assert.doesNotMatch(await page.textContent(".so-tl"), /Qiyinidan|Batafsil raqamlar|NaN|undefined/); await page.click("[data-sma=tab][data-v=tbl]");
+      // «Qatnashmadi» — «Chorak», «Qarzdorlar» va tayyorlik hisobotida ham; BSB'da ham
+      await page.evaluate(() => { const c = D.classes[0], s = c.students[5]; SMV.bFor(c, c.works[0]); SMV.anOf(c, c.works[0]).rows[s.name] = {in: false, pts: []}; delete s.scores.b1; S.smB = {}; });
+      const off = await page.evaluate(() => { const c = D.classes[0]; return [3, 5].map((i) => debtsOf(c, c.students[i], ...qRange(1)).map((d) => d.what).filter((x) => x.includes("qatnashmadi"))).concat([readinessRows(c, 1)[1].filter((r) => r.probs.some((p) => p.includes("qatnashmadi"))).length]); });
+      assert.match(off[0][0], /^CHSB-1 .* — topshirmagan \(ishda qatnashmadi\)$/); assert.match(off[1][0], /^BSB-1 /); assert.equal(off[2], 2);
+      await page.evaluate(() => { S.jpage = "ch"; render(); }); assert.match(await page.textContent('tr[data-ckr="3"]'), /CHSB-1: qatnashmadi/); assert.match(await page.textContent('tr[data-ckr="5"]'), /BSB-1: qatnashmadi; CHSB-1 yo'q/); await shot("7-chorak");
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)); await page.evaluate(() => { const c = D.classes[0], s = c.students[5]; delete SMV.anOf(c, c.works[0]).rows[s.name]; s.scores.b1 = 10; S.smB = {}; S.jpage = "sm"; render(); });
       // maksimal kamaytirilmaydi (35 bor); testga o'tsa ham, qaytsa ham ballar yo'qolmaydi
       await set(); await page.fill("#smj", "30"); await page.click(".sod [data-ok]"); assert.ok(await page.isVisible(".sod")); await page.click(".sod [data-x]");
       await set(); await page.click('.sod [data-tt=""]'); await page.click(".sod [data-ok]"); assert.deepEqual([await sc(0), await sc(1)], [35, 28]);
@@ -5160,7 +5164,7 @@ test("Hisobotlar tuzatishlari (2026-11-07): Loyiha belgisi, qisqa izohlar, jami 
     // sinf hisoboti: izoh — qisqa belgilar (to'liq matn title'da), jadval oxirida jami qatori
     await page.click(".hb-list [data-kind=cls]");
     const chip = await page.$eval("td.hb-wyc .hb-chip.loy", (e) => [e.textContent, e.title]);
-    assert.match(chip[0], /^Loyiha \d+%$/); assert.match(chip[1], /^Loyiha ishi /);
+    assert.match(chip[0], /^Loyiha-1 \d+%$/); assert.match(chip[1], /^Loyiha-1 /);
     assert.ok((await page.textContent("table.rcls tfoot")).includes("O'rtacha / jami"));
     assert.equal(await page.$$eval("table.rcls tbody tr", (x) => x.length), 36);
     // o'quvchi tartib raqami bo'yicha ochiladi
@@ -5916,7 +5920,7 @@ test("Chorak devori: boshqa choraklar o'zgarsa, tanlangan chorak hech narsasi o'
       }, N);
       const snap = () => page.evaluate((tq) => {
         const out = {}, now = quarterOf(todayIso()) === tq;
-        const txt = () => ((document.querySelector("main") || document.body).innerText + "\n" + [...document.querySelectorAll(".modal")].map((x) => x.innerText).join("\n")).replace(/\b\d+-dars\b/g, "N-dars").replace(/\b(BSB|CHSB|Loyiha ishi)-\d+\b/g, "$1-N");
+        const txt = () => ((document.querySelector("main") || document.body).innerText + "\n" + [...document.querySelectorAll(".modal")].map((x) => x.innerText).join("\n")).replace(/\b\d+-dars\b/g, "N-dars").replace(/\b(BSB|CHSB|Loyiha ishi|Loyiha)-\d+\b/g, "$1-N");
         const view = (k, fn) => { fn(); render(); out[k] = txt(); };
         if (now) view("bugun", () => go("today"));
         D.classes.forEach((c, ci) => {
@@ -5929,7 +5933,7 @@ test("Chorak devori: boshqa choraklar o'zgarsa, tanlangan chorak hech narsasi o'
           // kartochkada chorak tanlovi: tanlangan chorak (Umumiy va Ota-onaga xabar)
           for (const tb of ["sum", "msg"]) { S.page = "journal"; S.jpage = "j"; S.ci = ci; render(); studentCard(ci, c.students.at(-1).name, tb, tq); out[`kartochka ${tq}-chorak ${tb} ${ci}`] = txt() + ($(".modal #pm") || {}).value; document.querySelectorAll(".modal [data-x]").forEach((b) => b.click()); }
           const [lo, hi] = qRange(tq), top = hi < todayIso() ? hi : todayIso();
-          out[`hisob ${ci}`] = JSON.stringify({r: reportRows(c, lo, top, tq).rows, q: c.students.map((s) => quarterResult(c, s, tq, worksInQuarter(c, tq))), rd: readiness(c, tq)});
+          out[`hisob ${ci}`] = JSON.stringify({r: reportRows(c, lo, top, tq).rows, q: c.students.map((s) => quarterResult(c, s, tq, worksInQuarter(c, tq))), rd: readiness(c, tq)}).replace(/\b(BSB|CHSB|Loyiha)-\d+\b/g, "$1-N");   // ish raqami yil boshidan: boshqa chorakka ish qo'shilsa o'zgaradi
         });
         if (now) out.gaps = JSON.stringify(lessonGaps().map((x) => [x.ci, x.d, x.noAtt, x.noTopic]));
         return out;
@@ -6771,10 +6775,10 @@ test(`animatsiyalar: o'chiq / yengil / to'liq — 36 va 18 o'quvchi (${vname})`,
       assert.equal(await page.evaluate(() => document.getElementById("main").classList.contains("anm-pg")), lvl !== "off", "sahifa animatsiyasi");
       // davr almashishi va katak tanlash
       await page.click("[data-ck=grid]");
-      await page.click("[data-per]"); await page.click(".perpop [data-mode=week]");
+      await page.click(".ck-md [data-mode=week]");
       await page.click('[data-sh="-1"]'); await page.waitForTimeout(50);
       if (lvl !== "off") assert.ok(await page.$(".anm-per, #main.anm-pg"), "davr animatsiyasi");
-      await page.click("[data-per]"); await page.click(".perpop [data-mode=month]");
+      await page.click(".ck-md [data-mode=month]");
       await page.evaluate(() => { window.__gl = 0; new MutationObserver((r) => r.forEach((x) => x.addedNodes.forEach((n) => { if (n.classList && n.classList.contains("anm-glide")) window.__gl++; }))).observe(document.body, {childList: true, subtree: true}); });
       await page.click(".jtabs [data-jp=year]"); await page.click(".jtabs [data-jp=ch]"); await page.click("[data-ck=grid]");
       if (lvl !== "off") assert.ok(await page.evaluate(() => window.__gl) > 0, "yorliq soyasi siljiydi");
@@ -6906,7 +6910,7 @@ test("Ota-onalarga xabar: «Chorak xulosasi» — butun sinf va o'quvchi kartoch
       await page.waitForFunction(() => (document.querySelector('[data-pt="0"]') || {}).value?.includes("Summativ ishlar"));
       assert.equal(await page.locator(".modal textarea[data-pt]").count(), n, `${tag}: har o'quvchiga xabar`);
       const t0 = await page.locator('.modal [data-pt="0"]').inputValue();
-      assert.ok(t0.includes("1-chorak") && t0.includes("BSB 21.09 — 30/50") && t0.includes("olishi uchun"), `${tag}: ${t0}`);
+      assert.ok(t0.includes("1-chorak") && t0.includes("BSB-1 21.09 — 30/50") && t0.includes("olishi uchun"), `${tag}: ${t0}`);
       const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       assert.ok(over <= 1, `${tag}: sahifa ${over}px kengroq`);
       await page.click(".modal [data-x]");

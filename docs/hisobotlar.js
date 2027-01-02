@@ -80,7 +80,7 @@ const HSB = (() => {
     if (k === "qgrade") return ["Chorak 2", "r"];
     if (k === "consec") return [`Ketma-ket ${n(/ketma-ket (\d+)/)}`, "r"];
     if (k === "drop") return ["Baholar pasaymoqda", "r"];
-    if (k === "work") { const m = /^(BSB|CHSB|Loyiha ishi) [\d.]+: (\d+%)/.exec(t); if (m) return [`${m[1] === "Loyiha ishi" ? "Loyiha" : m[1]} ${m[2]}`, m[1] === "CHSB" ? "chsb" : m[1] === "BSB" ? "bsb" : "loy"]; }
+    if (k === "work") { const m = /^(BSB|CHSB|Loyiha)(-\d+)? [\d.]+: (\d+%)/.exec(t); if (m) return [`${m[1]}${m[2] || ""} ${m[3]}`, m[1] === "CHSB" ? "chsb" : m[1] === "BSB" ? "bsb" : "loy"]; }
     return [t, "r"];
   }
   const whyChips = (r) => r.why.map((t, i) => { const [x, c] = why1(t, r.kinds[i]); return `<span class="hb-chip ${c} hb-wy" title="${esc(t)}">${esc(x)}</span>`; }).join("");

@@ -582,7 +582,7 @@ body.pmeas .noprint{display:none!important}
 .btn.today{background:var(--acc-soft);color:var(--acc-d);border-color:transparent}
 /* davr oynasi */
 .perpop{position:fixed;z-index:40;width:300px;background:var(--base);border:1px solid var(--line);border-radius:calc(16px*var(--rk,1));box-shadow:var(--sh-lg);padding:12px;display:flex;flex-direction:column;gap:10px}
-.perpop .pmodes{display:flex}.perpop .pmodes button{flex:1}
+
 .pch{display:flex;align-items:center;gap:6px}.pch b{flex:1;text-align:center}
 .pcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
 .pw{font-size:11px;color:var(--muted);font-weight:700}
