@@ -201,7 +201,7 @@ body.tpt-on #main{background:#f3f5f9}
 .tpt .g-fld>label,.tpt .g-lbl{font-size:12.5px;font-weight:600;line-height:1.3;color:var(--g-muted)}
 .tpt .g-inp{width:100%;min-width:0;min-height:44px;font-size:16px;border:1px solid var(--g-line);border-radius:calc(10px*var(--rk,1));background:var(--g-base);padding:0 12px;box-shadow:var(--g-sh);color:var(--g-text)}
 .tpt .g-inp:focus{outline:none;border-color:var(--g-acc);box-shadow:0 0 0 3px var(--g-acc-soft)}
-.tpt select.g-inp{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--g-muted) 50%),linear-gradient(135deg,var(--g-muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+.tpt select.g-inp{-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--g-muted) 50%),linear-gradient(135deg,var(--g-muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
 .tpt .g-frow{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
 .tpt .g-chips{display:flex;gap:8px;flex-wrap:wrap}
 .tpt .g-chips.eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
