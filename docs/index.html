@@ -1689,7 +1689,7 @@ function jOrder(c, rows) {
 }
 function jFilter(root) {
   const q = normName(S.jq || ""); let n = 0;
-  root.querySelectorAll("table.j tr[data-q], .drow[data-q], .kr-t tr[data-q], .bh-r[data-q]").forEach((tr) => { const ok = !q || tr.dataset.q.includes(q); tr.style.display = ok ? "" : "none"; n += ok; });
+  root.querySelectorAll("table.j tr[data-q], .ck-t tr[data-q], .drow[data-q], .kr-t tr[data-q], .bh-r[data-q]").forEach((tr) => { const ok = !q || tr.dataset.q.includes(q); tr.style.display = ok ? "" : "none"; n += ok; });
   const ft = root.querySelector("table.j tr.ft"); if (ft) ft.style.display = q ? "none" : "";
 }
 function colStat(c, d) {

@@ -942,6 +942,11 @@ for (const [name, viewport, n] of [["kompyuter", {width: 1366, height: 850}, 36]
       await page.click("[data-ckf=mi]"); assert.equal(await page.locator(".ck-t tbody tr").count(), 1);
       await page.click("[data-ckf=di]"); assert.equal(await page.locator(".ck-t tbody tr").count(), 1);
       await page.click(".ck-fl [data-ckf=all]");
+      // qidiruv
+      const nm = await page.evaluate(() => D.classes[0].students[0].name);
+      await page.click("[data-jqo]"); await page.fill("#jq", nm);
+      assert.deepEqual(await page.$$eval(".ck-t tbody tr", (t) => t.filter((x) => getComputedStyle(x).display !== "none").map((x) => x.dataset.ckr)), ["0"]);
+      await page.click("[data-jqo]"); assert.equal(await page.locator(".ck-t tbody tr:visible").count(), n);
       // o'quvchi oynasi: tahrirlash yo'q
       await page.click('tr[data-ckr="1"] td.n'); await page.waitForSelector(".ck-sh");
       assert.equal(await page.locator(".ck-sh :is(input, select)").count(), 0); assert.match(await page.textContent(".ck-sh"), /yo'q/);

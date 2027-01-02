@@ -65,7 +65,7 @@ select.g5.rec{border-style:dashed;border-width:1.5px;color:var(--muted)}
   .jr1.jr1>.btn.btn-primary .sh{display:inline}.jr1.jr1>.btn.btn-primary .lg{display:none}
   main:has(.jr1){padding-bottom:96px}
   .jr1{flex-wrap:nowrap}.ck-hd .jtabs{justify-content:space-between;flex-wrap:wrap;gap:0 12px}
-  .ck-bar{gap:6px}.ck-bar .seg{flex:1 0 auto}.ck-bar .seg button{flex:1 0 auto;padding:0 7px}.ck-bar .sp{display:none}.ck-bar .btn{padding:0 9px}.ck-bar{gap:5px}.ck-bar .ck-qs button{padding:0 6px}.ck-bar .btn.ck-ib,.ck-bar .btn.ck-bk{width:44px;padding:0}.ck-bk span{display:none}
+  .ck-bar .seg{flex:1 0 auto}.ck-bar .seg button{flex:1 0 auto;padding:0 7px}.ck-bar .sp{display:none}.ck-bar .btn{padding:0 9px}.ck-bar{gap:5px}.ck-bar .ck-qs button{padding:0 6px}.ck-bar .btn.ck-ib,.ck-bar .btn.ck-bk{width:44px;padding:0}.ck-bk span{display:none}
   .ck-bar #jq{order:20;width:100%}.ck-days .pernav{order:5;flex:1 1 100%}.ck-days .pernav .perbtn{flex:1}
   .jtt b{white-space:normal;overflow-wrap:anywhere}.dlist.two .dn .fn{display:inline}.dlist.two .dn .sn{display:none}
   .ck-gb,.ck-yr{flex:1 1 100%}.card.ck-sm{padding:10px 12px;gap:8px 14px}

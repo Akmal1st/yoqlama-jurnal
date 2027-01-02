@@ -38,7 +38,7 @@ const CHK = (() => {
     return [g.st === "ok" ? `«${g.t}» ta'minlangan` : g.st === "fb" ? `«${g.t}» uchun ${g.k} ta baho` : `«${g.t}» uchun ${fmtNum(g.st === "both" ? g.rem : g.need)} ball`, goalText(g, false)];
   }
   const gradeHtml = (x) => x.f ? `<b class="ck-g g${x.f}" title="Chorak bahosi">${x.f}</b>` : x.x.grade ? `<b class="ck-g v" title="Tavsiya, hali qo'yilmagan">${x.x.grade}</b>` : `<b class="ck-g z" title="Ballar to'liq emas">–</b>`;
-  const sq = (c, s, d, t) => { const mk = d > t ? "" : s.marks[d] || "", col = markColors(mk); return `<i class="${d > t ? "f" : ""}" ${col ? `style="background:${col[0]}"` : ""}></i>`; };
+  const sq = (s, d, t) => { const mk = d > t ? "" : s.marks[d] || "", col = markColors(mk); return `<i class="${d > t ? "f" : ""}" ${col ? `style="background:${col[0]}"` : ""}></i>`; };
   const scTxt = (v) => v === undefined || v === "" ? "–" : isNum(v) ? fmtNum(v) : String(v).toUpperCase();
   const chip = (k, l, n, cur) => n || cur === k ? `<button type="button" data-ckf="${k}" class="${cur === k ? "on" : ""}" aria-pressed="${cur === k}">${l} ${n}</button>` : "";
 
@@ -95,7 +95,7 @@ const CHK = (() => {
       <th class="fb"><button type="button" data-ck="rule"><b class="t-fb">FB</b><small>/${FB_TOTAL}</small></button></th><th class="tt"><button type="button" data-ck="sort" data-v="tot">Jami<small>${so === 1 ? "yuqoridan" : so === 2 ? "pastdan" : "/100"}</small></button></th><th class="nx">Keyingi baho</th><th class="gr">Chorak<small>bahosi</small></th></tr>`;
     const row = (x) => { const [nt, ti = ""] = nextTxt(A, x), s = x.s;
       return `<tr data-ckr="${x.i}" data-q="${esc(normName(s.name))}"><td class="n"><button type="button"><i class="no ${x.why.length ? "r" : ""}" ${x.why.length ? `title="${esc(x.why.join("; "))}"` : ""}>${x.i + 1}</i><span>${s.star ? "⭐ " : ""}${esc(s.name)}${F === "rk" ? `<small>${esc(x.why.join(", "))}</small>` : ""}</span></button></td>
-        ${L.length ? `<td class="sr"><span class="ck-s" style="--k:${L.length}">${L.map((d) => sq(A.c, s, d, A.t)).join("")}</span></td>` : ""}<td class="at">${x.att !== null ? Math.round(x.att) + "%" : "–"}</td>
+        ${L.length ? `<td class="sr"><span class="ck-s" style="--k:${L.length}">${L.map((d) => sq(s, d, A.t)).join("")}</span></td>` : ""}<td class="at">${x.att !== null ? Math.round(x.att) + "%" : "–"}</td>
         ${W.map((w) => { const v = (s.scores || {})[w.id], no = !isNum(v) && w.date <= A.t; return `<td class="w ${no ? "mis" : ""}" data-l="${esc(SMV.wname(A.c, w))}">${esc(scTxt(v))}</td>`; }).join("")}
         <td class="fb ${x.x.n_fb < fbMin() ? "lo" : ""}" data-l="FB" title="${x.x.n_fb} ta kundalik baho">${fbTxt(x.x)}</td><td class="tt">${fmtNum(x.x.total)}</td><td class="nx ${F === "nr" || F === "mi" ? "on" : ""}" title="${esc(ti)}">${esc(nt)}</td><td class="gr">${gradeHtml(x)}</td></tr>`; };
     return `<div class="ck-tw"><table class="ck-t w${Math.min(W.length, 6)}"><thead>${head}</thead><tbody>${R.map(row).join("")}</tbody></table></div>`;
