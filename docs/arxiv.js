@@ -1,4 +1,4 @@
-/* Tugagan chorakni yopish va natijasini arxivda saqlash (Akmal, 2026-11-04; qulf 2027-01-03 da olib tashlandi, v298).
+/* Tugagan chorakni yopish va natijasini arxivda saqlash (Akmal, 2026-11-04; qulf 2027-01-03 da olib tashlandi, v299).
    Chorak tugagach «tuzatish muddati» (standart 3 kun) o'tsa, chorak o'zi arxivlanadi: natijasi saqlanadi, yangi chorak noldan boshlanadi,
    KTR rejasi o'zgarsa ham o'sha chorak mavzulari va rejadan ochilgan summativ ishlari joyidan siljimaydi.
    Ballar, chorak bahosi va mavzular qulflanmaydi: o'qituvchi tuzatsa yoki eMaktab'dan yangilasa, faqat o'sha sinfning arxiv natijasi yangilanadi.

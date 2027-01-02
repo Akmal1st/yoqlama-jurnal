@@ -12,8 +12,8 @@
 const TGO = (() => {
   let H = null;
   // mo — ochiq oy; ar — ariza belgilash holati; half — davomatning 1- yoki 2-yarmi; doc — tanlangan hujjat; dr — yo'qlama qoralamasi; undo — oxirgi saqlash
-  const S = {mo: "", ar: false, half: 0, mh: -1, pg: 0, doc: -1, dr: null, undo: null, ret: "bosh", wasOff: false, gi: -1};
-  const TABS = {bosh, yoq, dars, azo, oy, huj, jur, rep, tol, tar, his}, ONLY = {huj: "club", jur: "club", tol: "paid", tar: "paid", his: "paid"}, LONG = ["jur", "rep"];
+  const S = {mo: "", ar: false, half: 0, mh: -1, pg: 0, doc: -1, dr: null, undo: null, ret: "bosh", mret: "bosh", wasOff: false, gi: -1};
+  const TABS = {bosh, yoq, mav: (c) => TMV.mav(c), roy: (c) => TMV.roy(c), dars, azo, oy, huj, jur, rep, tol, tar, his}, ONLY = {huj: "club", jur: "club", tol: "paid", tar: "paid", his: "paid"}, LONG = ["jur", "rep"];
   const OLD = {att: "bosh", stu: "azo", top: "rep", set: "bosh", pay: "tol"};
   const LAB = {c: "keldi", sz: "sababsiz", sb: "sababli"}, SGN = {c: "✓", sz: "−", sb: "+"};
   const KSUB = {kel: "haftada 4 soat", mus: "haftada 2 soat"};
@@ -34,7 +34,9 @@ const TGO = (() => {
   // ism ikki qatorda: familiya / qolgani
   const nm2 = (n) => { const p = String(n).trim().split(/\s+/), a = p.shift(); return `<b>${H.e(a)}</b><b>${H.e(p.join(" "))}</b>`; };
   const grid = (n) => `o-g ${n <= 18 ? "few" : ""}`;
-  const head = (t, sub, act) => `<div class="o-hd"><button class="o-b ic" type="button" data-o="back" aria-label="Orqaga">‹</button><div><h1>${t}</h1><span class="o-m" data-osay>${sub}</span></div>${act || ""}</div>`;
+  const head = (t, sub, act) => `<div class="o-hd"><button class="o-b ic" type="button" data-o="back" aria-label="Orqaga">‹</button><div><h1>${t}</h1>${subT(sub)}</div>${TMV.note() ? TMV.undoBtn : act || ""}</div>`;
+  // mavzu o'zgargach sarlavhada xabar va «Qaytarish» turadi (mavzu-oyna.js)
+  const subT = (x) => TMV.note() ? `<span class="o-m ok" role="status" data-osay>${H.e(TMV.note())}</span>` : `<span class="o-m" data-osay>${x}</span>`;
   const count = (c, d) => { const o = {c: 0, sb: 0, sz: 0, "": 0}; H.actOn(c, d).forEach((s) => o[stOf(c, s, d)]++); return o; };
   const topic = (c, d) => { const t = TPTM.topicOf(c, d); return t.replace(/^\d+\. /, ""); };
 
@@ -50,17 +52,18 @@ const TGO = (() => {
     const t = H.today(), n = c.students.length, P = per(c), off = isOff(c, t), mk = TGR.marked(c, t), act = H.actOn(c, t).length, paid = isP(c);
     const les = !off && (mk || (paid && !H.daysOf(c).length) || (H.lessonDay(c, t) && t >= P.from && t <= P.to)), nx = nextLesson(c), um = unm(c), bad = TGR.badN(c), B = paid ? bal(c) : null;
     const ar = c.students.filter((s) => !s.ar).length, low = c.students.filter((s) => parseInt(H.attPct(c, s), 10) < 75).length, fq = TPTM.has(c) ? TPTM.freshQ(c) : 0;
+    const tp = topic(c, t) ? `<button class="o-tm" type="button" data-tpe="${t}"><span><small>Bugungi mavzu</small>${H.e(topic(c, t))}</span><b>O'zgartirish</b></button>` : "";
     let h;
     if (!n) h = `<h2>${Who(c)}larni qo'shing</h2><p>${paid ? "Ismi, paketi va birinchi to'lovi bitta oynada yoziladi." : "Sinf ro'yxatidan bir necha bosishda tanlanadi."}</p><div class="o-hb"><button class="o-b" type="button" data-o="add">＋ ${Who(c)} qo'shish</button></div>`;
     else if (!les || !act) h = `<h2>${off ? "Bugun dars bo'lmadi" : "Bugun dars yo'q"}</h2><p>${nx ? `Keyingi dars: ${H.dm(nx)}, ${H.WL[H.wdOf(nx)]}` : ""}</p>${off ? `<div class="o-hb"><button class="o-b" type="button" data-o="unoff">Dars bo'lgan edi</button></div>` : ""}`;
-    else if (mk) { const k = count(c, t); h = `<h2>Bugun ${k.c} kishi keldi</h2><p>${k.sz + k.sb ? (paid ? `${k.sz} kishi kelmadi` : `${k.sz} sababsiz, ${k.sb} sababli`) : "Hamma keldi"}${topic(c, t) ? ` · ${H.e(topic(c, t))}` : ""}</p><div class="o-hb"><button class="o-b" type="button" data-o="day" data-v="${t}">O'zgartirish</button>${undoOn(c, t) ? `<button class="o-b o" type="button" data-o="undo">Bekor qilish</button>` : ""}</div>`; }
-    else h = `<h2>Bugun hamma keldimi?</h2><p>${[H.timeOf(c), H.e(topic(c, t) || (paid && !TPTM.has(c) ? "" : "Mavzusi yozilmagan"))].filter(Boolean).join(" · ")}</p><div class="o-hb"><button class="o-b" type="button" data-o="all">Ha, ${act} keldi</button><button class="o-b o" type="button" data-o="day" data-v="${t}">Kelmaganlar bor</button></div>`;
+    else if (mk) { const k = count(c, t); h = `<h2>Bugun ${k.c} kishi keldi</h2><p>${k.sz + k.sb ? (paid ? `${k.sz} kishi kelmadi` : `${k.sz} sababsiz, ${k.sb} sababli`) : "Hamma keldi"}</p>${tp}<div class="o-hb"><button class="o-b" type="button" data-o="day" data-v="${t}">O'zgartirish</button>${undoOn(c, t) ? `<button class="o-b o" type="button" data-o="undo">Bekor qilish</button>` : ""}</div>`; }
+    else h = `<h2>Bugun hamma keldimi?</h2>${tp || `<p>${[H.timeOf(c), paid && !TPTM.has(c) ? "" : "Mavzusi yozilmagan"].filter(Boolean).join(" · ")}</p>`}<div class="o-hb"><button class="o-b" type="button" data-o="all">Ha, ${act} keldi</button><button class="o-b o" type="button" data-o="day" data-v="${t}">Kelmaganlar bor</button></div>`;
     const list = H.groups().filter((x) => x.c.kind === c.kind && (!x.c.garch || x.c === c));
     const tile = (k, cl, ic, l, s) => `<button class="o-t ${cl}" type="button" data-o="go" data-v="${k}">${ico(ic)}<span>${l}</span><small>${s}</small></button>`;
-    return `<div class="o-hd"><button class="o-b ic" type="button" data-home aria-label="Hamma guruhlar">‹</button><div><select class="o-sel" data-osel aria-label="Guruhni almashtirish">${list.map((x) => `<option value="${x.ci}" ${x.c === c ? "selected" : ""}>${H.e(x.c.name)}</option>`).join("")}<option value="+">＋ Yangi ${paid ? "guruh" : "to'garak"}</option></select><span class="o-m" data-osay>${c.garch ? "Arxivda · " : ""}${H.e(H.sched(c))} · ${n} ${who(c)}</span></div><button class="o-b ic" type="button" data-o="set" aria-label="Guruh sozlamalari">⚙</button></div>
+    return `<div class="o-hd"><button class="o-b ic" type="button" data-home aria-label="Hamma guruhlar">‹</button><div><select class="o-sel" data-osel aria-label="Guruhni almashtirish">${list.map((x) => `<option value="${x.ci}" ${x.c === c ? "selected" : ""}>${H.e(x.c.name)}</option>`).join("")}<option value="+">＋ Yangi ${paid ? "guruh" : "to'garak"}</option></select>${subT(`${c.garch ? "Arxivda · " : ""}${H.e(H.sched(c))} · ${n} ${who(c)}`)}</div>${TMV.note() ? TMV.undoBtn : `<button class="o-b ic" type="button" data-o="set" aria-label="Guruh sozlamalari">⚙</button>`}</div>
       <div class="o-ti"><div class="o-hero">${h}</div>
       ${um.length ? `<button class="o-wn" type="button" data-o="day" data-v="${um[0]}"><span>${H.dm(um[0])} belgilanmagan${um.length > 1 ? `, yana ${um.length - 1} ta` : ""}</span>Belgilash ›</button>` : ""}
-      ${tile("dars", "t1", "m", "Darslar", TPTM.has(c) ? `${c.gplan.topics.length} mavzu` : "mavzu kiritilmagan")}${tile("azo", "t2", "a", `${Who(c)}lar`, ar && !paid ? `${ar} ariza yo'q` : `${n} nafar`)}
+      <button class="o-t t5" type="button" data-o="go" data-v="mav">${TMV.ico("l")}<span>Mavzular</span><small>${TMV.stat(c)}</small></button>${tile("dars", "t1", "m", "Darslar", "kunlar bo'yicha")}${tile("azo", "t2", "a", `${Who(c)}lar`, ar && !paid ? `${ar} ariza yo'q` : `${n} nafar`)}
       ${tile("oy", "t3", "u", "Davomat", low ? `${low} ${who(c)} 75% dan past` : "hammasi yaxshi")}${paid ? tile("tol", "t4", "p", "To'lovlar", B.due ? `${B.due} ta to'lashi kerak` : B.no ? `${B.no} ta paketi yo'q` : n ? "hamma to'lagan" : "to'lov yo'q") : tile("huj", "t4", "j", "Jurnal", fq ? `${fq}-chorak hisoboti tayyor` : bad ? `${bad} ta ish qoldi` : "chop etsa bo'ladi")}</div>`;
   }
 
@@ -290,7 +293,7 @@ const TGO = (() => {
   function say(t) { const f = root && H.q("[data-osay]", root); if (!f) return; clearTimeout(sayT); const o = f.dataset.was || (f.dataset.was = f.textContent); f.textContent = "✓ " + t; f.classList.add("ok"); f.setAttribute("role", "status"); sayT = setTimeout(() => { if (f.isConnected) { f.textContent = o; f.classList.remove("ok"); } }, 3000); }
   const tabOf = () => { const t = OLD[H.T.tab] || H.T.tab, c = D.classes[H.T.gi]; return TABS[t] && (!ONLY[t] || c && ONLY[t] === c.kind) ? t : "bosh"; };
   function html(c) {
-    if (S.gi !== H.T.gi) { Object.assign(S, {gi: H.T.gi, mo: "", ar: false, half: 0, mh: -1, pg: 0, doc: -1}); }
+    if (S.gi !== H.T.gi) { if (S.gi >= 0) TMV.leave(); S.mret = "bosh"; Object.assign(S, {gi: H.T.gi, mo: "", ar: false, half: 0, mh: -1, pg: 0, doc: -1}); }
     H.T.tab = tabOf(); if (!S.mo) S.mo = H.today().slice(0, 7);
     if (H.T.tab === "yoq" && isOff(c, H.T.day) && !S.wasOff) { S.dr = null; H.T.tab = S.ret; }
     return `<div class="tgo p-${H.T.tab} ${LONG.includes(H.T.tab) ? "long" : ""}">${TABS[H.T.tab](c)}</div>`;
@@ -310,6 +313,7 @@ const TGO = (() => {
     // kichik ekranda yirik yozuv sig'masa, yozuv faqat kerakli darajada (100% dan kichik emas) qaytariladi
     const k = z > 1 ? Math.max(1 / z, Math.min(1, h / z / (tel ? 560 : 520), innerWidth / z / 320)) : 1; size(k);
     el.style.height = Math.max(430, Math.floor(h / z / k)) + "px";
+    TMV.size(el);
   }
   const refit = () => { if (root && root.isConnected && H.q(".tgo", root)) fit(); };
   addEventListener("resize", refit);
@@ -318,15 +322,16 @@ const TGO = (() => {
   const go = (t) => { H.T.tab = t; H.draw(); scrollTo(0, 0); };
   function back() {
     const t = tabOf(); if (t === "bosh") return false;
-    const sv = t === "yoq" && flush(); S.ar = false;
-    go(t === "yoq" ? S.ret : t === "tar" ? "tol" : t === "his" ? "dars" : t === "rep" && isP(D.classes[H.T.gi]) ? "his" : t === "jur" || t === "rep" ? "huj" : "bosh"); if (sv) say("Yo'qlama saqlandi"); return true;
+    const sv = t === "yoq" && flush(); S.ar = false; TMV.leave();
+    go(t === "yoq" ? S.ret : t === "roy" ? (TPTM.has(D.classes[H.T.gi]) ? "mav" : S.mret) : t === "mav" ? S.mret : t === "tar" ? "tol" : t === "his" ? "dars" : t === "rep" && isP(D.classes[H.T.gi]) ? "his" : t === "jur" || t === "rep" ? "huj" : "bosh"); if (sv) say("Yo'qlama saqlandi"); return true;
   }
   function docOf(c) { if (S.doc && !TPTM.has(c)) { H.toast("Avval yillik mavzularni kiriting"); return null; } const o = S.doc ? TPTM.quick(c, S.doc === 1 ? "plan" : "q") : null; if (S.doc && !o) H.toast("Sozlamalarda choraklar sanasini kiriting"); return o; }
   const ACT = {
-    back, go: (c, v) => { S.mo = ""; S.ar = false; S.half = 0; S.mh = -1; S.pg = 0; S.doc = -1; go(v); }, set: (c) => isP(c) ? H.setDialog(false) : setD(c, {name: c.name, gk: TGR.kindOf(c), days: H.daysOf(c).slice(), time: H.timeOf(c) || "15:00", dur: +c.gdur || 90}),
+    ...TMV.act, back, go: (c, v) => { TMV.leave(); if (v === "mav") S.mret = "bosh"; S.mo = ""; S.ar = false; S.half = 0; S.mh = -1; S.pg = 0; S.doc = -1; go(v); }, set: (c) => isP(c) ? H.setDialog(false) : setD(c, {name: c.name, gk: TGR.kindOf(c), days: H.daysOf(c).slice(), time: H.timeOf(c) || "15:00", dur: +c.gdur || 90}),
     card: (c, v) => H.studentCard(+v), pcard: (c, v) => H.studentCard(+v, "", "pay"), pg: (c, v) => { S.pg += +v; H.draw(); }, mh: (c, v) => { S.mh = +v; H.draw(); }, pay: (c, v) => H.payDialog(+v), add: (c) => isP(c) ? H.studentDialog(null) : addD(c, {m: "", sel: new Map(), t: ""}), jad: (c) => jadD(c), arz: () => { S.ar = true; go("azo"); },
-    day: (c, v) => { S.ret = tabOf() === "yoq" ? S.ret : tabOf(); S.dr = null; S.wasOff = isOff(c, v); H.T.day = v; go("yoq"); },
+    day: (c, v) => { TMV.leave(); S.ret = tabOf() === "yoq" ? S.ret : tabOf(); S.dr = null; S.wasOff = isOff(c, v); H.T.day = v; go("yoq"); },
     all: (c) => { commit(c, H.today(), () => "c"); H.draw(); }, undo: () => { undo(); H.draw(); },
+    plan: () => { TMV.leave(); S.mret = tabOf() === "rep" ? "bosh" : tabOf(); go("mav"); },
     unoff: (c) => { const t = H.today(); delete c.gtop[t]; if (!Object.keys(c.gtop).length) delete c.gtop; H.save(); H.draw(); },
     p: (c, v, b) => { const r = draft(c, H.T.day), x = r.v[v] = (isP(c) ? {c: "sz", sz: "c"} : {c: "sz", sz: "sb", sb: "c"})[r.v[v]]; r.ch = true; b.className = "v-" + x; H.q("i", b).textContent = SGN[x]; b.setAttribute("aria-label", b.getAttribute("aria-label").replace(/[^:]*$/, " " + lab(c, x))); H.q("[data-osum]", root).innerHTML = sumTxt(c, sums(c, H.T.day, r.v)); },
     done: (c) => { const r = draft(c, H.T.day); commit(c, r.d, (s) => r.v[s.id] || "c"); go(S.ret); say("Yo'qlama saqlandi"); },
@@ -335,15 +340,17 @@ const TGO = (() => {
     st: (c, v) => { const s = c.students.find((x) => x.id === v); if (s) memberD(c, s); }, arm: () => { S.ar = !S.ar; H.draw(); },
     ar: (c, v) => { const s = c.students.find((x) => x.id === v); if (!s) return; if (s.ar) delete s.ar; else s.ar = H.today(); H.save(); H.draw(); },
     arall: (c) => { c.students.forEach((s) => { if (!s.ar) s.ar = H.today(); }); S.ar = false; H.save(); H.draw(); say("Hamma a'zoda ariza bor"); },
-    see: (c) => { if (S.doc === 0) return go("jur"); if (TPTM.has(c)) TPTM.openDoc(c, S.doc === 1 ? "doc" : "q"); go("rep"); },
+    see: (c) => { if (S.doc === 0) return go("jur"); if (!TPTM.has(c)) return ACT.plan(); if (TPTM.has(c)) TPTM.openDoc(c, S.doc === 1 ? "doc" : "q"); go("rep"); },
     print: (c) => { if (S.doc === 0) return TGR.print(c); const o = docOf(c); if (o) TPTM.printIt(o); }, pdf: (c, v, b) => { if (S.doc === 0) return TGR.pdf(c, b); const o = docOf(c); if (o) TPTM.sendIt(o, b); }, xls: (c) => TGR.excel(c)};
   function bind(m, c) {
     root = m; const el = H.q(".tgo", m); if (!el) return;
     H.qa("[data-o]", el).forEach((b) => b.onclick = () => ACT[b.dataset.o](c, b.dataset.v, b));
+    H.qa("[data-tpl]", el).forEach((b) => b.onclick = () => ACT.plan());
+    H.qa("[data-tpe]", el).forEach((b) => b.onclick = () => TMV.dayD(c, b.dataset.tpe));
     const s = H.q("[data-osel]", el); if (s) s.onchange = () => { if (s.value === "+") { s.value = String(H.T.gi); if (isP(c)) H.setDialog(true); else wizard(); } else H.openGroup(+s.value, "bosh"); };
     if (H.T.tab === "jur") TGR.jurBind(m, c);
     fit(); requestAnimationFrame(fit);
   }
-  function leave() { document.body.classList.remove("tgo-fit"); if (flush()) H.toast("Yo'qlama saqlandi"); }
-  return {init: (h) => { H = h; }, html, bind, leave, back, wizard, fit, _S: S};
+  function leave() { TMV.leave(); document.body.classList.remove("tgo-fit"); if (flush()) H.toast("Yo'qlama saqlandi"); }
+  return {init: (h) => { H = h; TMV.init(Object.assign(Object.create(h), {head, layer, fld, say, phone})); }, html, bind, leave, back, wizard, fit, _S: S};
 })();
