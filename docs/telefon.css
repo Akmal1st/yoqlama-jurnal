@@ -74,6 +74,7 @@
   .kt-qc .t em{display:none}
   .hb .hb-kind .hb-ell{white-space:normal;line-height:1.2}.hb .hb-kind{gap:7px}
   .hb .hb-tools .hb-seg button{padding:0 3px;font-size:11.5px;letter-spacing:-.3px}
+  .modal .hb-qts{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}   /* chorak sanasi kesilmasin */
 }
 /* ── Guruhlar (to'garak va pullik ta'lim) ── */
 @media screen and (max-width:520px){
