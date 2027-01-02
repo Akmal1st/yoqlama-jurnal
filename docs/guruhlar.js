@@ -224,7 +224,7 @@ const TPT = (() => {
       qa("[data-pdel]", w).forEach((b) => b.onclick = () => {
         const p = s.pays.find((x) => x.id === b.dataset.pdel); if (!p) return;
         confirmG("To'lovni o'chirish", `${p.d ? dm(p.d) : ""} · ${som(p.sum)} to'lov o'chiriladi.`, "O'chirish", () => {
-          s.pays.splice(s.pays.indexOf(p), 1); save(); draw(); studentCard(si, mo, "pay", pn); toast("To'lov o'chirildi");
+          const i = s.pays.indexOf(p); s.pays.splice(i, 1); payLog(c, s, p, null); pushUndo([{kind: "pay", c, s, p, i}]); save(); draw(); studentCard(si, mo, "pay", pn); toast("To'lov o'chirildi", ["Qaytarish", () => { closeLayer(); undoLast(); }]);
         });
       });
     });

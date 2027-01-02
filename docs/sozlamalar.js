@@ -9,8 +9,8 @@ const SZL = (() => {
   const dz = () => (typeof DZN !== "undefined" ? DZN.cfg() : {act: "end", pri: "right"});
   // [belgi, nomi, qisqa izoh]
   const SECS = [["👥", "Sinflar va o'quvchilar", "Sinf qo'shish, ro'yxatlar"], ["📅", "Dars kunlari va choraklar", "Jadval, eslatmalar, choraklar"], ["🎯", "Baholash", "Baho ranglari, xavf mezonlari"],
-    ["🎨", "Dizayn", "Mavzu, rang, tugmalar joyi"], ["🔒", "Himoya", "Baholarni qulflash, parol"], ["💾", "Ma'lumotlar", "Zaxira, import, o'quv yili"], ["🧩", "Funksiyalar", "Keraksizlarini yashirish"], ["💎", "Ish rejimi", "Oddiy yoki Pro"]];
-  const GROUPS = [["O'quv jarayoni", [0, 1, 2]], ["Dastur", [7, 3, 6]], ["Xavfsizlik", [4, 5]]];
+    ["🎨", "Dizayn", "Mavzu, rang, tugmalar joyi"], null /* 4: Himoya olib tashlangan (v296), raqamlar o'zgarmasin */, ["💾", "Ma'lumotlar", "Zaxira, import, o'quv yili"], ["🧩", "Funksiyalar", "Keraksizlarini yashirish"], ["💎", "Ish rejimi", "Oddiy yoki Pro"]];
+  const GROUPS = [["O'quv jarayoni", [0, 1, 2]], ["Dastur", [7, 3, 6, 5]]];
   const RISK_SHORT = {default: "Asosiy", att: "Davomat", grade: "Baho", all: "Hammasi", none: "Yo'q"};
   let flash = null, q = "", wasPhone = null;
 
@@ -39,7 +39,6 @@ const SZL = (() => {
     if (i === 1) { const n = noDays().length; return n ? [`${n} ta sinfda dars kunlari yo'q`, 1] : [sched() ? "Jadval kiritilgan" : "Jadval kiritilmagan", 0]; }
     if (i === 2) return [`${RISK_TYPES.filter(([k]) => st.risk.on[k]).length} / ${RISK_TYPES.length} xavf turi yoqilgan`, 0];
     if (i === 3) { const z = dz(), t = typeof DZN !== "undefined" ? DZN.THEMES[z.theme] : null; return [t ? `${t[0]} · ${DZN.isDark() ? "tungi" : "kunduzgi"}` : "", 0]; }
-    if (i === 4) return [st.protect.enabled ? `Yoqilgan${st.protect.pin ? " · parol bor" : ""}` : "O'chiq", 0];
     if (i === 5) { if (tgOn()) return ["Telegram'ga zaxira ulangan", 0]; const a = backupAge(); return a === null ? ["Zaxira hali olinmagan", 1] : [`Zaxira ${a ? `${a} kun oldin` : "bugun"}`, a > 7 ? 1 : 0]; }
     return [`${FNK.ALL.filter(feat).length} / ${FNK.ALL.length} yoqilgan`, 0];
   }
@@ -86,7 +85,6 @@ const SZL = (() => {
     // chorak arxivi (arxiv.js): tugagan chorak tuzatish muddatidan keyin o'zi qulflanadi
     const arx = row("arx", "🗄 Tugagan chorakni arxivlash", "Tuzatish muddati tugagach chorak o'zi qulflanadi: baholar, yo'qlama, mezon va BSB/CHSB ballari, chorak bahosi, mavzular o'zgarmaydi, eMaktab importi ham ularga tegmaydi.", tog('data-axsw="auto"', ax.auto, "Tugagan chorakni arxivlash")) +
       (ax.auto ? row("arxg", "Tuzatish muddati", "Chorak tugagandan keyin chorak baholarini qo'yib ulgurish uchun", `<div class="sz-seg ${tel ? "full" : ""}">${ARX.GRACE.map((g, i) => `<button class="${ax.grace === g ? "on" : ""}" data-axgr="${i}">${g ? `${g} kun` : "Darhol"}</button>`).join("")}</div>`, "wide") : "") +
-      row("arxp", "Ochishda parol so'ralsin", "«Vaqtincha ochish»da Himoya paroli so'raladi", tog('data-axsw="ask"', ax.ask, "Ochishda parol so'ralsin")) +
       row("arxv", "Choraklar arxivi", axL.length ? `${axL.join(", ")}-chorak arxivda` : "Hali arxivlangan chorak yo'q", `<button class="btn btn-sm" data-axpage="">Ochish ›</button>`);
     return {body: grp("Haftalik jadval", schRow) +
       grp("Sinflarning dars kunlari", mx, nd ? `<span class="sz-chip sz-rt">⚠ ${nd} ta sinf</span>` : "", sc ? "Jadvaldagi sinflar uchun o'zi belgilanadi. Jadvalsiz sinflar uchun kunni bosib belgilang." : "Har sinf qaysi kunlari darsi borligini bosib belgilang.") +
@@ -112,15 +110,6 @@ const SZL = (() => {
       grp("Xavf turlari", rk, cnt(`${nOn} / ${RISK_TYPES.length}`), "Yoqilgan shartlardan biri bajarilsa, o'quvchi jurnalda qizil, «Bugun»da «E'tibor talab qiladi»da chiqadi.") +
       grp("Chorak bahosi", row("fb", "Formativ baho (FB) uchun kamida", "Chorakda shuncha kundalik baho bo'lmasa, FB = 0", stp('id="fbm"', fbMin(), "ta", 1, 1, "Formativ baho uchun kamida")) +
         row("ktrw", "KTRdagi BSB/CHSB mavzulari", "Rejadagi «BSB …», «CHSB …» uchun summativ ish o'zi qo'shilsin", tog('data-a="ktrw"', ktrWorksOn(), "KTR ishlari"))), acts: []};
-  }
-  function sec4() {
-    const p = D.settings.protect;
-    return {body: `<section class="sz-card sz-hero ${p.enabled ? "on" : ""} ${flash === "prot" ? "sz-flash" : ""}" id="sz-prot"><span class="sz-big">${p.enabled ? "🔒" : "🔓"}</span><div class="sz-st"><b>${p.enabled ? "Baholar himoyalangan" : "Himoya o'chiq"}</b>
-        <small>${p.enabled ? "Qo'yilgan bahoni o'zgartirishdan oldin qulfni ochish kerak. Bo'sh katakka baho qo'yish erkin." : "Yoqsangiz, qo'yilgan baholarni tasodifan o'zgartirib bo'lmaydi."}</small></div>${tog('data-a="prot"', p.enabled, "Baholarni himoyalash")}</section>` +
-      grp("Qulf", row("pin", "Parol", p.pin ? `<span class="sz-ok-t">✓ O'rnatilgan</span>` : "O'rnatilmagan — qulf bitta bosish bilan ochiladi",
-        p.pin ? pairBtns([["Olib tashlash", 'data-a="nopin"', 0], ["O'zgartirish", 'data-a="pin"', 1]]).replace('class="btn "', 'class="btn btn-outline-danger"') : `<button class="btn btn-sm btn-primary" data-a="pin">O'rnatish</button>`, p.pin ? "wide" : "") +
-        row("alm", "Avtomatik qulflash", "Harakatsiz qolgandan keyin", stp('id="alm"', p.auto_lock_min || 10, "daq", 1, 1, "Avtomatik qulflash, daqiqa"))) +
-      `<details class="sz-info"><summary>ℹ Parol nimadan saqlaydi?</summary><p>Parol baholarni tasodifan o'zgartirishdan va to'lov summalarini begona ko'zdan saqlaydi. U ma'lumotni shifrlamaydi: brauzerni yaxshi biladigan odam telefon yoki kompyuteringizdan jurnalni o'qiy oladi. Shuning uchun qurilmaning o'z ekran qulfini yoqing. Telegram zaxirasini parol bilan shifrlash — Ma'lumotlar → Zaxira.</p></details>`, acts: []};
   }
   function sec5() {
     const c = tgCfg(), on = tgOn(), l = c.last ? new Date(c.last) : null, age = backupAge(), n = (D.changelog || []).length;
@@ -156,14 +145,14 @@ const SZL = (() => {
   const sec6 = () => FNK.sec6(flash);
   const sec3 = () => ({body: DZN.body(), acts: []});
   const sec7 = () => RJM.secBody();   // Oddiy / Pro — rejim.js
-  const SECF = [sec0, sec1, sec2, sec3, sec4, sec5, sec6, sec7];
+  const SECF = [sec0, sec1, sec2, sec3, null, sec5, sec6, sec7];
 
   /* ───────── qidiruv ───────── */
   const IDX = () => [[0, "addc", "Sinf qo'shish", "yangi sinf ro'yxat excel word"], [0, "cls", "O'quvchi qo'shish yoki faolsizlantirish", "o'quvchi faolsiz ketgan"], [0, "cls", "Sinfni tahrirlash yoki o'chirish", "nomi fani o'chirish"],
     [1, "sch", "Dars jadvali", "jadval soat qo'ng'iroq"], [1, "wd0", "Sinflarning dars kunlari", "hafta kun dushanba"], [1, "q1", "Choraklar", "chorak sana boshlanish tugash"], [1, "arx", "Chorak arxivi", "arxiv qulf tugagan chorak baholar o'zgarmasin"], [1, "genq", "Dars kunlarini yaratish", "sana yaratish"],
     [1, "hol", "Dam olish kunlari (bayramlar)", "bayram ta'til dam"], [1, "rem", "Dars eslatmasi", "bildirishnoma eslatma"], [1, "eve", "Kechki eslatma", "kechqurun eslatma"],
     [2, "rng", "Baho ranglari", "rang baho guruh"], [2, "rkavg", "Xavf turlari", "xavf risk o'rtacha davomat"], [2, "fb", "Formativ baho (FB) uchun kamida", "fb chorak bahosi"], [2, "ktrw", "KTRdagi BSB/CHSB mavzulari", "ktr bsb chsb summativ"], [2, "past", "O'tgan darslarga belgi qo'yish", "o'tgan kun belgi"],
-    [3, "", "Mavzu, rang, yozuv, tugmalar joyi", "dizayn mavzu rang shrift tun tungi kechqurun menyu tugma belgi"], [4, "prot", "Baholarni himoyalash", "himoya qulf"], [4, "pin", "Parol", "parol pin"], [4, "alm", "Avtomatik qulflash", "qulf daqiqa"],
+    [3, "", "Mavzu, rang, yozuv, tugmalar joyi", "dizayn mavzu rang shrift tun tungi kechqurun menyu tugma belgi"],
     [5, "tg", "Telegram'ga zaxira", "telegram bot zaxira shifrlash"], [5, "kr", "Kunlik hisobot rasmi", "telegram kunlik hisobot rasm ota-ona guruh"], [5, "exp", "Faylga saqlash", "zaxira fayl json yuklab"], [5, "snaps", "Kunlik nusxalar", "nusxa qaytarish tiklash"], [5, "imp", "Fayldan yuklash", "import fayl"],
     [5, "emk", "emaktab'dan import", "emaktab excel"], [5, "roll", "Yangi o'quv yili", "o'quv yili arxiv"], [5, "hist", "O'zgarishlar tarixi", "tarix qaytarish"], [5, "inst", "Ilovani o'rnatish", "o'rnatish ilova"], [5, "wipe", "Hammasini o'chirish", "o'chirish tozalash"],
     [7, "", "Ish rejimi: Oddiy yoki Pro", "oddiy pro rejim ruxsat to'lov"],
@@ -172,7 +161,7 @@ const SZL = (() => {
     const s = q.toLowerCase().trim(); if (s.length < 2) return "";
     const r = IDX().filter(([, , t, kw]) => (t + " " + kw).toLowerCase().includes(s)).slice(0, 10);
     return r.length ? r.map(([i, id, t]) => `<button class="sz-opt" data-szgo="${i}|${id}"><span class="sz-ic">${SECS[i][0]}</span><span><b>${esc(t)}</b><small>${SECS[i][1]}</small></span></button>`).join("")
-      : `<div class="sz-none">Topilmadi. Masalan: «parol», «zaxira», «bayram».</div>`;
+      : `<div class="sz-none">Topilmadi. Masalan: «chorak», «zaxira», «bayram».</div>`;
   }
   function goTo(i, id) {
     q = ""; S.sec = i;
@@ -211,7 +200,7 @@ const SZL = (() => {
     if (tel && S.sec === -1) { m.innerHTML = home(); return; }
     m.innerHTML = tel
       ? `<div class="sz"><header class="sz-tb"><button class="sz-back" data-szhome><i>‹</i>Sozlamalar</button><b class="sz-ell">${SECS[S.sec][1]}</b><button class="sz-ibtn" data-szfind aria-label="Sozlamani qidirish">🔍</button></header>${panel(true)}</div>`
-      : `<div class="sz"><header class="sz-hd"><h1>Sozlamalar</h1><div class="sz-srch"><input id="szq" type="text" placeholder="Sozlamani qidirish: parol, zaxira…" autocomplete="off" aria-label="Sozlamani qidirish"><div class="sz-found" role="listbox"></div></div></header>
+      : `<div class="sz"><header class="sz-hd"><h1>Sozlamalar</h1><div class="sz-srch"><input id="szq" type="text" placeholder="Sozlamani qidirish: chorak, zaxira…" autocomplete="off" aria-label="Sozlamani qidirish"><div class="sz-found" role="listbox"></div></div></header>
         <div class="sz-grid"><nav class="sz-nav" aria-label="Sozlamalar bo'limlari">${GROUPS.map(([g, ids]) => `<h3 class="sz-ngt">${g}</h3>${ids.map((i) => navItem(i, false)).join("")}`).join("")}</nav>${panel(false)}</div></div>`;
   }
   function holidayAdd() {
@@ -229,7 +218,7 @@ const SZL = (() => {
   }
   function findDialog() {
     q = "";
-    modal(`<h2>🔍 Sozlamani qidirish</h2><input class="sz-sinp" id="szq2" type="text" placeholder="Masalan: parol, zaxira, bayram" autocomplete="off"><div class="sz-found2 vcol" style="gap:2px;margin-top:6px"><div class="sz-none">Kamida 2 ta harf yozing.</div></div>
+    modal(`<h2>🔍 Sozlamani qidirish</h2><input class="sz-sinp" id="szq2" type="text" placeholder="Masalan: chorak, zaxira, bayram" autocomplete="off"><div class="sz-found2 vcol" style="gap:2px;margin-top:6px"><div class="sz-none">Kamida 2 ta harf yozing.</div></div>
       <div class="hrow"><span class="sp"></span><button class="btn" data-x>Yopish</button></div>`, (mm, close) => {
       const inp = $("#szq2", mm), out = $(".sz-found2", mm);
       $("[data-x]", mm).onclick = () => close();

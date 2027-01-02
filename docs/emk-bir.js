@@ -55,7 +55,6 @@ const EMK1 = (() => {
     let {out, skip} = opts.auto ? pickQuarters(found) : {out: found, skip: []};
     let off = 0;
     if (opts.auto) { const n = new Set(out.map(k2)).size; out = await choose(out); if (out) off = n - new Set(out.map(k2)).size; else { toast("Import bekor qilindi — hech narsa o'zgarmadi"); return; } }
-    if (out.some((x) => findClass(x.name, x.subject)[0]) && isLocked() && !await unlock()) return;
     document.querySelectorAll(".modal.ek-res").forEach((x) => x.remove());
     const txt = JSON.stringify(D);
     const reps = out.map((x) => Object.assign(mergeImport(x, true), {n: x.students.length, days: x.dates.length, q: x.quarter && x.quarter.q}));

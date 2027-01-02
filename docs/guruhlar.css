@@ -240,3 +240,4 @@ body.tpt-on #main{background:#f3f5f9}
 @media (max-width:480px){.tpt .g-stat{padding:8px;gap:1px}.tpt .g-stat small{font-size:11.5px;line-height:1.2}.tpt .g-stat strong{font-size:15px}.tpt .g-stat .g-muted{display:none}
   .tpt .g-hh .g-muted{display:none}.tpt .g-list{gap:7px}.tpt .g-gcard{padding:7px 12px;gap:2px}.tpt .g-gcard h2{font-size:16px;line-height:1.25}.tpt .g-gcard .g-pill{font-size:12px;padding-block:1px}.tpt .g-gcard .g-foot{border:0;padding:0}.tpt .g-gcard .g-meta:empty,.tpt .g-ttoday{display:none}}
 @media (prefers-reduced-motion:no-preference){.tpt .g-drawer{animation:g-sl .18s ease-out}@keyframes g-sl{from{transform:translateX(24px);opacity:.6}}}
+body:has(.tpt.g-shade) .toast{z-index:1001}   /* «Qaytarish» ochiq oyna ostida qolmasin */

@@ -104,8 +104,6 @@ const SMV = (() => {
       c.analyses = c.analyses.filter((x) => x.id !== a.id); S.smw = null; save(); render(); return;
     }
     if (ARX.dateLocked(w.date)) { ARX.deny(quarterOf(w.date)); return; }
-    const scored = c.students.some((s) => ((s.scores || {})[w.id] ?? "") !== "");
-    if (scored && isLocked() && !await unlock()) return;
     if (!await confirmBox("Ishni o'chirish", `${esc(wname(c, w))} (${fmt(w.date)}) o'chirilsinmi? Kiritilgan ballar va «Chorak» sahifasidagi ustun ham o'chadi.`, "O'chirish")) return;
     const an = w.type !== "chsb" && anOf(c, w);
     removeWork(c, w);

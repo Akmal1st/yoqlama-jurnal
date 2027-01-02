@@ -54,7 +54,7 @@ const RJM = (() => {
   /* Farqlar jadvali: birinchi ochilishda, Oddiy → Rejim va Pro → Sozlamalar → Ish rejimi. [guruh, [[imkoniyat, Oddiy'da bormi, izoh]]].
      Funksiya qo'shilsa yoki olib tashlansa — shu ro'yxatni ham yangilang (sonlar o'zi hisoblanadi) */
   const CMP = [
-    ["Asosiy", [["Sinf va o'quvchilarni eMaktab'dan olish", 1, "Excel fayli yoki login bilan"], ["Sinf va o'quvchini qo'lda qo'shish, faolsizlantirish"], ["Sinf nomi va fanini tahrirlash"], ["Chorak sanalarini o'zgartirish", 1], ["Dam olish kunlarini belgilash"], ["Zaxira: faylga saqlash va tiklash", 1], ["Zaxira: Telegram'ga avtomatik", 1, "Telegram ulangan bo'lsa"], ["Telegram zaxirasini parol bilan shifrlash"], ["Kunlik nusxalardan qaytarish", 0, "Oxirgi 14 kun"], ["Jurnal Telegram ichida", 1], ["Yangi alifbo", 1], ["Kunduzgi va tungi ko'rinish", 1], ["Mavzu, rang, shrift, tugma va animatsiyalar"], ["Baholarga parol qo'yish"], ["Qidiruv va oxirgi amalni qaytarish"], ["Yangi o'quv yiliga o'tish, o'zgarishlar tarixi"]]],
+    ["Asosiy", [["Sinf va o'quvchilarni eMaktab'dan olish", 1, "Excel fayli yoki login bilan"], ["Sinf va o'quvchini qo'lda qo'shish, faolsizlantirish"], ["Sinf nomi va fanini tahrirlash"], ["Chorak sanalarini o'zgartirish", 1], ["Dam olish kunlarini belgilash"], ["Zaxira: faylga saqlash va tiklash", 1], ["Zaxira: Telegram'ga avtomatik", 1, "Telegram ulangan bo'lsa"], ["Telegram zaxirasini parol bilan shifrlash"], ["Kunlik nusxalardan qaytarish", 0, "Oxirgi 14 kun"], ["Jurnal Telegram ichida", 1], ["Yangi alifbo", 1], ["Kunduzgi va tungi ko'rinish", 1], ["Mavzu, rang, shrift, tugma va animatsiyalar"], ["Qidiruv va oxirgi amalni qaytarish"], ["Yangi o'quv yiliga o'tish, o'zgarishlar tarixi"]]],
     ["Summativ ishlar", [["BSB: topshiriqlar bo'yicha ball", 1, "Oddiy'da 2–12 ta topshiriq"], ["Loyiha ishi: mezonlar bo'yicha ball", 1], ["CHSB: bitta umumiy ball", 1], ["CHSB: savollar va javob kaliti bo'yicha"], ["Jami ball va 5 ballik baho", 1, "O'zi hisoblanadi"], ["Qatnashmaganni belgilash", 1], ["Rasmiy shaklni Telegram'ga yuborish", 1, "PDF yoki Excel"], ["Chop etish va yuklab olish", 1, "PDF yoki Excel"], ["Tahlil, xatolar va tahlil hisoboti"], ["Taxminiy ball", 0, "Jami ballni topshiriqlarga taqsimlash"], ["Umumiy va Yillik jadvallar"]]],
     ["Jurnal", [["Kundalik baho va davomat: ko'rish va tahlil", 0, "emaktab.uz'dan olinadi, shu yerda o'zgartirilmaydi"], ["Hafta, oy va chorak ko'rinishi"], ["Chorak bahosi"], ["Maqsad bahosi", 0, "Keyingi bahogacha qancha ball kerak"], ["Uy vazifasi tekshiruvi"], ["Qarzdorlar"], ["Xavf turlari va baho ranglari"], ["Tugagan chorakni avtomatik qulflash", 1, "Muddatini Pro'da o'zgartirasiz"]]],
     ["Darsda", [["Doskaga chaqirish"], ["Guruhlarga bo'lish"], ["O'rindiq xaritasi"], ["Dars taymeri"]]],
@@ -179,7 +179,7 @@ const RJM = (() => {
     return {t, L, w};
   }
   const saves = new Set();   // hali yozilmagan ishlar (yozish paytida har harfda emas, katakdan chiqqanda saqlanadi)
-  function flush() { if (saves.size) free(); for (const f of [...saves]) f(); saves.clear(); }
+  function flush() { for (const f of [...saves]) f(); saves.clear(); }
   function model(c, w) {
     if (w.type === "chsb") {
       const T = () => w.test || (w.test = testBlank()), ans = (s) => { const a = w.test && (w.test.ans || {})[s.id]; return !!a && /[^.]/.test(a); };
@@ -306,12 +306,9 @@ const RJM = (() => {
   const num = (t) => { const v = Number(String(t).trim().replace(",", ".")); return isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null; };
   // xato qiymat matni yoki "" (yaroqli)
   const bad = (j, v) => { const op = M.opts(j); return v === null ? "Faqat son kiriting" : v > M.max[j] ? `Eng ko'pi ${gnum(M.max[j])} ball` : op && !op.includes(v) ? `Bu mezonda: ${op.map(gnum).join(", ")}` : ""; };
-  // parolsiz himoya kiritishga xalal bermasin (parol qo'yilgan bo'lsa — mavjud ballni o'zgartirishda so'raladi)
-  const free = () => { if (!D.settings.protect.pin) unlockedUntil = Math.max(unlockedUntil, Date.now() + 6e4); };
   const changed = () => { if (sent[M.w.id]) { delete sent[M.w.id]; foot(); } };
   function setQ(i, on) { M.setAbs(M.c.students[i], on); changed(); }
   function click(e) {
-    free();
     const b = e.target.closest("button"); if (!b || !root.contains(b)) return; const d = b.dataset;
     if (d.tab) { flush(); tab = d.tab; qd = null; render(); return window.scrollTo(0, 0); }
     if (d.ty) { flush(); S.smt = d.ty; S.smw = null; return render(); }
@@ -366,7 +363,6 @@ const RJM = (() => {
     M.set(M.c.students[i], j, v, true); changed(); rowUp(i); stat();
   }
   function change(e) {
-    free();
     const t = e.target, d = t.dataset;
     if (t.id === "rj-cls") { flush(); S.ci = +t.value; S.smw = null; return render(); }
     if (t.id === "rj-wrk") { flush(); S.smw = t.value; return render(); }
