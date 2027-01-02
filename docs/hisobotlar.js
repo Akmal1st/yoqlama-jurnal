@@ -17,7 +17,7 @@ const HSB = (() => {
   const NEED = {cls: "per", stats: "per", par: "per", cmp: "per", sum: "q", ready: "q", att: "q", blank: "", seat: ""};
   const XLS = {blank: "data-bvx"};   // qolgan hujjatlarning Excel'i — umumiy eksport oynasida
   const SRC = {cls: "<b>Jurnal</b> baholari va yo'qlama, tanlangan davr ichida. Xavf ostida — <b>Sozlamalar → Baholash → Xavf turlari</b> bo'yicha.",
-    stats: "<b>Jurnal</b> baholari va yo'qlama, haftalarga bo'lib.", att: "<b>Jurnal</b> yo'qlamasi: S, DQ, K, KQ belgilari, tanlangan chorak ichida (sanalar <b>Sozlamalar → Choraklar</b>dan). Belgisi yo'q kunlar — darsda bo'lgan.",
+    stats: "<b>Jurnal</b> baholari va yo'qlama, haftalarga bo'lib.", att: "<b>Jurnal</b> yo'qlamasi: S, DQ, K, KQ belgilari, tanlangan chorak ichida (sanalar <b>Sozlamalar → Choraklar</b>dan). Belgisi yo'q kunlar — darsda bo'lgan, eMaktab'dan olinmagan kunlar hisobga kirmaydi.",
     sum: "<b>Jurnal → Chorak</b> ballari va kundalik baholar (FB). Loyiha ishi chorakda BSB qismiga qo'shiladi (BSB + Loyiha = 50). Chorak bahosi: jami ≥ 86 — 5, ≥ 66 — 4, ≥ 30 — 3.",
     ready: "<b>Jurnal → Chorak</b>, kundalik baholar soni va <b>Sozlamalar → Choraklar</b>.",
     par: "Sinf hisoboti bilan bir xil ma'lumot; «sinfda» — sinf o'rtachasi. O'qituvchi ismi <b>Summativ → Eksport</b> sarlavhasidan.",

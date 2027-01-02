@@ -1,7 +1,7 @@
 /* Sozlamalar → «Qo'shimcha funksiyalar» (Akmal tasdiqlagan maket v2.1, 2026-11-07) va yangi funksiyalar.
    Bo'lim: xulosa (N / M yoqilgan) + 3 to'plam (Asosiy / Tanlovim / Hammasi, «Qaytarish» bilan), saralash, guruhlar joyiga qarab
    (Darsda, «Bugun», Jurnal, Sinf menyusi), har guruhda jonli namuna, butun qator — kalit (yagona .kalit ko'rinishi).
-   Birlashtirilgan qatorlar: «Yo'qlama usullari» (Kartochka, Xarita), «Jurnal davrlari» (Hafta, Oy, Chorak).
+   Birlashtirilgan qator: «Jurnal davrlari» (Hafta, Oy, Chorak).
    Olib tashlangan: Faollik belgilari (act) va Haftalik xulosa (week); 2026-12-26 dan Navbatchi (duty) va BSB/CHSB yaqinlashmoqda (bsbrem) — feat() ular uchun doim false, ma'lumot o'chmaydi.
    Yangi: Dars taymeri (timer), Kelmaganlar ota-onasiga xabar (absmsg).
    Saqlash: D.web.off (eskisidek).
@@ -11,7 +11,7 @@ const FNK = (() => {
   const IC = {
     call: P('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'),
     groups: P('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.6.3 4.5 2.2 4.5 5.4"/>'),
-    attm: P('<rect x="4" y="5" width="12" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v13"/>'),
+    seats: P('<rect x="4" y="5" width="12" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v13"/>'),
     hw: P('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M9.5 15l2 2 3.5-4"/>'),
     timer: P('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>'),
     bday: P('<path d="M4 21h16v-8H4z"/><path d="M4 16c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5"/><path d="M12 13V9"/>'),
@@ -24,31 +24,29 @@ const FNK = (() => {
     otaemk: P('<circle cx="8" cy="14" r="4"/><path d="M11 11l9-9M16 6l3 3M14 8l2 2"/>'),
     ktr: P('<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>'),
     goal: P('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>'),
-    dgrade: P('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/><path d="M14 20h6"/>'),
     lock: P('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')};
   // [nomi, izoh, namunadagi yozuv, yangi?]
   const F = {
     call: ["Doskaga chaqirish", "Tasodifiy o'quvchi, adolatli rejim bilan", "Doskaga"],
     groups: ["Guruhlarga bo'lish", "Tasodifiy yoki teng kuchli guruhlar", "Guruhlar"],
-    attmodes: ["Kartochka", "", "Kartochka"], seats: ["Xarita", "", "Xarita"],
+    seats: ["O'rindiq xaritasi", "Partalar bo'yicha joylashuv", "Xarita"],
     hw: ["Uy vazifasi tekshiruvi", "Har o'quvchiga «UV» belgisi", "UV"],
     timer: ["Dars taymeri", "Qolgan vaqt, 5 daqiqa qolganda ogohlantirish", "Taymer", 1],
     bday: ["Tug'ilgan kunlar", "Tabrik eslatmasi", "Tug'ilgan kun"],
     qend: ["Chorak yakuni eslatmasi", "2 hafta qolganda kamchiliklar", "Chorak yakuni"],
-    gaps: ["To'ldirilmagan darslar", "Yo'qlama yoki mavzu kiritilmagan darslar", "To'ldirilmagan"],
+    gaps: ["Mavzusiz darslar", "Mavzusi yozilmagan darslar ro'yxati", "Mavzusiz"],
     vweek: ["Hafta", "", "Hafta"], vmonth: ["Oy", "", "Oy"], vquarter: ["Chorak", "", "Chorak"],
     debts: ["Qarzdorlar", "Past baho va topshirilmagan ishlar", "Qarzdorlar"],
     parents: ["Ota-onalar", "Kontaktlar va butun sinfga xabar", "Kontaktlar"],
     otaemk: ["Ota-onalar eMaktab'i", "Ota-ona nomidan eMaktab'ga kirib chiqish («Kelajak soati» fani bor sinflarda)", "eMaktab'ga kirish", 1],
-    absmsg: ["Kelmaganlar ota-onasiga xabar", "Yo'qlamadan keyin tayyor matn, Telegram yoki SMS", "Kelmaganlarga xabar", 1],
+    absmsg: ["Kelmaganlar ota-onasiga xabar", "eMaktab'dagi yo'qlama bo'yicha tayyor matn, Telegram yoki SMS", "Kelmaganlarga xabar", 1],
     ktr: ["KTR", "Kalendar-tematik reja va bajarilishi", "KTR"],
-    dgrade: ["Kundalik baholash va yo'qlama", "Jurnal → Chorak → Kunlar qismida baho va yo'qlama qo'yish. O'chiq bo'lsa u yerda eMaktab bilan sinxronlangan ma'lumot faqat ko'rinadi", "Baho va yo'qlama", 1],
     goal: ["Maqsad bahosi", "Chorak natijasida: keyingi baho uchun yana qancha ball yoki «10» kerak", "Maqsad", 1]};
-  const M = {attm: {n: "Yo'qlama usullari", d: "Ro'yxat doim bor; qo'shimcha usullar", ch: ["attmodes", "seats"], fix: "Ro'yxat"},
+  const M = {
     views: {n: "Jurnal davrlari", d: "Kun doim bor; jurnal tepasidagi tugmalar", ch: ["vweek", "vmonth", "vquarter"], fix: "Kun"}};
-  const GR = [["lesson", "Darsda", ["call", "groups", "attm", "hw", "timer"], "Dars tugmalari"],
+  const GR = [["lesson", "Darsda", ["call", "groups", "seats", "hw", "timer"], "Dars tugmalari"],
     ["today", "«Bugun» sahifasi", ["bday", "qend", "gaps"], "Kartochkalar"],
-    ["journal", "Jurnal", ["dgrade", "views", "goal"], "Davr"],
+    ["journal", "Jurnal", ["views", "goal"], "Davr"],
     ["menu", "Sinf menyusi (⋯)", ["debts", "parents", "absmsg", "ktr"], "Menyuda"],
     ["emk", "eMaktab", ["otaemk"], "«Kelajak soati» sinflarida"]];
   const leaves = (r) => (M[r] ? M[r].ch : [r]);
@@ -63,8 +61,8 @@ const FNK = (() => {
   const preset = () => { const o = ALL.filter((k) => !on(k)), B = BASIC_OFF(); return !o.length ? "all" : o.length === B.length && B.every((k) => !on(k)) ? "basic" : "mine"; };
   function preview(g, rows) {
     const L = rows.flatMap(leaves).filter(on);
-    if (g === "journal") return `<span class="fn-mseg"><span class="on">Kun</span>${L.filter((k) => k !== "dgrade").map((k) => `<span>${F[k][2]}</span>`).join("")}</span>${L.includes("dgrade") ? `<span class="fn-chip">${IC.dgrade}${F.dgrade[2]}</span>` : ""}`;
-    return L.length ? L.map((k) => `<span class="fn-chip">${IC[k] || IC[k === "attmodes" || k === "seats" ? "attm" : "views"]}${F[k][2]}</span>`).join("") : `<span class="fn-none">Hech narsa qo'shilmaydi</span>`;
+    if (g === "journal") return `<span class="fn-mseg"><span class="on">Kun</span>${L.map((k) => `<span>${F[k][2]}</span>`).join("")}</span>`;
+    return L.length ? L.map((k) => `<span class="fn-chip">${IC[k] || IC.views}${F[k][2]}</span>`).join("") : `<span class="fn-none">Hech narsa qo'shilmaydi</span>`;
   }
   function row(r) {
     if (M[r]) { const m = M[r], any = m.ch.some(on);
@@ -92,7 +90,7 @@ const FNK = (() => {
         <div class="sz-card fn-box"><div class="fn-prev" aria-label="Namuna: ${t}"><span class="fn-pl">${pl}</span>${preview(g, rows)}</div>${vis.map(row).join("")}</div></section>`;
     }
     if (!shown) h += `<div class="fn-empty">${flt === "off" ? "O'chirilgan funksiya yo'q, hammasi yoqilgan." : "Bu saralashda funksiya yo'q."}</div>`;
-    h += `<div class="fn-core"><span>${IC.lock}Doim yoqilgan:</span><div><em>Yo'qlama</em><em>Baholar jadvali</em><em>BSB / CHSB</em><em>Hisobotlar</em><em>Sozlamalar</em></div></div>`;
+    h += `<div class="fn-core"><span>${IC.lock}Doim yoqilgan:</span><div><em>Kundalik baho va davomat (ko'rish)</em><em>BSB / CHSB</em><em>Hisobotlar</em><em>Sozlamalar</em></div></div>`;
     return {body: `<div class="fn-sec">${h}</div>`, acts: [], what: `${n} / ${ALL.length} ta yoqilgan`};
   }
   function bind(m) {

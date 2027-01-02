@@ -162,7 +162,7 @@ const CHK = (() => {
   // jadvaldagi katak: belgi, mavzu va «Shu kunni ochish»
   function cell(c, i, d) {
     const s = c.students[i], mk = s.marks[d] || "", gs = gradesOf(mk), a = attPart(mk), sw = sumOn(c, d), l = c.lessons[d] || {}, nm = (DAY_ATT.find(([k]) => k === a) || [])[1];
-    const v = isNoLesson(c, d) ? "dars yo'q" : d > todayIso() ? "dars hali bo'lmagan" : [gs.length ? `${gs.join(" va ")} baho` : "", a && nm ? nm.replace(/ \(.*/, "") : lateOf(mk) ? "kech qoldi" : ""].filter(Boolean).join(", ") || "keldi, baho yo'q";
+    const v = isNoLesson(c, d) ? "dars yo'q" : d > todayIso() ? "dars hali bo'lmagan" : [gs.length ? `${gs.join(" va ")} baho` : "", a && nm ? nm.replace(/ \(.*/, "") : lateOf(mk) ? "kech qoldi" : ""].filter(Boolean).join(", ") || (!emkKnown(c, d) ? "hali eMaktab'dan olinmagan" : "keldi, baho yo'q");
     modal(`${ttl(s.name, `${fmt(d)}, ${WD_FULL[pyWd(d)]}`)}<div>${li("Belgi", esc(v))}${sw ? li("Kun", esc(SMV.wname(c, sw))) : ""}${li("Mavzu", esc(l.topic || "–"))}</div>
       <div class="ck-pa"><button type="button" class="btn" data-cd>O'quvchi</button><button type="button" class="btn btn-primary" data-d="${d}">Shu kunni ochish</button></div>`, (mm, close) => { bindSheet(c, mm, close); $("[data-cd]", mm).onclick = () => { close(); studentCard(D.classes.indexOf(c), s.name); }; });
   }

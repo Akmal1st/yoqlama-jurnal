@@ -36,6 +36,7 @@ const SINX = (() => {
       if (!oc) { if (!bc) { out.classes.push(structuredClone(mc)); R.added++; } continue; }   // asosda bor edi — u yerda o'chirilgan
       const where = {cls: [mc.name, mc.subject].filter(Boolean).join(" · ")};
       for (const k of ["dates", "att_ok", "held"]) oc[k] = union(oc[k], mc[k]);
+      for (const [q, d] of Object.entries(mc.emk_to || {})) { oc.emk_to = oc.emk_to || {}; if (d > (oc.emk_to[q] || "")) oc.emk_to[q] = d; }   // eMaktab importi qamragan oxirgi kun (har chorak)
       oc.lessons = oc.lessons || {};
       cells(bc ? bc.lessons || {} : base ? {} : null, mc.lessons || {}, oc.lessons, {...where, what: "mavzu"}, R);
       // dars ishlanmalari (ishlanma.js): har dars ishlanmasi alohida katak

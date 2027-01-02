@@ -80,7 +80,7 @@ const SZL = (() => {
     const r = remCfg(), perm = "Notification" in window ? Notification.permission : "denied";
     const rem = row("rem", "🔔 Dars eslatmasi", `Har darsdan oldin bildirishnoma: soat, sinf, mavzu va oldingi uy vazifasi. Ilova ochiq yoki fonda turganda ishlaydi.${r.on && perm !== "granted" ? " <span class='sz-warn-t'>Bildirishnomaga ruxsat yo'q — eslatma faqat ilova ichida chiqadi.</span>" : ""}`, tog('data-a="rem"', r.on, "Dars eslatmasi")) +
       (r.on ? row("remm", "Qachon", "", `<select id="remm" class="sz-sel">${[0, 2, 5, 10, 15].map((k) => `<option value="${k}" ${r.min === k ? "selected" : ""}>${k ? `${k} daqiqa oldin` : "Dars boshlanganda"}</option>`).join("")}</select><button class="btn btn-sm" data-a="remt">Sinab ko'rish</button>`, "wide") : "") +
-      (feat("gaps") ? row("eve", "📝 Kechki eslatma", "Bugungi darslardan yo'qlama yoki mavzu kiritilmagani qolsa, kechqurun shu vaqtda eslatadi. Dars jadvali shart emas.",
+      (feat("gaps") ? row("eve", "📝 Kechki eslatma", "Bugungi darslardan mavzusi yozilmagani qolsa, kechqurun shu vaqtda eslatadi. Dars jadvali shart emas.",
         `<select id="eve" class="sz-sel"><option value="">O'chiq</option>${["16:00", "17:00", "18:00", "19:00", "20:00", "21:00"].map((k) => `<option ${D.web.eve === k ? "selected" : ""}>${k}</option>`).join("")}</select>`) : "");
     const nd = noDays().length, ax = ARX.cfg(), axL = [1, 2, 3, 4].filter((n) => ARX.entry(n));
     // chorak arxivi (arxiv.js): tugagan chorak tuzatish muddatidan keyin o'zi qulflanadi
@@ -111,9 +111,7 @@ const SZL = (() => {
     return {body: grp("Baho ranglari", colors, "", "Jurnalda har bir baho qaysi rangda chiqishi. Guruh tanlangan bahodan boshlanib, keyingisigacha davom etadi.", "rng") +
       grp("Xavf turlari", rk, cnt(`${nOn} / ${RISK_TYPES.length}`), "Yoqilgan shartlardan biri bajarilsa, o'quvchi jurnalda qizil, «Bugun»da «E'tibor talab qiladi»da chiqadi.") +
       grp("Chorak bahosi", row("fb", "Formativ baho (FB) uchun kamida", "Chorakda shuncha kundalik baho bo'lmasa, FB = 0", stp('id="fbm"', fbMin(), "ta", 1, 1, "Formativ baho uchun kamida")) +
-        row("ktrw", "KTRdagi BSB/CHSB mavzulari", "Rejadagi «BSB …», «CHSB …» uchun summativ ish o'zi qo'shilsin", tog('data-a="ktrw"', ktrWorksOn(), "KTR ishlari"))) +
-      grp("Jurnal", row("past", "O'tgan darslarga belgi qo'yish", "Darsda ulgurmagan baho va yo'qlamalar uchun. Kelgusi kunlarga belgi qo'yilmaydi; har o'zgarish tarixga yoziladi.",
-        `<div class="sz-seg ${tel ? "full" : ""}">${PAST.map(([k, n]) => `<button class="${(D.web.past || "today") === k ? "on" : ""}" data-past="${k}" title="${n}">${tel ? {today: "Bugun", week: "7 kun", all: "Istalgan"}[k] || n : n}</button>`).join("")}</div>`, "wide")), acts: []};
+        row("ktrw", "KTRdagi BSB/CHSB mavzulari", "Rejadagi «BSB …», «CHSB …» uchun summativ ish o'zi qo'shilsin", tog('data-a="ktrw"', ktrWorksOn(), "KTR ishlari"))), acts: []};
   }
   function sec4() {
     const p = D.settings.protect;
