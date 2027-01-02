@@ -43,20 +43,28 @@ const CHK = (() => {
   const gradeHtml = (x) => x.f ? `<b class="ck-g g${x.f}" title="Chorak bahosi">${x.f}</b>` : x.x.grade ? `<b class="ck-g v" title="Tavsiya, hali qo'yilmagan">${x.x.grade}</b>` : `<b class="ck-g z" title="Ballar to'liq emas">–</b>`;
   const sq = (s, d, t) => { const mk = d > t ? "" : s.marks[d] || "", col = markColors(mk); return `<i class="${d > t ? "f" : ""}" ${col ? `style="background:${col[0]}"` : ""}></i>`; };
   const scTxt = (v) => v === undefined || v === "" ? "–" : isNum(v) ? fmtNum(v) : String(v).toUpperCase();
+  // uchala bo'limda bitta qator: chorak tanlash, bo'limning o'z tugmasi, qidiruv
+  const qseg = (on, at, yil = "") => `<div class="seg ck-qs" role="group" aria-label="Davr">${[1, 2, 3, 4].map((k) => `<button type="button" class="${k === on ? "on" : ""}" ${at(k)} aria-pressed="${k === on}" aria-label="${k}-chorak${ARX.lockedQ(k) ? ", arxivda" : ""}">${k}${k === on ? "-chorak" : ""}${ARX.lockedQ(k) ? bi("lock") : ""}</button>`).join("")}${yil}</div>`;
+  const bar = (c, seg, own = "", find = true) => `<div class="ck-bar">${seg}${own}<span class="sp"></span>${find ? srBtn(c) : ""}</div>`;
+  // «⋯» menyusining boshidagi bo'lim: shu sahifaga tegishli amallar
+  function menu(c) {
+    if (S.jpage === "sm") return ["Summativ tahlili", SMO.menu()];
+    if (S.jpage !== "ch" && S.jpage !== "year") return null;
+    return [S.jpage === "ch" ? "Chorak" : "Yillik", [S.jpage === "year" && [`${c.has_exam ? "☑" : "☐"} Yil oxirida imtihon bor`, YIL.exam], ["🖨 Chop etish va yuborish (Hisobotlar)", () => { S.rep = {...S.rep, ci: S.ci, kind: "cls", per: "q" + curQuarter()}; go("reports"); }], ["❓ Baho qanday chiqadi", rule]]];
+  }
   const chip = (k, l, n, cur) => n || cur === k ? `<button type="button" data-ckf="${k}" class="${cur === k ? "on" : ""}" aria-pressed="${cur === k}">${l} ${n}</button>` : "";
 
   function page(m) {
     const c = D.classes[S.ci], q = S.sq = curQuarter(), k2 = `${S.ci}|${q}`;
     if (key !== k2) { key = k2; F = "all"; so = 0; }
-    const qs = `<div class="seg ck-qs" role="group" aria-label="Chorak">${[1, 2, 3, 4].map((k) => `<button type="button" class="${k === q ? "on" : ""}" data-sq="${k}" aria-label="${k}-chorak">${k}${k === q ? "-chorak" : ""}${ARX.lockedQ(k) ? bi("lock") : ""}</button>`).join("")}</div>`;
-    const bar = `<div class="ck-bar">${qs}${qRange(q) ? `<button type="button" class="btn" data-ck="grid">${bi("table")} Kunlar</button>` : ""}<span class="sp"></span>${srBtn(c)}<button type="button" class="btn ck-ib" data-ck="rule" aria-label="Baho qanday chiqadi" title="Baho qanday chiqadi">${bi("question-lg")}</button></div>`;
+    const top = bar(c, qseg(q, (k) => `data-sq="${k}"`), qRange(q) ? `<button type="button" class="btn" data-ck="grid">${bi("table")} Kunlar</button>` : "");
     let body;
     if (!qRange(q)) body = `<div class="card muted">${q}-chorak sanalari belgilanmagan. «Sozlamalar → Dars kunlari va choraklar»da kiriting.</div>`;
     else {
       const A = data(c, q);
       body = !A.L.length && !A.works.length ? `<div class="card ck-emp"><b>${q}-chorakda hali dars ham, summativ ish ham yo'q</b></div>` : `${A.lock ? `<div class="ck-nt">${bi("lock")} ${q}-chorak arxivda</div>` : ""}${warn(A)}${sumCard(A)}${table(A)}`;
     }
-    m.innerHTML = `<div class="vcol ck" style="gap:10px">${jHead(bar)}${body}</div>`;
+    m.innerHTML = `<div class="vcol ck" style="gap:10px">${jHead(top)}${body}</div>`;
     bindJHead(m); bindSearch(m);
     m.querySelectorAll("[data-sq]").forEach((b) => b.onclick = () => { S.sq = +b.dataset.sq; render(); });
     m.querySelectorAll("[data-ckf]").forEach((b) => b.onclick = () => { F = F === b.dataset.ckf ? "all" : b.dataset.ckf; render(); });
@@ -86,21 +94,21 @@ const CHK = (() => {
   function sumCard(A) {
     const n = A.R.length, set = A.R.filter((x) => x.f).length, rd = A.lock ? 0 : A.R.filter((x) => !x.f && x.x.grade).length, cnt = (k) => A.R.filter((x) => (x.f || x.x.grade) === k).length, N = (k) => A.R.filter(FX[k]).length;
     const gb = [5, 4, 3, 2].filter(cnt).map((k) => `<button type="button" class="g${k} ${F === "g" + k ? "on" : ""}" style="flex:${cnt(k)}" data-ckf="g${k}" title="«${k}» baho: ${cnt(k)} ta">«${k}» ${cnt(k)}</button>`).join("");
-    return `<section class="card ck-sm"><span class="ck-st"><b>${set}/${n}</b> chorak bahosi qo'yilgan</span>${gb ? `<div class="ck-gb" role="group" aria-label="Baholar">${gb}</div>` : ""}${rd ? `<button type="button" class="btn ck-yr" data-ck="year">Yillikda qo'yish: ${rd} ta ${bi("arrow-right")}</button>` : ""}
-      <div class="ck-fl">${chip("rk", "E'tibor kerak", N("rk"), F)}${A.any || A.end || F === "ng" ? chip("ng", "Baho qo'yilmagan", n - set, F) : ""}${chip("mi", "Ball yetishmaydi", N("mi"), F)}${chip("nr", "Oz qoldi", N("nr"), F)}${chip("di", "Tavsiyadan farqli", N("di"), F)}${F !== "all" ? `<button type="button" data-ckf="all">${bi("x-lg")} Hammasi</button>` : ""}</div></section>`;
+    return `<section class="card ck-sm"><span class="ck-st"><b>${set}/${n}</b> chorak bahosi qo'yilgan</span>${gb ? `<div class="ck-gb" role="group" aria-label="Baholar">${gb}</div>` : ""}${rd ? `<button type="button" class="btn btn-primary ck-yr" data-ck="year" title="«Yillik» bo'limida qo'yiladi">Baho qo'yish: ${rd} ta ${bi("arrow-right")}</button>` : ""}
+      <div class="ck-fl">${A.any || A.end || F === "ng" ? chip("ng", "Baho qo'yilmagan", n - set, F) : ""}${chip("mi", "Ball yetishmaydi", N("mi"), F)}${chip("di", "Tavsiyadan farqli", N("di"), F)}${chip("rk", "E'tibor kerak", N("rk"), F)}${chip("nr", "Oz qoldi", N("nr"), F)}${F !== "all" ? `<button type="button" data-ckf="all">${bi("x-lg")} Hammasi</button>` : ""}</div></section>`;
   }
   function table(A) {
     const R = A.R.filter(fits); if (!R.length) return `<div class="card ck-emp"><b>Bunday o'quvchi yo'q</b></div>`;
     if (so) R.sort((a, b) => (so === 1 ? b.x.total - a.x.total : a.x.total - b.x.total) || a.i - b.i);
     const W = A.works, L = A.L;
-    const head = `<tr><th class="n">O'quvchi</th>${L.length ? `<th class="sr"><button type="button" data-ck="grid">Kundalik baho va yo'qlama<small>${dm(L[0])} – ${dm(L.at(-1))} ${bi("arrows-angle-expand")}</small></button></th>` : ""}<th class="at">Davo-<br>mat</th>
+    const head = `<tr><th class="n">O'quvchi</th>${L.length ? `<th class="sr"><button type="button" data-ck="grid">Kundalik baholar<small>${dm(L[0])} – ${dm(L.at(-1))} ${bi("arrows-angle-expand")}</small></button></th>` : ""}<th class="at">Davomat</th>
       ${W.map((w) => `<th class="w"><button type="button" data-ck="work" data-v="${esc(w.id)}"><b class="t-${esc(w.type)}">${esc(SMV.wname(A.c, w))}</b><small>${dm(w.date)} /${fmtNum(w.max)}</small></button></th>`).join("")}
-      <th class="fb"><button type="button" data-ck="rule"><b class="t-fb">FB</b><small>/${FB_TOTAL}</small></button></th><th class="tt"><button type="button" data-ck="sort" data-v="tot">Jami<small>${so === 1 ? "yuqoridan" : so === 2 ? "pastdan" : "/100"}</small></button></th><th class="nx">Keyingi baho</th><th class="gr">Chorak<small>bahosi</small></th></tr>`;
+      <th class="fb"><button type="button" data-ck="rule"><b class="t-fb">FB</b><small>/${FB_TOTAL}</small></button></th><th class="nx">Keyingi baho</th><th class="tt"><button type="button" data-ck="sort" data-v="tot">Jami<small>${so === 1 ? "yuqoridan" : so === 2 ? "pastdan" : "/100"}</small></button></th><th class="gr">Baho<small>chorak</small></th></tr>`;
     const row = (x) => { const [nt, ti = ""] = nextTxt(A, x), s = x.s;
       return `<tr data-ckr="${x.i}" data-q="${esc(normName(s.name))}"><td class="n"><button type="button"><i class="no ${x.why.length ? "r" : ""}" ${x.why.length ? `title="${esc(x.why.join("; "))}"` : ""}>${x.i + 1}</i><span>${s.star ? "⭐ " : ""}${esc(s.name)}${F === "rk" ? `<small>${esc(x.why.join(", "))}</small>` : ""}</span></button></td>
         ${L.length ? `<td class="sr"><span class="ck-s" style="--k:${L.length}">${L.map((d) => sq(s, d, A.t)).join("")}</span></td>` : ""}<td class="at">${x.att !== null ? Math.round(x.att) + "%" : "–"}</td>
         ${W.map((w) => { const v = (s.scores || {})[w.id], no = !isNum(v) && w.date <= A.t; return `<td class="w ${no ? "mis" : ""}" data-l="${esc(SMV.wname(A.c, w))}">${esc(scTxt(v))}</td>`; }).join("")}
-        <td class="fb ${x.x.n_fb < fbMin() ? "lo" : ""}" data-l="FB" title="${x.x.n_fb} ta kundalik baho">${fbTxt(x.x)}</td><td class="tt">${fmtNum(x.x.total)}</td><td class="nx ${F === "nr" || F === "mi" ? "on" : ""}" title="${esc(ti)}">${esc(nt)}</td><td class="gr">${gradeHtml(x)}</td></tr>`; };
+        <td class="fb ${x.x.n_fb < fbMin() ? "lo" : ""}" data-l="FB" title="${x.x.n_fb} ta kundalik baho">${fbTxt(x.x)}</td><td class="nx ${F === "nr" || F === "mi" ? "on" : ""}" title="${esc(ti)}">${esc(nt)}</td><td class="tt">${fmtNum(x.x.total)}</td><td class="gr">${gradeHtml(x)}</td></tr>`; };
     return `<div class="ck-tw"><table class="ck-t w${Math.min(W.length, 6)}"><thead>${head}</thead><tbody>${R.map(row).join("")}</tbody></table></div>`;
   }
 
@@ -130,7 +138,7 @@ const CHK = (() => {
       <button type="button" class="btn btn-primary" data-w="${esc(w.id)}">Summativda ochish</button>`, (mm, close) => bindSheet(c, mm, close));
   }
   function rule() {
-    modal(`${ttl("Baho qanday chiqadi", "")}<div>${li("BSB va Loyiha ishi", BSB_TOTAL)}${li("CHSB", CHSB_TOTAL)}${li(`FB: kundalik baholar o'rtachasi, kamida ${fbMin()} ta`, FB_TOTAL)}${[[5, "86–100"], [4, "66–85"], [3, "30–65"], [2, "0–29"]].map(([g, t]) => li(`<b class="ck-g g${g}">${g}</b>`, `${t} ball`)).join("")}${li(`<b class="ck-g v">4</b>`, "tavsiya, hali qo'yilmagan")}</div>
+    modal(`${ttl("Baho qanday chiqadi", "")}<div>${li("BSB va Loyiha ishi", BSB_TOTAL)}${li("CHSB", CHSB_TOTAL)}${li(`FB: kundalik baholar o'rtachasi, kamida ${fbMin()} ta`, FB_TOTAL)}${[[5, "86–100"], [4, "66–85"], [3, "30–65"], [2, "0–29"]].map(([g, t]) => li(`<b class="ck-g g${g}">${g}</b>`, `${t} ball`)).join("")}${li(`<b class="ck-g v">4</b>`, "tavsiya, hali qo'yilmagan")}${S.jpage === "year" ? li("Yillik ball", "(BSB + CHSB) o'rtachasi + FB") + li("Yakuniy ball", "70% yillik + 30% imtihon") : ""}</div>
       <p class="muted" style="margin:0">Ball «Summativ tahlili»da, chorak bahosi «Yillik»da qo'yiladi.</p>`, (mm, close) => bindSheet(D.classes[S.ci], mm, close));
   }
 
@@ -158,5 +166,5 @@ const CHK = (() => {
     modal(`${ttl(s.name, `${fmt(d)}, ${WD_FULL[pyWd(d)]}`)}<div>${li("Belgi", esc(v))}${sw ? li("Kun", esc(SMV.wname(c, sw))) : ""}${li("Mavzu", esc(l.topic || "–"))}</div>
       <div class="ck-pa"><button type="button" class="btn" data-cd>O'quvchi</button><button type="button" class="btn btn-primary" data-d="${d}">Shu kunni ochish</button></div>`, (mm, close) => { bindSheet(c, mm, close); $("[data-cd]", mm).onclick = () => { close(); studentCard(D.classes.indexOf(c), s.name); }; });
   }
-  return {page, warn, period, rule, grid, nav, bindSearch, daySum, keep, bindSum, cell, openDay, data};
+  return {page, bar, qseg, menu, warn, period, rule, grid, nav, bindSearch, daySum, keep, bindSum, cell, openDay, data};
 })();

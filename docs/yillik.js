@@ -4,7 +4,7 @@
    Punktir — tavsiya, hali qo'yilmagan. Chorak S.sq da (jurnalning boshqa bo'limlari bilan bitta). Asosiy skriptdan OLDIN ulanadi. */
 const YIL = (() => {
   const bi = (n) => `<i class="bi bi-${n}" aria-hidden="true"></i>`, mq = typeof matchMedia === "function" ? matchMedia("(max-width:820px)") : null, tel = () => !!mq && mq.matches;
-  let yr = false, key = "", F = "", qs = "", so = false, p = null, pk = null, menu = false, root = null;
+  let yr = false, key = "", F = "", p = null, pk = null, root = null;
   const C = () => D.classes[S.ci], started = (q) => !!qRange(q) && qRange(q)[0] <= todayIso();
   const K = () => yr ? (C().has_exam ? "final:f" : "final:y") : `final:q${curQuarter()}`;   // asosiy baho kaliti
   const val = (s, k) => { const v = +((s.scores || {})[k] ?? ""); return v >= 2 && v <= 5 ? v : 0; };
@@ -19,7 +19,7 @@ const YIL = (() => {
     return {c, q, k: K(), R, works: W[q - 1], lock: !yr && ARX.lockedQ(q), end: !!qRange(q) && qRange(q)[1] < t};
   }
   const FX = {no: (A, x) => !val(x.s, A.k), lo: (A, x) => yr ? !x.y.ready : x.miss.length > 0, df: (A, x) => { const v = val(x.s, A.k), r = x.rec[A.k]; return !!v && !!r && v !== r; }};
-  const fits = (A, x) => (!F || (FX[F] ? FX[F](A, x) : (val(x.s, A.k) || x.rec[A.k]) === +F)) && (!qs || normName(x.s.name).includes(normName(qs)));
+  const fits = (A, x) => (!F || (FX[F] ? FX[F](A, x) : (val(x.s, A.k) || x.rec[A.k]) === +F)) && (!S.jq || normName(x.s.name).includes(normName(S.jq)));
   const keysOf = (A) => yr && A.c.has_exam ? ["final:y", "final:f"] : [A.k];
   const ready = (A, x) => keysOf(A).filter((k) => x.rec[k] && ((x.s.scores || {})[k] ?? "") === "");   // tavsiya bor, baho yo'q
 
@@ -35,26 +35,23 @@ const YIL = (() => {
   function rows(A) {
     const L = A.R.filter((x) => fits(A, x)), ph = tel(), ex = A.c.has_exam;
     if (!L.length) return `<div class="card ck-emp"><b>Bunday o'quvchi yo'q</b></div>`;
-    if (!yr) return `<div class="yl-cd yl-ls">${L.map((x) => {
-      const v = val(x.s, A.k), r = x.rec[A.k], t = `<span class="yl-tt ${x.x.complete ? "" : "z"}">${fmtNum(x.x.total)}</span>`, n = `${no(x)}<span class="yl-nm"><span>${nmH(x.s)}</span>${parts(A, x)}</span>${t}`;
-      return ph ? `<button type="button" class="yl-w ${cur(x)}" data-p="${x.i}" ${A.lock ? "disabled" : ""}>${n}${chip(v, r)}</button>`
-        : `<div class="yl-w" data-r="${x.i}">${n}<span class="yl-gs" role="group" aria-label="${esc(x.s.name)}: chorak bahosi">${four((g) => `data-g="${x.i}|${g}"`, v, r, A.lock)}</span></div>`;
-    }).join("")}</div>`;
+    const tt = (x) => `<span class="yl-tt ${x.x.complete ? "" : "z"}">${fmtNum(x.x.total)}</span>`;
+    if (!yr && ph) return `<div class="yl-cd">${L.map((x) => `<button type="button" class="yl-w ${cur(x)}" data-p="${x.i}" ${A.lock ? "disabled" : ""}>${no(x)}<span class="yl-nm"><span>${nmH(x.s)}</span>${parts(A, x)}</span>${tt(x)}${chip(val(x.s, A.k), x.rec[A.k])}</button>`).join("")}</div>`;
+    if (!yr) return `<div class="yl-cd"><table class="yl-t"><thead><tr><th class="n">O'quvchi</th><th class="t-bsb">BSB<small>/${BSB_TOTAL}</small></th><th class="t-chsb">CHSB<small>/${CHSB_TOTAL}</small></th><th class="t-fb">FB<small>/${FB_TOTAL}</small></th><th class="tt">Jami<small>/100</small></th><th class="g4w">Baho<small>chorak</small></th></tr></thead><tbody>${L.map((x) => {
+      const no1 = (t) => x.miss.some((w) => (w.type === "chsb") === t);   // shu turdagi ishdan balli yo'q
+      return `<tr class="yl-w" data-r="${x.i}"><td class="n"><div>${no(x)}<span class="yl-nm"><span>${nmH(x.s)}</span>${x.miss.length ? parts(A, x) : ""}</span></div></td><td class="${no1(false) ? "mis" : ""}">${no1(false) && !x.x.bsb ? "–" : fmtNum(x.x.bsb)}</td><td class="${no1(true) ? "mis" : ""}">${no1(true) && !x.x.chsb ? "–" : fmtNum(x.x.chsb)}</td><td>${x.x.n_fb >= fbMin() ? x.x.fb : `<span class="muted">${x.x.n_fb}/${fbMin()}</span>`}</td><td class="tt">${tt(x)}</td><td class="g4w"><span class="yl-gs" role="group" aria-label="${esc(x.s.name)}: chorak bahosi">${four((g) => `data-g="${x.i}|${g}"`, val(x.s, A.k), x.rec[A.k], A.lock)}</span></td></tr>`;
+    }).join("")}</tbody></table></div>`;
     const q4 = (x, k) => [val(x.s, `final:q${k}`), x.qr[k - 1]], ball = (v) => v === null || v === undefined ? "" : fmtNum(v);
     if (ph) return `<div class="yl-cd">${L.map((x) => { const tx = (l, g, r) => `<span>${l} ${g ? `<b>${g}</b>` : r ? `<i>${r}</i>` : "–"}</span>`, e = (x.s.scores || {}).exam;
       return `<button type="button" class="yl-y ${cur(x)}" data-p="${x.i}">${no(x)}<span class="yl-nm">${nmH(x.s)}</span><span class="yl-yr">${x.y.ready ? `<b>${ball(ex && x.y.final !== null ? x.y.final : x.y.year)}</b>` : ""}${chip(val(x.s, A.k), x.rec[A.k])}</span>
         <span class="yl-q">${[1, 2, 3, 4].map((k) => tx(`${k}-ch.`, ...q4(x, k))).join("")}${ex ? `${tx("Yillik", val(x.s, "final:y"), x.rec["final:y"])}<span>Imtihon ${isNum(e) ? `<b>${fmtNum(e)}</b>` : "–"}</span>` : ""}</span></button>`; }).join("")}</div>`;
     const pick = (x, k) => `<button type="button" data-p="${x.i}" data-k="${k}" aria-label="${esc(x.s.name)}: ${k === "final:y" ? "yillik" : "yakuniy"} bahoni tanlash">${chip(val(x.s, k), x.rec[k])}</button>`;
-    return `<div class="yl-cd"><table class="yl-t"><thead><tr><th class="n">O'quvchi</th>${[1, 2, 3, 4].map((k) => `<th>${k}-ch.</th>`).join("")}<th>Yillik ball</th><th>Yillik baho</th>${ex ? `<th>Imtihon<small>/100</small></th><th class="z">Yakuniy</th>` : ""}</tr></thead><tbody>${L.map((x) => `<tr class="${cur(x)}" data-r="${x.i}"><td class="n"><div>${no(x)}<span>${nmH(x.s)}</span></div></td>${[1, 2, 3, 4].map((k) => `<td>${chip(...q4(x, k))}</td>`).join("")}<td><b>${x.y.ready ? ball(x.y.year) : "–"}</b></td><td>${pick(x, "final:y")}</td>${ex ? `<td>${exIn(x)}</td><td class="z"><span class="yl-z"><b>${ball(x.y.final)}</b>${pick(x, "final:f")}</span></td>` : ""}</tr>`).join("")}</tbody></table></div>`;
+    return `<div class="yl-cd"><table class="yl-t"><thead><tr><th class="n">O'quvchi</th>${[1, 2, 3, 4].map((k) => `<th>${k}-ch.</th>`).join("")}<th class="tt">Jami<small>yillik</small></th><th class="gr">Baho<small>yillik</small></th>${ex ? `<th>Imtihon<small>/100</small></th><th class="z">Yakuniy</th>` : ""}</tr></thead><tbody>${L.map((x) => `<tr class="${cur(x)}" data-r="${x.i}"><td class="n"><div>${no(x)}<span>${nmH(x.s)}</span></div></td>${[1, 2, 3, 4].map((k) => `<td>${chip(...q4(x, k))}</td>`).join("")}<td class="tt"><b>${x.y.ready ? ball(x.y.year) : "–"}</b></td><td class="gr">${pick(x, "final:y")}</td>${ex ? `<td>${exIn(x)}</td><td class="z"><span class="yl-z"><b>${ball(x.y.final)}</b>${pick(x, "final:f")}</span></td>` : ""}</tr>`).join("")}</tbody></table></div>`;
   }
 
-  /* baho paneli va «⋯» */
+  /* baho paneli */
   function panel(A) {
-    const li = (k, v) => `<div class="yl-li"><span>${k}</span><b>${v}</b></div>`, ex = A.c.has_exam;
-    if (menu) return `<div class="yl-p" role="dialog" aria-label="Yillik"><div class="yl-ph"><h3 class="l">Yillik</h3><button type="button" class="btn ck-ib" data-x aria-label="Yopish">${bi("x-lg")}</button></div>
-      <button type="button" class="yl-it" data-hx role="checkbox" aria-checked="${!!ex}">${bi(ex ? "check-square-fill" : "square")} Yil oxirida imtihon bor</button>
-      <button type="button" class="yl-it" data-undo ${UNDO.length ? "" : "disabled"}>${bi("arrow-counterclockwise")} Oxirgi o'zgarishni qaytarish</button>
-      <div class="yl-fm">${li("Chorak bali", `BSB ${BSB_TOTAL} + CHSB ${CHSB_TOTAL} + FB ${FB_TOTAL}`)}${li("Yillik ball", "(BSB + CHSB) o'rtachasi + FB")}${li("Yakuniy ball", "70% yillik + 30% imtihon")}${li("Punktir baho", "tavsiya, hali qo'yilmagan")}</div></div>`;
+    const ex = A.c.has_exam;
     const x = p === null ? null : A.R[p]; if (!x) return "";
     const k = yr ? pk || A.k : A.k, v = val(x.s, k), y = x.y;
     const sub = !yr ? `Jami ${fmtNum(x.x.total)}${x.miss.length ? `, ${missT(A, x)}` : `: ${sum3(x.x)}`}` : k === "final:f" ? (y.final !== null ? `Yakuniy ball ${fmtNum(y.final)}` : y.ready ? "Imtihon bali kiritilmagan" : "Choraklar ballari to'liq emas") : y.ready ? `Yillik ball ${fmtNum(y.year)}` : "Choraklar ballari to'liq emas";
@@ -68,9 +65,9 @@ const YIL = (() => {
     if (yr ? !started(1) : !started(A.q)) return `<div class="card ck-emp">${!yr && !qRange(A.q) ? `${A.q}-chorak sanalari belgilanmagan. «Sozlamalar → Dars kunlari va choraklar»da kiriting.` : yr ? "O'quv yili hali boshlanmagan" : `${A.q}-chorak hali boshlanmagan`}</div>${panel(A)}`;
     const set = A.R.filter((x) => val(x.s, A.k)).length, rd = A.lock ? 0 : A.R.filter((x) => ready(A, x).length).length, cnt = (g) => A.R.filter((x) => (val(x.s, A.k) || x.rec[A.k]) === g).length;
     const gb = [5, 4, 3, 2].filter(cnt).map((g) => `<button type="button" class="g${g} ${F === String(g) ? "on" : ""}" style="flex:${cnt(g)}" data-f="${g}" aria-pressed="${F === String(g)}">«${g}» ${cnt(g)}</button>`).join("");
-    const fl = [["no", "Qo'yilmagan"], ["lo", yr ? "Chorak yetmaydi" : "Ball yetmaydi"], ["df", "Tavsiyadan farqli"]].map(([k, l]) => [k, l, A.R.filter((x) => FX[k](A, x)).length]).filter(([k, , c]) => c || F === k);
+    const fl = [["no", "Baho qo'yilmagan"], ["lo", yr ? "Chorak yetishmaydi" : "Ball yetishmaydi"], ["df", "Tavsiyadan farqli"]].map(([k, l]) => [k, l, A.R.filter((x) => FX[k](A, x)).length]).filter(([k, , c]) => c || F === k);
     return `${A.lock ? `<div class="ck-nt">${bi("lock-fill")} <span>${A.q}-chorak arxivda, baholar faqat ko'rinadi</span><button type="button" class="btn btn-sm" data-axopen="${A.q}">Vaqtincha ochish</button></div>` : ""}${yr ? ([1, 2, 3, 4].every(qRange) ? "" : `<div class="card warnbox">⚠ Hamma 4 chorak sanalari belgilanmagan, yillik ball hisoblanmaydi.</div>`) : CHK.warn(A)}
-      <section class="card ck-sm"><span class="ck-st"><b>${set}/${n}</b> ${yr ? (A.c.has_exam ? "yakuniy" : "yillik") : `${A.q}-chorak`} bahosi qo'yilgan</span>${gb ? `<div class="ck-gb" role="group" aria-label="Baholar bo'yicha filtr">${gb}</div>` : yr ? `<span class="muted">${A.R.some((x) => x.y.ready) ? "Yakuniy baho imtihon bali kiritilgach chiqadi" : "Yillik baho to'rtala chorak ballari to'lgach chiqadi"}</span>` : ""}${rd ? `<button type="button" class="btn btn-primary ck-yr" data-all>Tavsiyani qo'yish: ${rd} ta</button>` : ""}${fl.length ? `<div class="ck-fl">${fl.map(([k, l, c]) => `<button type="button" data-f="${k}" class="${F === k ? "on" : ""}" aria-pressed="${F === k}">${l} ${c}</button>`).join("")}</div>` : ""}</section>${rows(A)}${panel(A)}`;
+      <section class="card ck-sm"><span class="ck-st"><b>${set}/${n}</b> ${yr ? (A.c.has_exam ? "yakuniy" : "yillik") : "chorak"} bahosi qo'yilgan</span>${gb ? `<div class="ck-gb" role="group" aria-label="Baholar bo'yicha filtr">${gb}</div>` : yr ? `<span class="muted">${A.R.some((x) => x.y.ready) ? "Yakuniy baho imtihon bali kiritilgach chiqadi" : "Yillik baho to'rtala chorak ballari to'lgach chiqadi"}</span>` : ""}${rd ? `<button type="button" class="btn btn-primary ck-yr" data-all>Tavsiyani qo'yish: ${rd} ta</button>` : ""}${fl.length ? `<div class="ck-fl">${fl.map(([k, l, c]) => `<button type="button" data-f="${k}" class="${F === k ? "on" : ""}" aria-pressed="${F === k}">${l} ${c}</button>`).join("")}</div>` : ""}</section>${rows(A)}${panel(A)}`;
   }
 
   // faqat ro'yxat qayta chiziladi (qidiruv maydoni joyida qoladi); fokus o'sha tugma yoki maydonga qaytadi
@@ -107,35 +104,31 @@ const YIL = (() => {
     const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset;
     if (d.f) { F = F === d.f ? "" : d.f; return draw(); }
     if (d.g) { const [i, g] = d.g.split("|").map(Number), s = C().students[i], k = K(); await putScore(C(), s, k, val(s, k) === g ? "" : g); return draw(); }
-    if (d.p !== undefined) { p = +d.p; pk = d.k || null; menu = false; return draw(tel()); }
+    if (d.p !== undefined) { p = +d.p; pk = d.k || null; return draw(tel()); }
     if (d.pk) { pk = d.pk; return draw(); }
     if (d.pg !== undefined) return setOne(+d.pg);
     if (d.st) { const A = data(), L = A.R.filter((x) => x.i === p || fits(A, x)); p = L[(L.findIndex((x) => x.i === p) + +d.st + L.length) % L.length].i; return draw(true); }
     if (d.all !== undefined) return setAll();
-    if (d.x !== undefined) { p = null; menu = false; return draw(); }
-    if (d.undo !== undefined) { menu = false; return undoLast(); }
-    if (d.hx !== undefined) { const c = C(); c.has_exam = !c.has_exam; menu = false; if (c.has_exam) yr = true; save(); return render(); }
+    if (d.x !== undefined) { p = null; return draw(); }
   }
+  function exam() { const c = C(); c.has_exam = !c.has_exam; if (c.has_exam) yr = true; save(); render(); }   // «⋯»: yil oxirida imtihon bor
 
   function page(m) {
     const c = C(), q = S.sq = curQuarter(), k2 = `${S.ci}|${yr ? "y" : q}`;
-    if (key !== k2 || !root || !root.isConnected) { if (key.split("|")[0] !== String(S.ci)) { qs = ""; so = false; } if (key !== k2) F = ""; key = k2; p = pk = null; menu = false; }
+    if (key !== k2 || !root || !root.isConnected) { if (key !== k2) F = ""; key = k2; p = pk = null; }
     if (p !== null && !c.students[p]) p = null;
-    const per = `<div class="seg ck-qs" role="group" aria-label="Davr">${[1, 2, 3, 4].map((n) => `<button type="button" class="${!yr && n === q ? "on" : ""}" data-v="${n}" aria-label="${n}-chorak">${!yr && n === q ? `${n}-chorak` : n}${ARX.lockedQ(n) ? bi("lock") : ""}</button>`).join("")}<button type="button" class="${yr ? "on" : ""}" data-v="y">Yil</button></div>`;
-    m.innerHTML = `<div class="vcol yl" style="gap:10px"><div class="jhead ck-hd" style="${ccOf(S.ci)}"><div class="hrow jr1">${classChips()}</div><div class="hrow jr3">${jpSeg()}</div>
-      <div class="ck-bar">${per}<span class="sp"></span><input class="form-control yl-s ${so || qs ? "op" : ""}" type="search" placeholder="O'quvchi ismi" value="${esc(qs)}" aria-label="O'quvchini qidirish"><button type="button" class="btn ck-ib yl-so" data-so aria-label="O'quvchini qidirish">${bi("search")}</button><button type="button" class="btn ck-ib" data-m aria-label="Yana">${bi("three-dots")}</button></div></div>
+    const per = CHK.qseg(yr ? 0 : q, (k) => `data-v="${k}"`, `<button type="button" class="${yr ? "on" : ""}" data-v="y" aria-pressed="${yr}">Yil</button>`);
+    m.innerHTML = `<div class="vcol yl" style="gap:10px">${jHead(CHK.bar(c, per))}
       <div class="vcol yl-b" style="gap:10px">${body()}</div></div>`;
-    root = m.firstElementChild; bindTop(m);
-    const b = $(".yl-b", m), i = $(".yl-s", m); bindEx(b); b.onclick = click;
-    i.oninput = () => { qs = i.value; draw(); };
-    m.querySelectorAll("[data-v]").forEach((x) => x.onclick = () => { yr = x.dataset.v === "y"; if (!yr) S.sq = +x.dataset.v; render(); });
-    $("[data-so]", m).onclick = () => { so = !so; i.classList.toggle("op", so); if (so) i.focus(); else if (qs) { qs = i.value = ""; draw(); } };
-    $("[data-m]", m).onclick = () => { menu = !menu; p = null; draw(); };
+    root = m.firstElementChild; bindJHead(m);
+    const b = $(".yl-b", m); CHK.bindSearch(m); const i = $("#jq", m); bindEx(b); b.onclick = click;
+    if (i) i.oninput = () => { S.jq = i.value; draw(); };   // qidiruv panel tartibiga ham ta'sir qiladi
+    m.querySelectorAll(".ck-qs [data-v]").forEach((x) => x.onclick = () => { yr = x.dataset.v === "y"; if (!yr) S.sq = +x.dataset.v; render(); });
   }
   if (mq && mq.addEventListener) mq.addEventListener("change", () => { if (root && root.isConnected) draw(); });
   if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && (p !== null || menu) && root && root.isConnected && !$(".modal")) { p = null; menu = false; draw(); }
+    if (e.key === "Escape" && p !== null && root && root.isConnected && !$(".modal")) { p = null; draw(); }
   });
   // boshqa joydan (Chorak, Arxiv) aynan chorak bahosiga o'tish
-  return {page, quarter: () => { yr = false; }};
+  return {page, exam, quarter: () => { yr = false; }};
 })();
