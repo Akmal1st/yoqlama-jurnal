@@ -70,7 +70,7 @@ for (const [name, viewport] of [["kompyuter", {width: 1440, height: 900}], ["tel
       await page.click(".ck-md [data-mode=week]");
       assert.equal(await page.evaluate(() => V.mode), "week");
       await page.click(".ck-md [data-mode=month]");
-      await page.click("[data-jp=year]"); await page.waitForSelector("table.sum");
+      await page.click("[data-jp=year]"); await page.waitForSelector(".yl-cd, .yl .ck-emp");
       await page.click(".jtabs [data-jp=ch]"); await page.click("[data-ck=grid]"); await page.click('td.nm[data-st="0"]');
       for (const t of ["grow", "notes", "msg", "sum"]) await page.click(`.modal [data-tab=${t}]`);
       await page.click(".modal [data-x]");
@@ -916,11 +916,30 @@ for (const [name, viewport, n] of [["kompyuter", {width: 1366, height: 850}, 36]
       // Yillik: bittalab va hammasiga, bekor qilish
       await page.click("[data-ck=year]"); await fits("Yillik");
       const fin = () => page.evaluate(() => D.classes[0].students.filter((s) => s.scores["final:q1"]).length);
-      await page.selectOption('[data-fy="0|final:q1"]', "5"); assert.equal(await fin(), 2);
-      assert.match(await page.textContent("[data-apq='1']"), new RegExp(`: ${n - 3} ta`));
-      await page.click("[data-apq='1']"); assert.equal(await fin(), n - 1, "bali to'liq bo'lmagan o'quvchiga qo'yilmaydi");
+      const pc = viewport.width > 820, one = (i, g) => page.evaluate(([i, k]) => D.classes[0].students[i].scores[k], [i, g]);
+      if (pc) { await page.click('[data-g="0|5"]'); assert.equal(await one(0, "final:q1"), 5); await page.click('[data-g="0|5"]'); assert.equal(await fin(), 1, "ikkinchi bosish bahoni oladi"); await page.click('[data-g="0|5"]'); }
+      else {   // telefonda: qator → pastki panel, keyingi bahosiz o'quvchiga o'zi o'tadi (2-o'quvchining bali yetmaydi, lekin bahosiz; 3-siniki qo'yilgan)
+        await page.click('.yl-w[data-p="0"]'); await fits("Yillik panel"); await page.click('.yl-p [data-pg="5"]'); assert.match(await page.textContent(".yl-p h3"), /^2\./);
+        assert.match(await page.textContent(".yl-p small"), /CHSB-1 yo'q/); await page.click('.yl-p [data-st="1"]'); await page.click('.yl-p [data-st="1"]'); assert.match(await page.textContent(".yl-p h3"), /^4\./); await page.click(".yl-p [data-x]");
+      }
+      assert.equal(await fin(), 2); assert.match(await page.textContent("[data-all]"), new RegExp(`: ${n - 3} ta`));
+      const cards = () => page.locator(".yl-w").count();
+      await page.click('.yl [data-f="no"]'); assert.equal(await cards(), n - 2); await page.click('.yl [data-f="lo"]'); assert.equal(await cards(), 1); await page.click('.yl [data-f="lo"]');
+      await page.click("[data-all]"); assert.equal(await fin(), n - 1, "bali to'liq bo'lmagan o'quvchiga qo'yilmaydi");
       assert.equal(await page.evaluate(() => D.classes[0].students[2].scores["final:q1"]), 3, "qo'yilgan baho o'zgarmaydi");
-      await page.click("[data-undo]"); assert.equal(await fin(), 2);
+      await page.click(".toast .tact"); assert.equal(await fin(), 2);
+      // «Yil»: 4 chorak bir xil ish bilan → yillik tavsiya; imtihon → yakuniy
+      await page.evaluate(() => { D.settings.quarters = [["2026-09-02", "2026-10-29"], ["2026-11-09", "2026-12-26"], ["2027-01-11", "2027-03-20"], ["2027-04-01", "2027-05-25"]]; const c = D.classes[0]; c.has_exam = false; c.works = [1, 2, 3, 4].flatMap((q) => [["bsb", 50], ["chsb", 40]].map(([type, max], i) => ({id: `y${q}${i}`, type, max, date: qRange(q)[0], title: ""})));
+        c.students.forEach((s, i) => { s.scores = {}; c.works.forEach((w) => { if (i !== 1) s.scores[w.id] = w.type === "bsb" ? 45 : 35; }); }); save(); });
+      await page.click('.yl [data-v="y"]'); await fits("Yil"); assert.match(await page.textContent("[data-all]"), new RegExp(`: ${n - 1} ta`));
+      await page.click("[data-m]"); await page.click("[data-hx]"); assert.equal(await page.evaluate(() => D.classes[0].has_exam), true); await fits("Yil, imtihon");
+      if (!pc) { await page.click('.yl-y[data-p="0"]'); await fits("Yil panel"); }
+      await page.fill('[data-ex="0"]', "150"); await page.keyboard.press("Tab"); assert.equal(await one(0, "exam"), undefined, "100 dan katta ball olinmaydi");
+      await page.fill('[data-ex="0"]', "60,5"); await page.keyboard.press("Tab"); assert.equal(await one(0, "exam"), 60.5);
+      if (pc) { await page.waitForFunction(() => document.activeElement && document.activeElement.dataset.k === "final:f"); await page.click('[data-p="0"][data-k="final:y"]'); await page.click('.yl-p [data-pg="4"]'); assert.equal(await one(0, "final:y"), 4); await page.click(".yl-p [data-x]"); }
+      else await page.click(".yl-p [data-x]");
+      await page.click("[data-all]");
+      assert.deepEqual(await page.evaluate(() => { const c = D.classes[0], L = c.students; return [L.filter((s) => s.scores["final:y"]).length, L.filter((s) => s.scores["final:f"]).length, L[0].scores["final:f"] === yearResult(c, L[0]).final_grade]; }), [n - 1, 1, true]);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
@@ -3434,7 +3453,7 @@ test("chorak arxivi: tugagan chorak qulflanadi, vaqtincha ochiladi, «Bugun» es
       assert.equal(await page.evaluate(async () => { const c = D.classes[0]; return putScore(c, c.students[0], "final:q2", 5); }), true, "boshqa chorak ochiq");
       // jurnal: «Yillik»da arxivdagi chorak bahosi o'chirilgan
       await page.evaluate(() => { S.ci = 0; S.page = "journal"; S.jpage = "year"; S.sq = 1; render(); });
-      assert.ok(await page.evaluate(() => { const L = [...document.querySelectorAll('[data-fy$="final:q1"]')]; return document.querySelectorAll('[data-fy$="final:q2"],[data-fy$="final:y"]').length > 0 && L.every((x) => x.disabled); }));
+      assert.ok(await page.evaluate(() => { const L = [...document.querySelectorAll(".yl-gs button, .yl-w[data-p]")]; return L.length > 0 && L.every((x) => x.disabled) && !document.querySelector("[data-all]"); }));
       await page.evaluate(() => { S.jpage = "j"; V.mode = "month"; V.anchor = "2026-10-20"; render(); });
       assert.ok(await page.locator(".cell.axl").count() > 0, "arxivdagi kataklar belgilangan");
       // vaqtincha ochish → o'zgartirish → qulflash; tarixga yoziladi
