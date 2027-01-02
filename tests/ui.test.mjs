@@ -3613,7 +3613,7 @@ test("Bugun: BSB/CHSB tahlili qilinmagan sinflar va tahlil sahifasini ochish", a
     await page.click(`.bn-grp.anl button.btn[data-anl]`);
     // «Summativ tahlili» sahifasida shu ish ochiladi (summativ.js): nomi — chorakdagi tartib raqami
     assert.deepEqual(await page.evaluate(() => [S.page, S.jpage, S.smt, S.ci, baCur().date, baCur().title]), ["journal", "sm", "bsb", r.ci, r.d1, "BSB-1"]);
-    assert.equal(await page.inputValue("#smw"), "wa1");
+    assert.equal(await page.getAttribute(".so-wk.on", "data-v"), "wa1");
     await page.evaluate(() => go("today"));
     await page.click(`.bn-anw [data-anl="${r.ci}|wa3"]`);
     assert.deepEqual(await page.evaluate(() => [S.jpage, S.smt, S.smw, S.tw]), ["sm", "chsb", "wa3", "wa3"]);
@@ -4876,48 +4876,104 @@ for (const [name, viewport, n] of [["kompyuter", {width: 1440, height: 900}, 36]
         c.students.length = n; c.students.forEach((s) => s.scores = {}); c.works = []; c.analyses = []; S.ci = 0; save(); go("journal"); }, n);
       // jurnal tablari: Kundalik · Umumiy · Summativ tahlili · Yillik (eski «BSB tahlili» / «CHSB testi» yo'q)
       assert.deepEqual(await page.$$eval(".jtabs [data-jp], [data-jp]", (bs) => [...new Set(bs.map((b) => b.textContent.trim()))]), ["Kundalik", "Umumiy", "Summativ tahlili", "Yillik"]);
-      await page.click("[data-jp=sm]"); await page.waitForSelector(".sm-ts");
-      assert.match(await page.textContent(".sm-tb"), /1-chorakda BSB yo'q/);
+      await page.click("[data-jp=sm]"); await page.waitForSelector(".so-emp");
+      assert.match(await page.textContent(".so-emp"), /1-chorakda hali ish yo'q/);
       const mk = async (t, cnt) => {
-        await page.click(`[data-smt=${t}]`); await page.click("[data-smnew]");
+        await page.click("[data-sma=new]"); await page.click(`.modal .so-ty [data-v=${t}]`);
         await page.fill(".modal #smn", String(cnt)); await page.fill(".modal #smd", "2026-10-15"); await page.click(".modal [data-ok]");
         await page.waitForSelector(".modal", {state: "detached"});
       };
       await mk("bsb", 5); await mk("bsb", 5);
-      assert.deepEqual(await page.$$eval("#smw option", (o) => o.map((x) => x.textContent.split(" · ")[0])), ["BSB-1", "BSB-2"]);
+      assert.deepEqual(await page.$$eval(".so-wk b", (o) => o.map((x) => x.textContent)), ["BSB-1", "BSB-2"]);
       // raqam yil boshidan (Akmal, 2026-12-10): 1-chorakda BSB-1, BSB-2 → 2-chorakdagi ishlar BSB-3, BSB-4; 1-chorak nomlari o'zgarmaydi
       assert.deepEqual(await page.evaluate(() => { const c = D.classes[0], q2 = qRange(2)[0], b = c.works.filter((w) => w.type === "bsb");
         c.works.push({id: "yq2a", type: "bsb", date: q2, max: 25, title: ""}, {id: "yq2b", type: "bsb", date: q2, max: 25, title: ""}, {id: "yq2c", type: "chsb", date: q2, max: 40, title: ""});
         const r = [...b, ...c.works.slice(-3)].map((w) => SMV.wname(c, w)); c.works.splice(-3); return r; }), ["BSB-1", "BSB-2", "BSB-3", "BSB-4", "CHSB-1"]);
       // ball kiritiladi → «Umumiy»dagi BSB ustuniga o'zi yoziladi
-      const inp = page.locator("[data-bp]").first(); await inp.fill("4"); await inp.press("Tab");
+      await page.click('[data-sma=c][data-v="0,0"]'); await page.keyboard.press("4");
       await page.waitForFunction(() => { const c = D.classes[0], w = c.works.at(-1); return c.students[0].scores[w.id] === 4; });
       // Loyiha ishi: rasmiy shablon bilan (loyiha.js) — Informatika 11: 5 mezon × 10 (Ha/Yo'q) = 50
-      await page.click("[data-smt=loyiha]"); await page.click("[data-smnew]"); await page.waitForSelector("#ly-ov");
+      await page.keyboard.press("Escape"); await page.click("[data-sma=new]"); await page.click(".modal .so-ty [data-v=loyiha]"); await page.waitForSelector("#ly-ov");
       await page.fill("#ly-ov #ly-nd", "2026-10-15"); await page.click('#ly-ov [data-ly=tplall]', {timeout: 1500}).catch(() => {});
       await page.click('#ly-ov [data-ly=pick][data-v=inf11]'); await page.click("#ly-ov [data-ly=apply]");
       await page.waitForSelector("#ly-ov", {state: "detached"});
-      assert.match(await page.textContent("#smw option:checked"), /^Loyiha ishi-1/);
+      assert.match(await page.textContent(".so-wk.on b"), /^Loyiha( ishi)?-1$/);
       await page.click("[data-ly=view][data-v=j]");
       assert.equal(await page.locator("table.ly-t th.ly-thc").count(), 5);
       for (let k = 0; k < 5; k++) { await page.click(`button.ly-sc[data-r="0"][data-c="${k}"]`); await page.click('#ly-ov [data-ly=set][data-v="10"]'); await page.keyboard.press("Escape"); }
       await page.waitForFunction(() => { const c = D.classes[0], w = c.works.find((x) => x.type === "loyiha"); return w && w.max === 50 && c.students[0].scores[w.id] === 50; });
       // CHSB: test jadvali shu sahifada
       await mk("chsb", 20);
-      await page.waitForSelector("table.tst");
+      await page.waitForSelector(".so-c");
       assert.equal(await page.evaluate(() => D.classes[0].works.find((w) => w.type === "chsb").test.n), 20);
       // «Amallar» menyusi: o'chirish so'raydi
-      await page.click("[data-smmore]"); assert.ok(await page.isVisible(".sm-menu [data-smdel]"));
-      await page.click(".sm-menu [data-smdel]"); await page.click(".modal [data-ok]");
+      await page.click("[data-sma=more]"); await page.click("#sop [data-sma=del]"); await page.click(".modal [data-ok]");
       assert.equal(await page.evaluate(() => D.classes[0].works.filter((w) => w.type === "chsb").length), 0);
       // chorak hisobi: Loyiha BSB qismida
       const r = await page.evaluate(() => { const c = D.classes[0]; return quarterResult(c, c.students[0], 1, worksInQuarter(c, 1)); });
       assert.deepEqual([r.bsb, r.max_bsb, r.max_chsb], [54, 100, 0]);
       await page.click("[data-jp=sum]"); await page.waitForSelector("table.sum");
       assert.match(await page.textContent("table.sum"), /Loyiha/);
-      await page.click("[data-jp=sm]"); await page.click("[data-smt=loyiha]");
+      await page.click("[data-jp=sm]"); await page.click(".so-wk.t-loyiha");
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       assert.ok(overflow <= 1, `sahifa ekrandan ${overflow}px kengroq`);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
+
+for (const [name, viewport, n] of [["kompyuter", {width: 1366, height: 800}, 36], ["telefon", {width: 360, height: 640}, 18]]) {
+  test(`${name}: Summativ oynasi — ball paneli, har xil maksimal, bekor qilish, eMaktab farqi, arxiv, ekranga sig'ish (${n} o'quvchi)`, async () => {
+    const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
+    try {
+      const page = await browser.newPage({viewport}), errors = []; page.on("pageerror", (e) => errors.push(e.message));
+      await page.clock.setFixedTime(new Date(2026, 9, 20, 10, 0)); await page.goto(APP);
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
+      await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
+      await page.evaluate((n) => { D.settings.protect.enabled = false; const c = D.classes[0];
+        c.students = Array.from({length: n}, (_, i) => ({id: "q" + i, name: `Abdurahmonova Shahnozaxon${i + 1}`, marks: {}, scores: {}})); c.works = []; c.analyses = [];
+        S.ci = 0; save(); go("journal"); S.jpage = "sm"; render(); }, n);
+      const fit = async (t) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll(".so button, .so-p button")].every((b) => { const r = b.getBoundingClientRect(); return !r.width || b.closest(".sc") || (r.right <= innerWidth + 1 && r.left >= -1); })), `${t}: ekranga sig'adi`);
+      const sc = (i, k = 0) => page.evaluate(([i, k]) => SMO.flush().then(() => { const c = D.classes[0]; return c.students[i].scores[c.works[k].id] ?? null; }), [i, k]);
+      const pts = (i) => page.evaluate((i) => { const c = D.classes[0]; return SMV.anOf(c, c.works[0]).rows[c.students[i].name]; }, i);
+      // yangi BSB: har topshiriqning o'z maksimali — 5, 6, 5, 5, 4
+      await page.click("[data-sma=new][data-v=bsb]"); await page.click('.sod [data-j="1"][data-d="1"]'); await page.click('.sod [data-j="4"][data-d="-1"]'); await fit("yangi ish");
+      assert.equal(await page.textContent("#smj"), "25"); await page.click(".sod [data-ok]");
+      assert.deepEqual(await page.evaluate(() => [D.classes[0].works[0].max, D.classes[0].analyses[0].max]), [25, [5, 6, 5, 5, 4]]);
+      // panel: har ball bitta bosish, faqat butun ballar va shu topshiriq maksimaligacha
+      await page.click("[data-sma=go1]"); await fit("panel");
+      assert.deepEqual(await page.$$eval(".so-vs", (v) => v.map((x) => x.textContent)), ["012345", "0123456", "012345", "012345", "01234"]);
+      for (const v of ["0,5", "1,6", "2,3", "3,0", "4,4"]) await page.click(`[data-sma=pv][data-v="${v}"]`);
+      assert.equal(await sc(0), 18); await page.waitForFunction(() => /^2\./.test(document.querySelector(".so-pt b").textContent));
+      await page.click(".so-pa [data-sma=all]"); assert.equal(await sc(1), 25);
+      await page.click(".so-pa [data-sma=undo]"); assert.equal(await sc(1), null);
+      await page.click(".so-pa [data-sma=ab]"); assert.equal((await page.evaluate(() => SMO.flush().then(() => 1)), await pts(1)).in, false);
+      // klaviatura: 5 4 3 5 4, keyin kasr — «3,5»
+      for (const k of "54354") await page.keyboard.press(k);
+      assert.equal(await sc(2), 21); await page.keyboard.press("3"); await page.keyboard.press("Tab"); await page.keyboard.press("4"); await page.keyboard.press(","); await page.keyboard.press("5");
+      assert.equal(await sc(3), 7.5); await page.keyboard.press("Escape");
+      // eMaktabdan farq: boshqa o'quvchini baholash uning eMaktab balini o'zgartirmaydi
+      await page.evaluate(() => { const c = D.classes[0]; c.students[0].scores[c.works[0].id] = 20; c.students[5].scores[c.works[0].id] = 15; save(); render(); });
+      await page.click("[data-sma=f][data-v=df]"); assert.deepEqual(await page.$$eval(".so [data-r]", (r) => r.map((x) => x.dataset.r)), ["0"]); await page.click("[data-sma=f][data-v=df]");
+      await page.click('[data-sma=c][data-v="4,0"]'); await page.click('[data-sma=pv][data-v="0,2"]'); assert.deepEqual([await sc(4), await sc(0), await sc(5)], [2, 20, 15]); await page.click(".so-pa [data-sma=x]");
+      // tozalash: o'zi hisoblagan ball ketadi; bekor qilinsa qaytadi
+      await page.click('[data-sma=nm][data-v="2"]'); await page.click("[data-sma=clr]"); assert.equal(await sc(2), null);
+      await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press("Control+z"); assert.equal(await sc(2), 21);
+      // ustun sarlavhasi: maksimal kamaysa ball ham kesiladi, jami o'zi
+      await page.click('[data-sma=qh][data-v="1"]'); await page.fill("#soqm", "4"); await page.fill("#soqn", "Tenglama"); await page.click("[data-sma=qok]"); await page.evaluate(() => SMO.flush());
+      assert.deepEqual(await page.evaluate(() => { const c = D.classes[0]; return [c.works[0].max, c.analyses[0].max, c.analyses[0].names[1]]; }), [23, [5, 4, 5, 5, 4], "Tenglama"]); assert.equal(await sc(0), 16);
+      await page.click('[data-sma=g][data-v="0"]'); assert.match(await page.textContent("#sop"), /16 \/ 23 = 70% → «4».*«5» uchun yana 4 ball/s); await fit("baho"); await page.click("#sop [data-sma=x]");
+      // tahlil: topshiriq bosilsa — qiynalganlar
+      await page.click("[data-sma=tab][data-v=an]"); assert.match(await page.textContent(".so-fnd"), /Eng qiyini/); await page.click(".so-tq > button"); assert.ok(await page.locator(".so-tq .so-nm button").count() > 0); await fit("tahlil");
+      // CHSB: to'g'ri javoblar, keyin katta A–D tugmalari
+      await page.click("[data-sma=new]"); await page.click(".modal .so-ty [data-v=chsb]"); await page.fill("#smn", "10"); await page.click('.sod [data-j="0"][data-d="1"]'); await page.click('.sod [data-j="1"][data-d="-1"]'); await page.click(".sod [data-ok]");
+      await page.click("[data-sma=go1]"); for (const k of "ABCDABCDAB") await page.click(`#sop [data-sma=key][data-v=${k}]`);
+      await page.click("[data-sma=go1]"); await fit("CHSB panel"); for (const k of "ABCDABCDAA") await page.click(`#sop [data-sma=p][data-v=${k}]`);
+      assert.deepEqual(await page.evaluate(() => { const t = D.classes[0].works[1].test; return [t.pts, t.key, t.ans.q0]; }), [[5, 3, 4, 4, 4, 4, 4, 4, 4, 4], "ABCDABCDAB", "ABCDABCDAA"]); assert.equal(await sc(0, 1), 36);
+      await page.click(".so-pa [data-sma=x]"); await fit("CHSB jadvali");
+      // arxivdagi chorak: bitta qatorli belgi, katak bosilsa o'zgarmaydi
+      await page.clock.setFixedTime(new Date(2026, 11, 20, 10, 0)); await page.evaluate(() => { ARX.tick(); S.sq = 1; render(); });
+      if (await page.evaluate(() => ARX.lockedQ(1))) { assert.equal(await page.locator(".so-lock [data-axopen]").count(), 1); await page.click('[data-sma=c][data-v="1,0"]'); assert.equal(await page.locator(".so-c.cur").count(), 0); await fit("arxiv"); } else assert.fail("1-chorak arxivlanishi kerak");
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
@@ -5464,7 +5520,7 @@ for (const [name, viewport, n] of [["kompyuter", {width: 1440, height: 900}, 36]
       assert.deepEqual(await page.$$eval('tr[data-row="0"] button.ly-sc', (b) => b.map((x) => x.textContent)), ["4", "3"]);
       assert.equal(await page.evaluate(() => D.classes[0].students[0].scores.old), 7);
       // yangi ish: fan bo'yicha taklif qilingan shablon (Geografiya 8 — 6 mezon, Darajalar)
-      await page.click("[data-smnew]"); await page.waitForSelector("#ly-ov .ly-tp.on");
+      await page.click("[data-sma=new]"); await page.click(".modal .so-ty [data-v=loyiha]"); await page.waitForSelector("#ly-ov .ly-tp.on");
       assert.match(await page.textContent("#ly-ov .ly-tp.on"), /Geografiya · 8-sinf/);
       await page.fill("#ly-ov #ly-nd", "2026-10-15"); await page.click("#ly-ov [data-ly=apply]"); await page.waitForSelector("#ly-ov", {state: "detached"});
       const W = () => page.evaluate(() => { const c = D.classes[0], w = c.works.find((x) => x.date === "2026-10-15"); return {w, a: c.analyses.find((a) => a.w === w.id), sc: c.students.map((s) => s.scores[w.id])}; });
@@ -5504,7 +5560,7 @@ for (const [name, viewport, n] of [["kompyuter", {width: 1440, height: 900}, 36]
       assert.equal(await page.evaluate(() => { const c = D.classes[0], a = c.analyses.find((x) => x.w === c.works.find((w) => w.date === "2026-10-15").id); return a.rows[c.students[S.lystu].name].nt; }), "Jamoa sardori");
       // integratsiyalashgan (Tarbiya + Davlat va huquq): «Davlat va huquq» jurnalida huquq bali «Umumiy»ga yoziladi
       await page.evaluate(() => { D.classes[0].subject = "Davlat va huquq asoslari"; save(); render(); });
-      await page.click("[data-smnew]"); await page.fill("#ly-ov .ly-srch", "10-sinf"); await page.click('#ly-ov [data-ly=pick][data-v=tar10]');
+      await page.click("[data-sma=new]"); await page.click(".modal .so-ty [data-v=loyiha]"); await page.fill("#ly-ov .ly-srch", "10-sinf"); await page.click('#ly-ov [data-ly=pick][data-v=tar10]');
       await page.fill("#ly-ov #ly-nd", "2026-10-16"); await page.click("#ly-ov [data-ly=apply]"); await page.waitForSelector("#ly-ov", {state: "detached"});
       assert.equal(await page.evaluate(() => { const c = D.classes[0], w = c.works.find((x) => x.date === "2026-10-16"); return LYH.lyOf(c, c.analyses.find((a) => a.w === w.id)).out; }), 1);
       assert.equal(await page.locator(".ly-subj .seg button").count(), 2);

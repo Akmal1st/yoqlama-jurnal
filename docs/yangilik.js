@@ -8,7 +8,7 @@
    va NEWS boshiga yozuv qo'shing.
    Bu fayl asosiy skriptdan OLDIN ulanadi; S, go, render, renderNav, esc, $ … faqat chaqirilganda ishlatiladi. */
 const YNG = (() => {
-  const VER = 281, KEY = "yoqlama_yangilik";
+  const VER = 282, KEY = "yoqlama_yangilik";
   const P = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = {
     spark: P('<path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
@@ -22,6 +22,10 @@ const YNG = (() => {
     bug: P('<rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 7v13M4 12h3M17 12h3"/>')};
   // go: [sahifa, Sozlamalar bo'limi] — «Ochish» shu joyga olib boradi
   const NEWS = [
+    {v: 282, d: "2-yanvar", items: [
+      {ic: "star", t: "Summativ oynasi yangilandi", s: "Chorakdagi BSB, CHSB va Loyiha ishlari bitta qatorda. «Ball qo'yish» bosilsa, o'quvchining hamma topshirig'i birdan chiqadi: har ball bitta bosish, keyingi o'quvchiga o'zi o'tadi.", go: ["journal"]},
+      {ic: "spark", t: "Har topshiriqning o'z bali", s: "Yangi ish ochishda maksimal ballar − va + bilan qo'yiladi, jami o'zi hisoblanadi. Keyin ustun raqamini bosib o'zgartirish mumkin."},
+      {ic: "btn", t: "Tahlil va Xatolar bitta joyda", s: "Avval xulosa, keyin qiyin topshiriqlar. Topshiriqni bossangiz, qiynalgan o'quvchilar chiqadi."}]},
     {v: 281, d: "2-yanvar", items: [
       {ic: "bug", t: "Tungi rejimda oq ro'yxat tuzatildi", s: "Telegram ichida tungi rejimda Summativ tahlilidagi ish tanlash ro'yxati oq bo'lib, yozuvi ko'rinmay qolardi. Endi bu va boshqa hamma tanlash ro'yxatlari mavzu rangida."}]},
     {v: 280, d: "26-dekabr", items: [

@@ -301,7 +301,7 @@ const TXB = (() => {
   // qo'lda o'zgartirilgan qator endi taxminiy emas
   const chsbTouch = (w, s) => { if (TC[w.id]) TC[w.id].ids.delete(s.id); };
   const chsbButton = () => `<button class="btn tx-btn" data-btxc title="eMaktabdagi CHSB balini to'g'ri / noto'g'ri javoblarga taxminan aylantiradi"><i class="bi bi-magic" aria-hidden="true"></i> Taxminiy ball</button>`;
-  const chsb = {button: chsbButton, bind: chsbBind, banner: chsbBanner, cls: chsbCls, touch: chsbTouch, pick, answers, state: TC};
+  const chsb = {button: chsbButton, bind: chsbBind, banner: chsbBanner, cls: chsbCls, touch: chsbTouch, dialog: chsbDialog, pick, answers, state: TC};
 
   const button = () => `<button class="btn tx-btn" data-btx title="eMaktabdagi jami BSB / CHSB balini savollar bo'yicha taxminan bo'lib chiqadi"><i class="bi bi-magic" aria-hidden="true"></i> Taxminiy ball</button>`;
   function bind(m, c, B, rerender) {
