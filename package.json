@@ -5,9 +5,12 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/web.test.mjs tests/qoidalar.test.mjs tests/sinx.test.mjs tests/saqlash.test.mjs tests/versiya.test.mjs tests/fayl_nomi.test.mjs",
+    "test:graf": "node --test tests/graf.test.mjs",
+    "graf": "node tools/graf.mjs",
     "test:ui": "node --test tests/ui.test.mjs"
   },
   "devDependencies": {
+    "acorn": "^8.19.2",
     "playwright": "1.56.1",
     "xlsx": "^0.18.5"
   }

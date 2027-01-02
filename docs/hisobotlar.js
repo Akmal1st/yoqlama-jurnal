@@ -54,6 +54,8 @@ const HSB = (() => {
   }
 
   /* ───────── kichik bo'laklar ───────── */
+  // chorak bahosi: to'liq fon — qo'yilgan, punktir — hali tavsiya
+  const qg = (r) => qTav(r) ? `<span class="hb-qg v" title="Tavsiya, hali qo'yilmagan">${qGrade(r)}</span>` : `<span class="hb-qg" title="Chorak bahosi">${qGrade(r)}</span>`;
   const kpi = (l, v, sub = "", cls = "") => `<div class="hb-kpi ${cls}"><small>${l}</small><b>${v}</b>${sub ? `<i>${sub}</i>` : ""}</div>`;
   const gp = (v) => { if (v === null || v === undefined) return `<span class="hb-gp">—</span>`; const col = gradeColor(v); return `<span class="hb-gp" ${col ? `style="background:${col};color:${contrast(col)}"` : ""}>${v.toFixed(2)}</span>`; };
   const dist = (parts, title) => {
@@ -99,15 +101,15 @@ const HSB = (() => {
     const {c, lo, hi, rq} = X, {rows, lessons} = reportRows(c, lo, hi, rq), gr = rows.filter((r) => r.avg !== null);
     const nG = gr.reduce((a, r) => a + r.n, 0), avg = nG ? gr.reduce((a, r) => a + r.avg * r.n, 0) / nG : null;
     const at = rows.filter((r) => r.att !== null), att = at.length ? at.reduce((a, r) => a + r.att, 0) / at.length : null, nRisk = rows.filter((r) => r.risk).length;
-    const ql = rq ? qualityOf(rows) : null, inc = rq ? rows.filter((r) => r.q && !r.q.complete).length : 0;
+    const ql = rq ? qualityOf(rows) : null, inc = rq ? rows.filter((r) => r.q && qGrade(r.q) === null).length : 0;
     const bands = ranges().map((b, i, a) => [esc(b.name) + ` (${b.min}${i + 1 < a.length ? (a[i + 1].min - 1 > b.min ? "–" + (a[i + 1].min - 1) : "") : "–10"})`, gr.filter((r) => r.avg >= b.min && (i + 1 >= a.length || r.avg < a[i + 1].min)).length, b.color]);
     const {L, rt, so} = clsList(X, rows), filt = S.rfilt === "risk" ? "risk" : "all";
     const sv = so.k ? `${so.k}|${so.dir}` : "", sN = (SORTS.find(([k]) => k === sv) || [, "Ustun bo'yicha"])[1];
     const th = (k, n, cls = "") => `<th data-rs="${k}" class="${cls}" title="Saralash">${n}${so.k === k ? ` ${so.dir > 0 ? "▲" : "▼"}` : ""}</th>`;
-    const qCell = (r) => r.q ? (r.q.complete ? `<span class="hb-qg">${r.q.grade}</span> <span class="hb-mut hb-num" style="font-size:12px">${pyFixed(r.q.total, 1)}</span>` : `<span class="hb-mut" style="font-size:12px" title="BSB/CHSB ballari to'liq emas">${pyFixed(r.q.total, 1)} · to'liq emas</span>`) : "—";
+    const qCell = (r) => r.q ? (qGrade(r.q) !== null ? `${qg(r.q)} <span class="hb-mut hb-num" style="font-size:12px"${r.q.complete ? "" : ` title="BSB/CHSB ballari to'liq emas"`}>${pyFixed(r.q.total, 1)}</span>` : `<span class="hb-mut" style="font-size:12px" title="BSB/CHSB ballari to'liq emas">${pyFixed(r.q.total, 1)} · to'liq emas</span>`) : "—";
     return `<div class="hb-kpis">${kpi("O'rtacha baho", f(avg, 2))}${kpi("Davomat", f(att, 1, "%"))}${kpi("Xavf ostida", `${nRisk} <i>/ ${rows.length}</i>`, "", nRisk ? "bad" : "")}${kpi("Dars kunlari", lessons)}</div>
       <div class="hb-two"><div class="hb-box">${gr.length ? dist(bands, `O'rtacha baho bo'yicha <span class="hb-mut">· ${gr.length} o'quvchi</span>`) : `<h3>O'rtacha baho bo'yicha</h3><span class="hb-mut">Bu davrda baho yo'q.</span>`}</div>
-        <div class="hb-box">${ql ? dist([5, 4, 3, 2].map((g, i) => [String(g), ql.by[i], QCOL[i]]).concat(inc ? [["ball to'liq emas", inc, "var(--line)"]] : []), `Chorak baholari <span class="hb-mut">· sifat ${ql.q.toFixed(0)}% · o'zlashtirish ${ql.u.toFixed(0)}%</span>`)
+        <div class="hb-box">${ql ? dist([5, 4, 3, 2].map((g, i) => [String(g), ql.by[i], QCOL[i]]).concat(inc ? [["ball to'liq emas", inc, "var(--line)"]] : []), `Chorak baholari <span class="hb-mut">· sifat ${ql.q.toFixed(0)}% · o'zlashtirish ${f(ql.u, 0, "%")}</span>`)
           : `<h3>Chorak baholari</h3><span class="hb-mut">${rq ? "Hali chiqmagan — BSB/CHSB ballari to'liq emas." : "Chorak tanlanganda chiqadi."}</span>`}</div></div>
       <div class="hb-tools"><div class="hb-seg"><button class="${filt === "all" ? "on" : ""}" data-rf="all">Hammasi <em>${rows.length}</em></button><button class="${filt === "risk" ? "on" : ""}" data-rf="risk">⚠ Xavf ostida <em>${nRisk}</em></button></div>
         <button class="btn btn-sm hb-sortb" data-hk="sort">⇅ <span class="hb-pc" style="display:inline">${rt ? `${sN} · ${esc(RISK_TYPES.find(([k]) => k === rt)[1][0])}` : sN}</span><span class="hb-tel" style="display:inline">Saralash${rt ? " ·1" : ""}</span></button></div>
@@ -117,14 +119,14 @@ const HSB = (() => {
           <td class="hb-wyc">${r.why.length ? `<span class="hb-l3">${whyChips(r)}</span>` : `<span class="hb-mut">—</span>`}</td></tr>`).join("")}</tbody>
         ${L.length ? clsFoot(rows, avg, att, nRisk, rq) : ""}</table></div>
       <div class="hb-rows hb-tel">${L.map(([r, i]) => `<button class="hb-li ${r.risk ? "hb-rk" : ""}" data-card="${i}"><span class="hb-l1"><b class="hb-ell">${esc(r.name)}</b>${gp(r.avg)}</span>
-        <span class="hb-l2">Davomat ${f(r.att, 1, "%")} · Qoldirgan ${missN(r)}${rq ? ` · Chorak ${r.q && r.q.complete ? r.q.grade : "—"}` : ""}</span>${r.why.length ? `<span class="hb-l3">${whyChips(r)}</span>` : ""}</button>`).join("")}</div>
+        <span class="hb-l2">Davomat ${f(r.att, 1, "%")} · Qoldirgan ${missN(r)}${rq ? ` · Chorak ${qGrade(r.q) ?? "—"}${qTav(r.q) ? " (tavsiya)" : ""}` : ""}</span>${r.why.length ? `<span class="hb-l3">${whyChips(r)}</span>` : ""}</button>`).join("")}</div>
       ${L.length ? "" : `<div class="hb-mut">${rt || filt === "risk" ? "Xavf ostida o'quvchi yo'q. 👍" : "O'quvchi yo'q."}</div>`}`;
   }
   // jadval oxiri: sinf bo'yicha o'rtacha / jami (hamma o'quvchilar, saralash va filtrdan qat'i nazar)
   function clsFoot(rows, avg, att, nRisk, rq) {
-    const sum = (k) => rows.reduce((a, r) => a + r[k], 0), Q = rows.filter((r) => r.q && r.q.complete);
+    const sum = (k) => rows.reduce((a, r) => a + r[k], 0), Q = rows.map((r) => qGrade(r.q)).filter((g) => g !== null);
     return `<tfoot><tr><td></td><td>O'rtacha / jami</td><td class="s hb-num">${f(avg, 2)}</td><td class="s hb-num">${rows.length ? f(sum("n") / rows.length, 0) : "—"}</td><td class="s hb-num">${f(att, 1, "%")}</td>
-      <td>${["s", "dq", "k", "kq"].map((k) => `<span style="white-space:nowrap">${CODES[k]} ${sum(k)}</span>`).join(" · ")}</td>${rq ? `<td class="s hb-num">${Q.length ? (Q.reduce((a, r) => a + r.q.grade, 0) / Q.length).toFixed(2) : "—"}</td>` : ""}<td>${nRisk} o'quvchi xavf ostida</td></tr></tfoot>`;
+      <td>${["s", "dq", "k", "kq"].map((k) => `<span style="white-space:nowrap">${CODES[k]} ${sum(k)}</span>`).join(" · ")}</td>${rq ? `<td class="s hb-num">${Q.length ? (Q.reduce((a, g) => a + g, 0) / Q.length).toFixed(2) : "—"}</td>` : ""}<td>${nRisk} o'quvchi xavf ostida</td></tr></tfoot>`;
   }
   /* ───────── 2. BSB va CHSB ───────── */
   const PB = [["86–100%", "var(--ok)"], ["66–85%", "var(--hb-ok-b)"], ["30–65%", "var(--hb-warn-b)"], ["30% dan past", "var(--danger)"]];
@@ -139,13 +141,13 @@ const HSB = (() => {
     const works = W.map((x) => `<div class="hb-box"><div class="hb-tools">${tag(x.w)}<span class="hb-mut" style="font-size:12.5px">maks. ${x.mx} ball</span><b class="hb-num" style="margin-left:auto">${f(x.pct, 0, "%")}</b></div>
       <div class="hb-mut" style="font-size:12.5px">Topshirdi <b style="color:${x.n < D0.N ? "var(--hb-warn)" : "var(--text)"}">${x.n} / ${D0.N}</b> · o'rtacha ${f(x.avg)} ball${x.n ? ` · ${fmtNum(x.lo)}–${fmtNum(x.hi)}` : ""}</div>
       ${dist(PB.map(([l, cc], i) => [l, x.band[i], cc]))}</div>`).join("");
-    const gcell = (r) => r.complete ? `<span class="hb-qg">${r.grade}</span>` : `<span class="hb-chip" title="ballar to'liq emas">to'liq emas</span>`;
-    return `<div class="hb-kpis">${kpi("Ishlar", [["bsb", "BSB"], ["loyiha", "Loyiha"], ["chsb", "CHSB"]].filter(([t]) => t !== "loyiha" || nT(t)).map(([t, n]) => `${nT(t)} ${n}`).join(" · "), "", nT("loyiha") ? "hb-ksm" : "")}${kpi("Topshirish", f(D0.sub, 0, "%"))}${kpi("O'rtacha natija", f(D0.pct, 0, "%"), ql ? `sifat ${ql.q.toFixed(0)}% · o'zl. ${ql.u.toFixed(0)}%` : "")}${kpi("Chorak bahosi", `${D0.done} <i>/ ${D0.N}</i>`, D0.done < D0.N ? `${D0.N - D0.done} tasida ball yetmaydi` : "")}</div>
+    const gcell = (r) => qGrade(r) !== null ? qg(r) : `<span class="hb-chip" title="ballar to'liq emas">to'liq emas</span>`;
+    return `<div class="hb-kpis">${kpi("Ishlar", [["bsb", "BSB"], ["loyiha", "Loyiha"], ["chsb", "CHSB"]].filter(([t]) => t !== "loyiha" || nT(t)).map(([t, n]) => `${nT(t)} ${n}`).join(" · "), "", nT("loyiha") ? "hb-ksm" : "")}${kpi("Topshirish", f(D0.sub, 0, "%"))}${kpi("O'rtacha natija", f(D0.pct, 0, "%"), ql ? `sifat ${ql.q.toFixed(0)}% · o'zl. ${f(ql.u, 0, "%")}` : "")}${kpi("Chorak bahosi", `${D0.set} <i>/ ${D0.N}</i>`, [D0.tav ? `${D0.tav} ta tavsiya` : "", D0.lack ? `${D0.lack} tasida ball yetmaydi` : ""].filter(Boolean).join(" · "))}</div>
       <h3>Ishlar bo'yicha</h3><div class="hb-three">${works}</div>
       <h3>O'quvchilar · chorak yakuni</h3>
       <div class="hb-tw hb-pc"><table class="hb-t rsum"><thead><tr><th class="s">№</th><th>O'quvchi</th>${W.map((x) => `<th class="s">${wTag(x.w)}<small>${x.mx} ball</small></th>`).join("")}<th class="s">${bp}<small>/50</small></th><th class="s">CHSB<small>/40</small></th><th class="s">FB<small>/10</small></th><th class="s">Jami<small>/100</small></th><th class="s">Baho</th></tr></thead><tbody>
         ${rows.map(({s, r}, i) => `<tr><td class="s hb-mut hb-num">${i + 1}</td><td class="nm"><button data-card="${i}">${esc(s.name)}</button></td>${W.map((x) => `<td class="s hb-num">${sc(s, x.w)}</td>`).join("")}<td class="s hb-num">${fmtNum(r.bsb)}</td><td class="s hb-num">${fmtNum(r.chsb)}</td><td class="s hb-num">${r.fb}</td><td class="s hb-num"><b>${fmtNum(r.total)}</b></td><td class="s">${gcell(r)}</td></tr>`).join("")}</tbody>
-        <tfoot><tr><td></td><td>O'rtacha</td>${W.map((x) => `<td class="s">${f(x.avg)}</td>`).join("")}<td class="s">${f(avgCol(({r}) => r.bsb))}</td><td class="s">${f(avgCol(({r}) => r.chsb))}</td><td class="s">${f(avgCol(({r}) => r.fb))}</td><td class="s">${f(avgCol(({r}) => r.total))}</td><td class="s">${f(avgCol(({r}) => r.complete ? r.grade : null), 2)}</td></tr></tfoot></table></div>
+        <tfoot><tr><td></td><td>O'rtacha</td>${W.map((x) => `<td class="s">${f(x.avg)}</td>`).join("")}<td class="s">${f(avgCol(({r}) => r.bsb))}</td><td class="s">${f(avgCol(({r}) => r.chsb))}</td><td class="s">${f(avgCol(({r}) => r.fb))}</td><td class="s">${f(avgCol(({r}) => r.total))}</td><td class="s">${f(avgCol(({r}) => qGrade(r)), 2)}</td></tr></tfoot></table></div>
       <div class="hb-rows hb-tel">${rows.map(({s, r}, i) => `<button class="hb-li" data-card="${i}"><span class="hb-l1"><b class="hb-ell">${esc(s.name)}</b>${gcell(r)}</span>
         <span class="hb-l2">${W.map((x) => `${wTag(x.w)}: ${sc(s, x.w)}`).join(" · ")} · FB ${r.fb} · Jami ${fmtNum(r.total)}</span></button>`).join("")}</div>`;
   }
@@ -207,7 +209,7 @@ const HSB = (() => {
       // bitta «E'tibor bering»: qarzlar ro'yxati BSB/CHSB/Loyiha past natijasini o'z ichiga olgani uchun xavf sabablaridan «work» takrorlanmaydi
       const why = debts.length ? r.why.filter((_, k) => r.kinds[k] !== "work") : r.why;
       return `<article class="psheet"><div class="hb-sh1"><div><b class="pnm">${esc(s.name)}</b><div class="hb-mut" style="font-size:12px">${esc(label(c))} · ${fmt(lo)} – ${fmt(hi)}</div></div>
-          ${rq && r.q && r.q.complete ? `<div class="hb-qb">${rq}-chorak bahosi<b>${r.q.grade}</b></div>` : ""}</div>
+          ${rq && qGrade(r.q) !== null ? `<div class="hb-qb">${rq}-chorak bahosi${qTav(r.q) ? " (tavsiya)" : ""}<b>${qGrade(r.q)}</b></div>` : ""}</div>
         <div>O'rtacha baho ${gp(r.avg)} <small class="hb-mut">(sinfda ${f(cAvg, 2)})</small> · Baholar <b>${r.n}</b> · Davomat <b>${f(r.att, 0, "%")}</b> <small class="hb-mut">(sinfda ${f(cAtt, 0, "%")})</small> · Qoldirgan <b>${r.absent}</b>${r.absent ? ` <small class="hb-mut">(${[["s", "sababsiz"], ["dq", "sababli"], ["k", "kasal"]].filter(([k]) => r[k]).map(([k, n]) => `${n} ${r[k]}`).join(", ")})</small>` : ""}${r.kq ? ` · Kech qolgan <b>${r.kq}</b>` : ""}</div>
         ${ds.length ? `<div><span class="hb-mut">Baholar:</span> ${ds.map((d) => `<span class="hb-pg">${gradesOf(s.marks[d]).join("/")}<small>${d5(d)}</small></span>`).join("")}</div>` : ""}
         ${ws.length ? `<div><span class="hb-mut">BSB / CHSB:</span> ${ws.map((w) => { const v = (s.scores || {})[w.id]; return `${wTag(w)} — <b>${isNum(v) ? `${v} / ${w.max}` : "topshirilmagan"}</b>`; }).join("; ")}</div>` : ""}
@@ -330,7 +332,7 @@ const HSB = (() => {
     const r = reportRows(c, lo, hi, rq).rows[i], pl = perLabel({...X, R: {...X.R, kind: "cls"}});
     modal(`<div class="hb hb-stu" style="gap:10px"><div class="hb-shd"><h2 class="hb-ell">${esc(name)}</h2><button class="hb-x" data-x aria-label="Yopish">✕</button></div>
       <div class="hb-mut" style="margin-top:-6px;font-size:12.5px">${esc(label(c))} · ${pl[0]} · ${pl[1]}</div>
-      <div class="hb-kpis">${kpi("O'rtacha", f(r.avg, 2))}${kpi("Davomat", f(r.att, 0, "%"))}${kpi("Chorak", r.q && r.q.complete ? r.q.grade : "—")}</div>
+      <div class="hb-kpis">${kpi("O'rtacha", f(r.avg, 2))}${kpi("Davomat", f(r.att, 0, "%"))}${kpi("Chorak", qGrade(r.q) ?? "—", qTav(r.q) ? "tavsiya" : "")}</div>
       ${missChips(r) ? `<div class="hb-tools">${missChips(r)}</div>` : ""}${r.why.length ? `<div class="hb-why" style="font-size:13.5px">⚠ ${esc(r.why.join("; "))}</div>` : `<div class="hb-okt" style="font-size:13.5px">✓ Xavf belgilari yo'q</div>`}
       <div class="hb-g2"><button class="btn" data-j>📝 Jurnalda</button><button class="btn btn-primary" data-k>📇 Kartochka</button></div></div>`, (mm, close) => {
       mm.querySelector("[data-x]").onclick = () => close();

@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="tpt-tema.css?v=255">
 <link rel="stylesheet" href="dizayn.css?v=202">
 <link rel="stylesheet" href="tugmalar.css?v=213">
-<link rel="stylesheet" href="hisobotlar.css?v=255">
+<link rel="stylesheet" href="hisobotlar.css?v=285">
 <link rel="stylesheet" href="eksport.css?v=236">
 <link rel="stylesheet" href="bosh-varaq.css?v=247">
 <link rel="stylesheet" href="davomat.css?v=213">
@@ -46,7 +46,7 @@
 <link rel="stylesheet" href="alifbo.css?v=213">
 <link rel="stylesheet" href="taxminiy.css?v=193">
 <link rel="stylesheet" href="summativ.css?v=282">
-<link rel="stylesheet" href="summativ-oyna.css?v=284">
+<link rel="stylesheet" href="summativ-oyna.css?v=285">
 <link rel="stylesheet" href="chorak.css?v=283">
 <link rel="stylesheet" href="loyiha.css?v=205">
 <link rel="stylesheet" href="funksiyalar.css?v=279">
@@ -77,12 +77,12 @@
 <script src="dizayn.js?v=275"></script>
 <script src="anim.js?v=243"></script>
 <script src="eksport.js?v=278"></script>
-<script src="hisobotlar.js?v=283"></script>
-<script src="hisobot-eksport.js?v=283"></script>
+<script src="hisobotlar.js?v=285"></script>
+<script src="hisobot-eksport.js?v=285"></script>
 <script src="bosh-varaq.js?v=247"></script>
 <script src="davomat.js?v=221"></script>
 <script src="bsb-eksport.js?v=274"></script>
-<script src="bsb-exp.js?v=274"></script>
+<script src="bsb-exp.js?v=285"></script>
 <script src="bugun-arxiv.js?v=213"></script>
 <script src="bugun-tatil.js?v=207"></script>
 <script src="bugun.js?v=283"></script>
@@ -105,11 +105,11 @@
 <script src="boshlash.js?v=213"></script>
 <script src="taxminiy.js?v=283"></script>
 <script src="summativ.js?v=283"></script>
-<script src="summativ-oyna.js?v=284"></script>
+<script src="summativ-oyna.js?v=285"></script>
 <script src="chorak.js?v=283"></script>
-<script src="loyiha.js?v=283"></script>
+<script src="loyiha.js?v=285"></script>
 <script src="rejim.js?v=280"></script>
-<script src="yangilik.js?v=284"></script>
+<script src="yangilik.js?v=285"></script>
 <script src="saqlash.js?v=216"></script>
 <script src="sinx.js?v=235"></script>
 <script src="telegram.js?v=277"></script>
@@ -337,6 +337,7 @@ function cleanTest(w) {
   if (t.ans && typeof t.ans === "object") for (const [k, v] of Object.entries(t.ans)) if (SAFE_ID.test(k)) ans[k] = fix(v);
   w.test = {n, o, key: fix(t.key), ans};
   if (Array.isArray(t.names) && t.names.some(Boolean)) w.test.names = Array.from({length: n}, (_, i) => String(t.names[i] || "").slice(0, 40));   // savol nomlari (ixtiyoriy)
+  if (t.tot) w.test.tot = 1;   // savollarsiz: faqat jami ball (summativ-oyna.js)
   if (Array.isArray(t.out)) w.test.out = [...new Set(t.out.filter((x) => typeof x === "string" && SAFE_ID.test(x)))];
   // har savolning bali (bo'lmasa — teng taqsimot)
   if (Array.isArray(t.pts) && t.pts.length === n && t.pts.every((x) => typeof x === "number" && x >= 0 && x <= 1000)) w.test.pts = t.pts.map((x) => Math.round(x * 100) / 100);
@@ -669,7 +670,7 @@ function reportRows0(c, lo, hi, q) {
     if (!few && on.min_n && rk.min_n && fewOk && bsbTaken && gr.length < rk.min_n) W("min_n", `baholar soni ${gr.length} < ${rk.min_n}`);
     if (on.att && att !== null && att < rk.att_below) W("att", `davomat ${pyFixed(att, 0)}% < ${rk.att_below}%`);
     if (on.s && cnt.s >= rk.s_ge) W("s", `sababsiz ${cnt.s} ta`);
-    if (on.qgrade && qr && qr.complete && qr.grade === 2) W("qgrade", "chorak bahosi 2");
+    if (on.qgrade && qGrade(qr) === 2) W("qgrade", "chorak bahosi 2");
     if (on.consec && best >= Math.max(2, rk.consec_ge ?? 3)) W("consec", `ketma-ket ${best} dars qoldirgan`);
     if (on.drop && gr.length >= 4) {
       const hh = Math.floor(gr.length / 2), a1 = gr.slice(0, hh).reduce((a, b) => a + b, 0) / hh, a2 = gr.slice(hh).reduce((a, b) => a + b, 0) / (gr.length - hh);
@@ -906,9 +907,13 @@ function quarterResult(c, s, q, works) {
     if (isNum(v)) { if (w.type !== "chsb") bsb += v; else chsb += v; } else missing++;
   }
   const [fb, nfb, avg] = fbInfo(c, s, qRange(q)); const total = bsb + chsb + fb;
-  const complete = mb === BSB_TOTAL && mc === CHSB_TOTAL && missing === 0;
-  return {bsb, chsb, fb, n_fb: nfb, avg, total, max_bsb: mb, max_chsb: mc, missing, complete, grade: complete ? grade5(total) : null};
+  const complete = Math.abs(mb - BSB_TOTAL) < 1e-6 && Math.abs(mc - CHSB_TOTAL) < 1e-6 && missing === 0;
+  const f = +(sc[`final:q${q}`] ?? "");   // fin — o'qituvchi «Yillik»da qo'ygan baho
+  return {bsb, chsb, fb, n_fb: nfb, avg, total, max_bsb: mb, max_chsb: mc, missing, complete, grade: complete ? grade5(total) : null, fin: f >= 2 && f <= 5 ? f : null};
 }
+/* Hisobotlarda ko'rinadigan chorak bahosi: avval o'qituvchi qo'ygani, bo'lmasa — tavsiya (ballar to'liq bo'lsa) */
+const qGrade = (r) => !r ? null : r.fin ?? (r.complete ? r.grade : null);
+const qTav = (r) => !!r && !r.fin && qGrade(r) !== null;   // hali qo'yilmagan, faqat tavsiya
 /* «Maqsad bahosi» (Akmal, 2026-11-15): chorakda t (5/4/3) olish uchun yana nima kerak — quarterResult bilan bir xil qoida.
    Qaytaradi: {t, st, need, rem, k, nfb}: st = "ok" (ta'minlangan) | "works" (qolgan ishlardan kamida need ball, rem dan) |
    "both" (qolgan ishlardan to'liq ball va FB kamida need) | "fb" (FB kamida need: yana k ta «10») | "no" (erishib bo'lmaydi).
@@ -4219,7 +4224,7 @@ function resultPayload(c, s, lo, hi, q, lang = "uz") {
     a: r ? r.avg : null, d: r ? r.att : null, ab: r ? [r.s, r.dq, r.k, r.kq] : [0, 0, 0, 0],
     m: ds.slice(-80).map((d) => [d.slice(5), s.marks[d]]),
     w: c.works.filter((w) => lo <= w.date && w.date <= top).map((w) => [w.type, w.date.slice(5), isNum((s.scores || {})[w.id]) ? s.scores[w.id] : null, w.max || null]),
-    qg: r && r.q && r.q.complete ? r.q.grade : null, qt: r && r.q && r.q.complete ? r.q.total : null,
+    qg: r ? qGrade(r.q) : null, qt: r && r.q && r.q.complete ? r.q.total : null, ...(r && qTav(r.q) ? {qv: 1} : {}),
     hw: hwd ? [hwd.slice(5), c.lessons[hwd].hw] : null, rg: ranges().map((x) => [x.min, x.color]), ac: {s: at.s, dq: at.dq, k: at.k, kq: at.kq, ch: at.ch}};
 }
 const b64url = (str) => { const b = new TextEncoder().encode(str); let bin = ""; for (const x of b) bin += String.fromCharCode(x); return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
@@ -4254,7 +4259,7 @@ function studentCard(ci, name, tab = "sum", cq = null) {
       ${(() => { const h = hwStat(s, lo, hi); return h.n && feat("hw") ? `<div class="${h.no >= HW_WARN ? "warn" : ""}">🏠 Uy vazifasi (${per}): ${h.ok} / ${h.n} bajarilgan${h.no ? ` · ${h.no} marta bajarmagan` : ""}</div>` : ""; })()}
       ${r.why.length ? `<div class="warn">⚠ ${esc(r.why.join("; "))}</div>` : `<div class="ok">✓ Xavf belgilari yo'q</div>`}
       <div class="hrow" style="gap:4px">${last.map((d) => { const col = markColors(s.marks[d]); return `<span class="pill" title="${fmt(d)}" style="${col ? `background:${col[0]};color:${col[1]}` : ""}">${displayMark(s.marks[d])}</span>`; }).join("") || '<span class="muted">Hali belgi yo\'q</span>'}</div>
-      ${qw.length ? `<div><b>${q}-chorak summativ:</b> ${qw.map((w) => `${wTypeName(w)} ${fmt(w.date).slice(0, 5)}: ${esc(fmtNum(sc[w.id] ?? "—"))}/${fmtNum(w.max)}`).join(" · ")}<br>Jami: ${fmtNum(qr.total)} / 100 ${qr.grade ? "→ " + g5pill(qr.grade) : ""}</div>` : ""}`;
+      ${qw.length ? `<div><b>${q}-chorak summativ:</b> ${qw.map((w) => `${wTypeName(w)} ${fmt(w.date).slice(0, 5)}: ${esc(fmtNum(sc[w.id] ?? "—"))}/${fmtNum(w.max)}`).join(" · ")}<br>Jami: ${fmtNum(qr.total)} / 100 ${qGrade(qr) ? "→ " + g5pill(qGrade(qr)) + (qTav(qr) ? " <span class=\"muted\">tavsiya</span>" : "") : ""}</div>` : ""}`;
   } else if (tab === "grow") {
     const qs = [1, 2, 3, 4].filter(qRange), gp = S.gper || "q";
     const rng = gp === "all" ? null : gp === "q" ? (q ? qRange(q) : [lo, hi]) : qRange(+gp);
@@ -4358,7 +4363,7 @@ function compareRows(lo, hi, q = null) {
     const ql = q ? qualityOf(rows) : null, qp = q ? qProgress(c, q, hi) : null;
     return {c, n: c.students.length, qp, lessons, avg, att, nGr, sGr, nAt: at.length, sAt: at.reduce((a, r) => a + r.att, 0), risk: rows.filter((r) => r.risk).length, P,
       bsb: P.bsb[1] ? 100 * P.bsb[0] / P.bsb[1] : null, chsb: P.chsb[1] ? 100 * P.chsb[0] / P.chsb[1] : null,
-      qn: ql ? ql.n : 0, by: ql ? ql.by : [0, 0, 0, 0], q45: ql ? ql.by[0] + ql.by[1] : 0, qt: ql ? ql.t : 0, qq: ql ? ql.q : null, qu: ql ? ql.u : null};
+      qn: ql ? ql.n : 0, by: ql ? ql.by : [0, 0, 0, 0], q45: ql ? ql.by[0] + ql.by[1] : 0, qt: ql ? ql.t : 0, nt: ql ? ql.nt : 0, qq: ql ? ql.q : null, qu: ql ? ql.u : null};
   });
 }
 // Joriy o'zlashtirish (chorak hali yopilmagan, jami ball to'liq emas): shu kungacha olingan ball ÷ shu ishlarning maksimali.
@@ -4376,7 +4381,7 @@ function compareTotal(L) {
   const sum = (f) => L.reduce((a, r) => a + r[f], 0), nGr = sum("nGr"), nAt = sum("nAt"), qn = sum("qn");
   const pp = (k) => { const g = L.reduce((a, r) => a + r.P[k][0], 0), m = L.reduce((a, r) => a + r.P[k][1], 0); return m ? 100 * g / m : null; };
   return {n: sum("n"), lessons: sum("lessons"), avg: nGr ? sum("sGr") / nGr : null, att: nAt ? sum("sAt") / nAt : null, risk: sum("risk"), bsb: pp("bsb"), chsb: pp("chsb"),
-    qq: qn ? 100 * sum("q45") / qn : null, qu: qn ? sum("qt") / qn : null};
+    qq: qn ? 100 * sum("q45") / qn : null, qu: sum("nt") ? sum("qt") / sum("nt") : null};
 }
 // Hisobot bitta varaqqa sig'sin: chop etish o'lchamida o'lchab, kerak bo'lsa kichraytiramiz (zoom)
 function fitPrint() {
@@ -4436,11 +4441,11 @@ async function saveTable(name, aoa, cols) {
   }
 }
 // sifat — chorak bahosi 4 va 5 olganlar ulushi; o'zlashtirish — o'rtacha natija: to'plangan jami ball ÷ mumkin bo'lgan jami ball (100)
-// (Akmal, 2026-11-02: «3» va undan yuqorilar ulushi «2» 30% dan pastda qo'yilgani uchun deyarli doim 100% chiqardi). Faqat bahosi to'liq chiqqanlar orasida.
+// (Akmal, 2026-11-02: «3» va undan yuqorilar ulushi «2» 30% dan pastda qo'yilgani uchun deyarli doim 100% chiqardi). Sifat — bahosi borlar (qo'yilgan yoki tavsiya), o'zlashtirish — ballari to'liqlar orasida.
 function qualityOf(rows) {
-  const Q = rows.map((r) => r.q && r.q.complete ? r.q : null).filter((x) => x !== null), g = Q.map((x) => x.grade);
-  const t = Q.reduce((a, x) => a + x.total, 0);
-  return g.length ? {n: g.length, t, q: 100 * g.filter((x) => x >= 4).length / g.length, u: t / g.length, by: [5, 4, 3, 2].map((k) => g.filter((x) => x === k).length)} : null;
+  const g = rows.map((r) => qGrade(r.q)).filter((x) => x !== null), Q = rows.map((r) => r.q).filter((x) => x && x.complete);
+  const t = Q.reduce((a, x) => a + x.total, 0), nt = Q.length;
+  return g.length ? {n: g.length, nt, t, q: 100 * g.filter((x) => x >= 4).length / g.length, u: nt ? t / nt : null, by: [5, 4, 3, 2].map((k) => g.filter((x) => x === k).length)} : null;
 }
 const pctTxt = (v) => v === null ? "—" : v + "%";
 const gTable = (head, rows, foot) => `<div class="tblwrap"><table class="table r grep"><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr>${rows.join("")}${foot || ""}</table></div>`;
@@ -4476,7 +4481,8 @@ function sumData(c, q) {
     });
     const rows = c.students.map((s) => ({s, r: quarterResult(c, s, q, works)}));
     const got = W.reduce((a, x) => a + x.n, 0), pts = W.reduce((a, x) => a + (x.avg || 0) * x.n, 0), mxs = W.reduce((a, x) => a + x.mx * x.n, 0);
-    return {works, W, rows, N, sub: works.length && N ? 100 * got / (works.length * N) : null, pct: mxs ? 100 * pts / mxs : null, ql: qualityOf(rows.map(({r}) => ({q: r}))), done: rows.filter(({r}) => r.complete).length};
+    return {works, W, rows, N, sub: works.length && N ? 100 * got / (works.length * N) : null, pct: mxs ? 100 * pts / mxs : null, ql: qualityOf(rows.map(({r}) => ({q: r}))), done: rows.filter(({r}) => r.complete).length,
+      set: rows.filter(({r}) => r.fin).length, tav: rows.filter(({r}) => qTav(r)).length, lack: rows.filter(({r}) => qGrade(r) === null).length};
   });
 }
 // qisqa nom: BSB / Loyiha / CHSB + sana (Loyiha ishi avval xato «CHSB» deb chiqardi — 2026-11-07)
@@ -4489,7 +4495,7 @@ function sumAoa(c, q) {
   return [[[`${label(c)} · ${q}-chorak · BSB va CHSB natijalari`], [], ["Ish", "Maks.", "Topshirdi", "O'rtacha ball", "O'rtacha %", ...PBANDS.map(([, n]) => n)],
     ...W.map((x) => [wTag(x.w), x.mx, x.n, r1(x.avg), x.pct === null ? null : Math.round(x.pct), ...x.band]), [],
     ["№", "O'quvchi", ...W.map((x) => `${wTag(x.w)} /${x.mx}`), `${bsbPartName(W.map((x) => x.w))} /50`, "CHSB /40", "FB /10", "Jami /100", "Baho"],
-    ...rows.map(({s, r}, i) => [i + 1, s.name, ...W.map((x) => r1((s.scores || {})[x.w.id])), r1(r.bsb), r1(r.chsb), r.fb, r1(r.total), r.complete ? r.grade : null])],
+    ...rows.map(({s, r}, i) => [i + 1, s.name, ...W.map((x) => r1((s.scores || {})[x.w.id])), r1(r.bsb), r1(r.chsb), r.fb, r1(r.total), qGrade(r)])],
     [5, 28, ...W.map(() => 12), 9, 9, 8, 10, 7]];
 }
 /* ───────── yangi o'quv yiliga o'tish ───────── */

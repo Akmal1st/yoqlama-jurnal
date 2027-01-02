@@ -160,6 +160,7 @@ html[data-theme="dark"] .hb{--hb-warn:#f5b454;--hb-warn-s:#2e2414;--hb-warn-b:#d
 .hb .hb-sh1{display:flex;gap:10px;align-items:flex-start}
 .hb .hb-sh1>div:first-child{flex:1}
 .hb .hb-sh1 .pnm{font-size:15px}
+.hb .hb-qg.v{background:none;border:1.5px dashed var(--muted)}
 .hb .hb-qb{flex:none;border:1px solid var(--line);border-radius:calc(8px*var(--rk,1));padding:4px 10px;text-align:center;font-size:10.5px;color:var(--muted);font-weight:600}
 .hb .hb-qb b{display:block;font-size:20px;color:var(--text);line-height:1.1}
 .hb .hb-pg{display:inline-flex;flex-direction:column;align-items:center;margin:0 3px 2px 0;font-weight:700;line-height:1.1}
