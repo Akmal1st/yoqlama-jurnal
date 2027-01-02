@@ -193,7 +193,7 @@ const KUN = (() => {
     const seg = (attr, cur, opts) => `<div class="sz-seg">${opts.map(([v, n]) => `<button class="${cur === v ? "on" : ""}" ${attr}="${v}">${n}</button>`).join("")}</div>`;
     const sentN = k.day === t ? k.sent.length : 0;
     let h = row("kr", "📊 Kunlik hisobot rasmi", "Darslar tugagach har sinf uchun alohida rasm: mavzu, uy vazifasi, davomat, har o'quvchining bahosi va izohi. Ilova o'sha kuni ochilgan bo'lishi kerak.", tog('data-kra="on"', k.on, "Kunlik hisobot rasmi"));
-    if (k.on) h += row("krm", "Qachon yuborilsin", "«Darslar tugagach» — jadvaldagi oxirgi dars vaqti o'tgach; «Yo'qlama qilingach» — bugungi hamma darsda yo'qlama qilingach.", seg("data-krm", k.mode, [["end", "Darslar tugagach"], ["att", "Yo'qlama qilingach"]]), "wide") +
+    if (k.on) h += row("krm", "Qachon yuborilsin", "«Darslar tugagach» — jadvaldagi oxirgi dars vaqti o'tgach; «eMaktab'dan olingach» — bugungi hamma dars belgilari eMaktab'dan olingach.", seg("data-krm", k.mode, [["end", "Darslar tugagach"], ["att", "eMaktab'dan olingach"]]), "wide") +
       row("krt", "Rasm rejimi", "", seg("data-krt", k.th, [["light", "☀️ Kunduzgi"], ["dark", "🌙 Tungi"]])) +
       row("kry", "Jadval ko'rinishi", "Katakli — hamma kataklar chiziqli; Yengil — tik chiziqlarsiz, kelmaganlar chapda rangli; 5 talik bloklar — har 5 o'quvchi bir rangda.", seg("data-kry", k.sty, STYLES), "wide") +
       row("krf", "Shrift", "Manrope ilovaning o'zida; boshqasi birinchi marta internetdan yuklanadi.",
@@ -215,14 +215,14 @@ const KUN = (() => {
     else if (a === "view") preview();
     else if (a === "grp") groups();
     else if (a === "send") {
-      const st = state(); if (!st.L.some((x) => x.done)) { toast(st.L.length ? "Bugun hali yo'qlama qilingan dars yo'q" : "Bugun dars yo'q"); return; }
+      const st = state(); if (!st.L.some((x) => x.done)) { toast(st.L.length ? "Bugungi darslar hali eMaktab'dan olinmagan" : "Bugun dars yo'q"); return; }
       toast("Yuborilmoqda…");
       try { const r = await send(true); render(); toast(`📊 ${r.n} ta sinf hisoboti Telegram'ga yuborildi`); } catch (e) { setCfg({err: tgErrTxt(e)}); render(); toast(tgErrTxt(e)); }
     }
   }
   async function preview() {
     const t = todayIso(), L = lessonsToday().filter((x) => x.done), k = cfg();
-    if (!L.length) { toast("Bugun hali yo'qlama qilingan dars yo'q — ko'rsatadigan hisobot yo'q"); return; }
+    if (!L.length) { toast("Bugungi darslar hali eMaktab'dan olinmagan — ko'rsatadigan hisobot yo'q"); return; }
     await prep(k);
     const urls = L.map((x) => KRJ.draw(build(x.c, t, x.slots), k.th).toDataURL("image/png"));
     modal(`<h2>Bugungi hisobot</h2><div class="muted">${L.length} ta sinf — Telegram'ga shu rasmlar boradi.</div>

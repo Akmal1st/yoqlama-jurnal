@@ -72,9 +72,18 @@ test("Chorak: ishlar yig'indisi 50/40 bo'lmasa (BSB 25 + CHSB 40) baho chiqmaydi
 
 test("Davomat: 10 dars, 2 sababsiz + 1 kasal → 70 %; kech qolish (kq) davomatni kamaytirmaydi", () => {
   const {A, c} = app({marks: {"2026-09-07": "s", "2026-09-08": "s", "2026-09-09": "k", "2026-09-10": "kq", "2026-09-11": "8"}});
+  c.emk_to = c.dates.filter((d) => d <= Q[0][1]).slice(-1)[0];   // eMaktab importi hamma darsni qamragan
   const r = A.reportRows(c, Q[0][0], Q[0][1], 1).rows[0];
   assert.equal(A.reportRows(c, Q[0][0], Q[0][1], 1).lessons, 10);
   assert.deepEqual([r.s, r.k, r.kq, r.att, r.avg], [2, 1, 1, 70, 8]);
+});
+
+// Davomat faqat eMaktab'dan olingan darslar bo'yicha (Akmal, 2027-01-02): olinmagan dars «keldi» deb sanalmaydi
+test("Davomat: eMaktab'dan olinmagan darslar hisobga kirmaydi", () => {
+  const no = app({marks: {}}), r0 = no.A.reportRows(no.c, Q[0][0], Q[0][1], 1);
+  assert.deepEqual([r0.lessons, r0.known, r0.rows[0].att], [10, 0, null], "hech narsa olinmagan — foiz yo'q");
+  const one = app({marks: {"2026-09-07": "s"}}), r1 = one.A.reportRows(one.c, Q[0][0], Q[0][1], 1);
+  assert.deepEqual([r1.known, r1.rows[0].att], [one.c.dates.filter((d) => d <= "2026-09-07").length, +(100 * (1 - 1 / r1.known)).toFixed(1)], "faqat olingan darslar ichida");
 });
 
 // Chorak chegaralari: 1-chorak 02.09–31.10, ta'til, 2-chorak 09.11 dan. Asosiy qoida 3 funksiyada (index.html):

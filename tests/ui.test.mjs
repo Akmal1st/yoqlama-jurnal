@@ -345,7 +345,7 @@ test("emaktab: kompyuter xatcho'pi har safar yangi emk.js ni yuklaydi, yuklanmas
   } finally { await browser.close(); }
 });
 
-test("jurnal: KQ katagiga himoya yoqilgan holda ham baho qo'yiladi", async () => {
+test("jurnal: sinfda baho va yo'qlama faqat ko'rinadi, to'garak davomati belgilanadi", async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
     const page = await browser.newPage({viewport: {width: 1440, height: 900}});
@@ -356,13 +356,15 @@ test("jurnal: KQ katagiga himoya yoqilgan holda ham baho qo'yiladi", async () =>
     const r = await page.evaluate(() => {
       const c = D.classes[0], t = todayIso(); D.settings.method_weekday = null; c.extra_x = [];
       if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); }
-      D.settings.protect.enabled = true; unlockedUntil = 0; S.ci = 0;
-      c.students[0].marks[t] = "kq"; c.students[1].marks[t] = "7";
-      putMark(D.classes[0], 0, t, combineMark("kq", "8"));
-      putMark(D.classes[0], 1, t, combineMark("7", "9"));
-      return [isLocked(), c.students[0].marks[t], c.students[1].marks[t]];
+      D.settings.protect.enabled = false; S.ci = 0;
+      c.students[0].marks[t] = "kq"; c.students[1].marks[t] = "7"; delete c.students[2].marks[t];
+      const sinf = [putMark(c, 0, t, "8kq"), putMark(c, 1, t, ""), putMark(c, 2, t, "s", true), putMark(c, 2, t, "9", "batch")];
+      const msg = $(".toast").textContent, after = [0, 1, 2].map((i) => c.students[i].marks[t] || "");
+      const k = c.kind; c.kind = "club"; const grp = isGrp(c) && putMark(c, 2, t, "s", true); c.kind = k;
+      return {sinf, msg, after, grp, m: c.students[2].marks[t]};
     });
-    assert.deepEqual(r, [true, "8kq", "7"], "KQ ga baho qo'shildi, qo'yilgan baho esa himoyalangan");
+    assert.deepEqual(r.sinf, [false, false, false, false]); assert.deepEqual(r.after, ["kq", "7", ""]);
+    assert.match(r.msg, /emaktab\.uz/); assert.deepEqual([r.grp, r.m], [true, "s"], "to'garak davomati shu yerda");
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
@@ -425,15 +427,15 @@ test("Tavsiyalar: o'quvchi id va bir xil ismlar, to'lovni qaytarish, buzilgan xo
       const d = normalize({classes: [{name: "7-A", students: [{name: "Ali Valiyev"}, {name: "ali  valiyev"}, {name: "Ali Valiyev"}]}]});
       const names = d.classes[0].students.map((s) => s.name), ids = d.classes[0].students.map((s) => s.id);
       // ism o'zgargandan keyin ham tarixdagi baho qaytariladi (doimiy id orqali)
-      const c = D.classes[0], s = c.students[0], t = c.dates.find((x) => x <= todayIso() && !isNoLesson(c, x) && !sumOn(c, x));
-      D.web.past = "all"; D.settings.protect.enabled = false;
-      s.marks[t] = "7"; putMark(c, 0, t, "9", true);
+      const c = D.classes[0], s = c.students[0], t = todayIso(), k = c.kind; if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); }
+      c.extra_x = []; D.settings.method_weekday = null; D.settings.protect.enabled = false; c.kind = "club";   // to'garak: belgi shu yerda qo'yiladi
+      s.marks[t] = "s"; putMark(c, 0, t, "dq", true);
       const e = D.changelog[D.changelog.length - 1]; s.name = s.name + " Qayta";
-      const ok = await revertEntry(e);
+      const ok = await revertEntry(e); c.kind = k;
       return {names, uniq: new Set(ids).size, ok, back: s.marks[t], sid: e.sid === s.id};
     });
     assert.deepEqual(r.names, ["Ali Valiyev", "ali  valiyev (2)", "Ali Valiyev (3)"]);
-    assert.equal(r.uniq, 3); assert.equal(r.ok, true); assert.equal(r.back, "7"); assert.equal(r.sid, true);
+    assert.equal(r.uniq, 3); assert.equal(r.ok, true); assert.equal(r.back, "s"); assert.equal(r.sid, true);
     // ismni boshqa o'quvchi ismiga o'zgartirib bo'lmaydi
     await page.evaluate(() => { window.__n = D.classes[0].students[1].name; renameStudent(0, 0); });
     await page.fill("#ask", await page.evaluate(() => window.__n)); await page.click(".modal [data-ok]");
@@ -488,11 +490,10 @@ test("Yangi dizayn: Ctrl+K buyruqlar oynasi, Alt+raqam, ? tezkor tugmalar, telef
   } finally { await browser.close(); }
 });
 
-// Kundalik baholash sukut bo'yicha o'chiq (Akmal, 2026-11-15): Jurnal → Kundalik qismida eMaktab bilan sinxronlangan baholar faqat ko'rinadi,
-// yo'qlama ishlaydi, eski baholar o'zgarmaydi; Sozlamalar → Funksiyalar yoki kundalikdagi tugma bilan yoqiladi
+// Kundalik baho va davomat faqat eMaktab'dan (Akmal, 2027-01-02): dasturda faqat ko'rinadi va tahlil qilinadi, yoqadigan kalit ham yo'q
 // 36 va 18 o'quvchi × kompyuter va telefon — 2 ta holatda: telefon + 36 (eng tor ekran, eng uzun ro'yxat) va kompyuter + 18
 for (const [name, viewport, n] of [["kompyuter", {width: 1440, height: 900}, 18], ["telefon", {width: 390, height: 844}, 36]]) {
-  test(`${name}: kundalik baholash va yo'qlama sukut bo'yicha o'chiq — eMaktab ma'lumoti faqat ko'rinadi (${n} o'quvchi)`, async () => {
+  test(`${name}: kundalik baho va davomat faqat ko'rinadi, manbasi eMaktab (${n} o'quvchi)`, async () => {
     const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
     try {
       const page = await browser.newPage({viewport});
@@ -507,9 +508,9 @@ for (const [name, viewport, n] of [["kompyuter", {width: 1440, height: 900}, 18]
         while (c.students.length < n) c.students.push({id: "dg" + c.students.length, name: `Sinov O'quvchi ${c.students.length + 1}`, marks: {}, scores: {}});
         c.students.length = n; for (const s of c.students) { delete s.marks[t]; delete s.joined; }
         c.students[0].marks[t] = "8"; c.students[1].marks[t] = "9/7"; c.students[2].marks[t] = "s"; c.students[3].marks[t] = "6kq";
-        delete D.web.on; delete D.web.fmode; S.ci = 0; save();
+        D.web.on = {dgrade: 1}; delete D.web.fmode; S.ci = 0; save();   // eski kalit yoqilgan jurnal ham faqat ko'rish
         return [t, JSON.stringify(c.students.map((s) => s.marks))]; }, n);
-      assert.equal(await page.evaluate(() => feat("dgrade")), false, "sukut bo'yicha o'chiq");
+      assert.equal(await page.evaluate(() => feat("dgrade") || feat("attmodes")), false, "kalitlar yo'q");
       await page.click(`${tel ? ".tabbar" : ".side"} [data-go=journal]`);
       await page.evaluate((d) => { S.ci = 0; S.jpage = "j"; V.mode = "day"; V.anchor = d; render(); }, t);
       await page.waitForSelector(".dlist .drow");
@@ -529,150 +530,24 @@ for (const [name, viewport, n] of [["kompyuter", {width: 1440, height: 900}, 18]
       const av = (i) => page.evaluate((i) => document.querySelector(`.drow[data-dr="${i}"] .datt`).textContent.trim(), i);
       assert.equal(await av(2), "S"); assert.equal(await av(3), "KQ"); assert.equal(await av(0), "✓");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "sahifa yonga chiqmaydi");
-      // Sozlamalar → Funksiyalar: kalit bor, o'chiq
+      // hafta jadvali: katak va sana oynasida belgi tugmasi yo'q
+      await page.evaluate(() => { V.mode = "week"; render(); });
+      await page.click(`[data-c="0|${t}"]`); assert.equal(await page.locator(".modal [data-a], .modal [data-g], .modal [data-ok]").count(), 0);
+      await page.click(".modal [data-x]");
+      // dars oynasi: yo'qlama va baho bosqichi yo'q; yakunlangan dars belgilarni o'zgartirmaydi
+      await page.evaluate(() => startLesson(0)); await page.waitForSelector("[data-next]");
+      assert.equal(await page.locator("[data-att], [data-g], [data-am]").count(), 0);
+      assert.match(await page.textContent(".foot"), /eMaktab: kelmagan 1, baho olgan 3/);
+      while (await page.evaluate(() => S.page === "lesson")) await page.click("[data-next]");
+      assert.equal(await page.evaluate(() => JSON.stringify(D.classes[0].students.map((s) => s.marks))), old, "belgilar o'zgarmadi");
       await page.evaluate(() => { S.sec = 6; go("settings"); });
-      assert.equal(await page.getAttribute('[data-ft="dgrade"]', "aria-checked"), "false");
-      await page.click('[data-ft="dgrade"]');
-      assert.equal(await page.evaluate(() => feat("dgrade")), true);
-      await page.evaluate((d) => { go("journal"); S.ci = 0; S.jpage = "j"; V.mode = "day"; V.anchor = d; render(); }, t);
-      await page.waitForSelector(".bh-r"); assert.equal(await page.locator(".dgv, .dsync").count(), 0);
-      // yana o'chirish — kundalikdagi tugma bilan qayta yoqish
-      await page.evaluate(() => { S.sec = 6; go("settings"); }); await page.click('[data-ft="dgrade"]');
-      await page.evaluate((d) => { go("journal"); S.ci = 0; S.jpage = "j"; V.mode = "day"; V.anchor = d; render(); }, t);
-      await page.click("[data-dgon]"); await page.waitForSelector(".bh-r");
-      assert.deepEqual(await page.evaluate(() => D.web.on), {dgrade: 1});
+      assert.equal(await page.locator('[data-ft="dgrade"], [data-ft="attmodes"]').count(), 0);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
 }
 
-// Moslashuvchan baholash (baholash.js): dars turi → usul (Tez 1–10 / 6 + 4 / +/−), 2 baho, fanga mos deskriptorlar, ketma-ket, bitta o'quvchi
-// 36 va 18 o'quvchi × kompyuter va telefon — 2 ta holatda: telefon + 36 (eng tor ekran, eng uzun ro'yxat) va kompyuter + 18
-for (const [name, viewport, n] of [["kompyuter", {width: 1440, height: 900}, 18], ["telefon", {width: 390, height: 844}, 36]]) {
-  test(`${name}: moslashuvchan baholash — dars turi, 3 usul, 2 baho, deskriptorlar, ketma-ket, bitta o'quvchi (${n} o'quvchi)`, async () => {
-    const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
-    try {
-      const page = await browser.newPage({viewport});
-      const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-      await page.clock.setFixedTime(new Date(2026, 9, 20, 10, 0));
-      await page.goto(APP);
-      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
-      await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
-      const tel = viewport.width < 600;
-      const [t, old] = await page.evaluate((n) => { const c = D.classes[0], t = todayIso(); D.settings.method_weekday = null; c.extra_x = [];
-        if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); } D.settings.protect.enabled = false;
-        while (c.students.length < n) c.students.push({id: "bh" + c.students.length, name: `Sinov O'quvchi ${c.students.length + 1}`, marks: {}, scores: {}});
-        c.students.length = n; for (const s of c.students) { delete s.marks[t]; delete s.joined; }
-        delete D.web.fmode; D.web.on = {dgrade: 1}; S.ci = 0; V.mode = "day"; V.anchor = t; save();
-        return [t, JSON.stringify(c.students.map((s) => [s.marks, s.fp || null, s.fk || null]))]; }, n);
-      await page.click(`${tel ? ".tabbar" : ".side"} [data-go=journal]`);
-      await page.evaluate((d) => { S.ci = 0; S.jpage = "j"; V.mode = "day"; V.anchor = d; render(); }, t);
-      await page.waitForSelector(".bh-r");
-      const st = (i) => page.evaluate(([d, i]) => { const s = D.classes[0].students[i]; return [s.marks[d] || "", (s.fk || {})[d] || "", JSON.stringify((s.fp || {})[d] || null), JSON.stringify((s.f2 || {})[d] || null)]; }, [t, i]);
-      const shut = async () => { if (await page.$("#bh-sheet")) await page.click("#bh-sheet [data-bhx]"); await page.waitForSelector("#bh-sheet", {state: "detached"}); };
-      const cellOpen = async (si, sl) => { await shut(); await page.click(`[data-bhg='${si}|${sl}']`); await page.waitForSelector("#bh-sheet"); };
-      assert.equal(await page.locator(".bh-r").count(), n, "hamma o'quvchi ro'yxatda");
-      // dars turi: eski rejim yo'q → «Yangi mavzu» (6 + 4); «Mustahkamlash» → +/−
-      assert.match(await page.textContent("[data-bhlt]"), /Yangi mavzu\s*6 \+ 4/);
-      const ltW = () => page.evaluate(() => Math.round(document.querySelector("[data-bhlt]").getBoundingClientRect().width)), w0 = await ltW();
-      await page.click("[data-bhlt]"); await page.click(".bh-menu [data-bhty=must]");
-      assert.equal(await ltW(), w0, "dars turi tugmasining kengligi o'zgarmaydi");
-      assert.equal(await page.evaluate((d) => D.classes[0].lt[d].t, t), "must");
-      assert.match(await page.textContent("[data-bhlt]"), /Mustahkamlash\s*\+\/− deskriptor/);
-      // +/−: fan (Matematika) deskriptorlari; telefonda oyna suriladi — U4 ko'rinadi va bosiladi
-      await cellOpen(0, 0);
-      assert.match(await page.textContent("#bh-sheet .bh-di"), /Yangi mavzuni tushunib, savollarga javob beradi/, "Matematika shabloni");
-      const u4 = await page.evaluate(() => { const el = document.querySelector("#bh-sheet [data-bhpk='8|m']"); el.scrollIntoView({block: "nearest"}); const r = el.getBoundingClientRect(), sh = document.getElementById("bh-sheet").getBoundingClientRect();
-        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [!!hit && el.contains(hit), Math.round(sh.bottom - innerHeight), r.bottom <= innerHeight]; });
-      assert.deepEqual(u4, [true, 0, true], "U4 tugmasi ekranda va bosiladi");
-      await page.click("#bh-sheet [data-bhpk='0|p']");
-      assert.deepEqual(await st(0), ["", "+........", "null", "null"], "chala — baho yo'q");
-      await page.click("#bh-sheet [data-bhpall=p]");
-      assert.deepEqual(await st(0), ["10", "+++++++++", "[6,4]", "null"]);
-      await page.click("#bh-sheet [data-bhpk='8|m']");
-      assert.deepEqual(await st(0), ["9", "++++++++-", "[6,3]", "null"]);
-      // Tez 1–10 va 6 + 4 — oyna ichida usulni almashtirish
-      await cellOpen(1, 0); await page.click("#bh-sheet [data-bhsm=tez]"); await page.click("#bh-sheet [data-bhpv='7']");
-      assert.equal((await st(1))[0], "7");
-      await cellOpen(2, 0); await page.click("#bh-sheet [data-bhsm=ball]"); await page.click("#bh-sheet [data-bhbv='d|5']");
-      assert.deepEqual(await st(2), ["", "", "[5,null]", "null"]);
-      await shut(); assert.match(await page.textContent("[data-bhf=part]"), /Chala\s*1/);
-      await cellOpen(2, 0); await page.click("#bh-sheet [data-bhbv='u|3']");
-      assert.deepEqual(await st(2), ["8", "", "[5,3]", "null"]);
-      // usul almashtirilsa eski baho olib tashlanadi (ogohlantirish bilan)
-      await page.click("#bh-sheet [data-bhsm=tez]"); assert.equal((await st(2))[0], ""); assert.match(await page.textContent(".toast"), /olib tashlandi/);
-      await page.click("#bh-sheet [data-bhsm=ball]"); await page.click("#bh-sheet [data-bhbv='d|5']"); await page.click("#bh-sheet [data-bhbv='u|3']");
-      // izoh
-      await page.click("#bh-sheet [data-bhiz]"); await page.fill("#bh-iz", "Guruh ishida faol"); await shut();
-      assert.equal(await page.evaluate((d) => D.classes[0].students[2].fc[d], t), "Guruh ishida faol");
-      assert.match(await page.textContent('.bh-r[data-bhr="2"]'), /izoh/);
-      // 2 baho: 7/9 (Tez), 9/10 (+/−); 2-baho qismlari s.f2 da
-      await page.click("[data-bhtwo]"); assert.equal(await page.evaluate((d) => D.classes[0].lt[d].two, t), true);
-      assert.equal(await page.locator('.bh-r[data-bhr="5"] [data-bhg="5|1"]').isDisabled(), true, "1-bahosiz 2-baho yo'q");
-      await cellOpen(1, 1); await page.click("#bh-sheet [data-bhsm=tez]"); await page.click("#bh-sheet [data-bhpv='9']");
-      assert.equal((await st(1))[0], "7/9");
-      await cellOpen(0, 1); await page.click("#bh-sheet [data-bhsm=pm]"); await page.click("#bh-sheet [data-bhpall=p]");
-      assert.deepEqual(await st(0), ["9/10", "++++++++-", "[6,3]", '["p","+++++++++"]'], "1-baho qismlari o'zgarmaydi");
-      // ↶ 2-baho qismlarini ham qaytaradi
-      await page.click("#bh-sheet [data-bhpk='0|m']"); assert.deepEqual(await st(0), ["9/9", "++++++++-", "[6,3]", '["p","-++++++++"]']);
-      await shut(); await page.evaluate(() => undoLast()); await page.waitForFunction((d) => D.classes[0].students[0].marks[d] === "9/10", t);
-      assert.deepEqual(await st(0), ["9/10", "++++++++-", "[6,3]", '["p","+++++++++"]']);
-      // 1-baho o'chirilsa 2-baho uning o'rniga o'tadi
-      await cellOpen(1, 0); await page.click("#bh-sheet [data-bhclr]"); assert.equal((await st(1))[0], "9");
-      await shut(); await page.click("[data-bhtwo]");
-      // yo'qlama: S — baho qo'yilmaydi; KQ — baho bilan birga
-      await page.click("[data-bhat='3']"); await page.click(".bh-menu [data-bhav=s]");
-      assert.equal((await st(3))[0], "s"); assert.equal(await page.locator('.bh-r[data-bhr="3"] .no-g').count(), 1);
-      await page.click("[data-bhat='2']"); await page.click(".bh-menu [data-bhav=kq]"); assert.equal((await st(2))[0], "8kq");
-      // filtr: bahosiz
-      await page.click("[data-bhf=none]"); assert.equal(await page.locator(".bh-r").count(), n - 4);
-      await page.click("[data-bhf=none]"); assert.equal(await page.locator(".bh-r").count(), n);
-      // ketma-ket: «Og'zaki so'rov» (Tez) — raqam bosilsa keyingisiga o'tadi
-      await page.click("[data-bhlt]"); await page.click(".bh-menu [data-bhty=ogz]");
-      await page.click("[data-bhseq]"); await page.waitForSelector("#bh-sheet .bh-prog");
-      assert.equal(await page.evaluate(() => BHL.state.sh.si), 4);
-      await page.click("#bh-sheet [data-bhpv='8']"); await page.waitForFunction(() => BHL.state.sh && BHL.state.sh.si === 5);
-      assert.equal((await st(4))[0], "8");
-      if (!tel) { await page.keyboard.press("0"); await page.waitForFunction(() => BHL.state.sh && BHL.state.sh.si === 6); assert.equal((await st(5))[0], "10"); }
-      await shut();
-      // bitta o'quvchi: raqamlar qatori, «Keyingisi», surish
-      await page.click("[data-bhv=fok]"); await page.waitForSelector("#bh-fk");
-      assert.equal(await page.locator(".bh-strip [data-bhfj]").count(), n);
-      assert.deepEqual(await page.evaluate(() => { const g = document.querySelector(".bh-strip"), b = [...g.children].map((x) => x.getBoundingClientRect());
-        return [g.scrollWidth - g.clientWidth, b.every((r) => r.right <= innerWidth && r.left >= 0), new Set(b.map((r) => Math.round(r.top))).size > 1]; }), [0, true, true], "raqamlar surilmaydi, tagma-tag");
-      await page.click(".bh-strip [data-bhfj='7']"); assert.match(await page.textContent(".bh-fkh"), new RegExp(await page.evaluate(() => D.classes[0].students[7].name.split(" ")[0])));
-      // avtomatik o'tish (180 ms) yuqorida tekshirildi; bu yerda o'chiriladi — aks holda sekin mashinada «Keyingisi» bilan poyga bo'ladi
-      await page.evaluate(() => { BHL.state.seq = false; });
-      await page.click("#bh-fk [data-bhpv='6']"); assert.equal((await st(7))[0], "6");
-      await page.click("#bh-fk [data-bhnext]"); assert.equal(await page.evaluate(() => BHL.state.sh.si), 8);
-      await page.dispatchEvent("#bh-fk", "pointerdown", {pointerType: "touch", clientX: 300, clientY: 400});
-      await page.dispatchEvent("#bh-fk", "pointerup", {pointerType: "touch", clientX: 120, clientY: 405});
-      assert.equal(await page.evaluate(() => BHL.state.sh.si), 9, "chapga surilsa keyingi o'quvchi");
-      await page.click("[data-bhv=list]"); await page.waitForSelector(".bh-lst");
-      // deskriptorlar: fan bo'yicha (barcha Matematika sinflari) yoki faqat shu sinf
-      await page.click("[data-bhmore]"); await page.click(".bh-menu [data-bhmm=desc]");
-      assert.equal(await page.inputValue(".modal [data-di='0']"), "Yangi mavzuni tushunib, savollarga javob beradi");
-      await page.click(".modal [data-tp='3']"); assert.equal(await page.inputValue(".modal [data-di='0']"), "Yangi so'zlarni biladi");
-      await page.fill(".modal [data-di='0']", "Misolni doskada yechdi"); await page.click(".modal [data-ok]");
-      assert.equal(await page.evaluate(() => D.web.kdf["f:matematika"][0]), "Misolni doskada yechdi");
-      assert.equal(await page.evaluate(() => KRT.descs(D.classes[0])[0]), "Misolni doskada yechdi");
-      // dars turlari oynasi: yangi tur
-      await page.click("[data-bhlt]"); await page.click(".bh-menu [data-bhtyset]"); await page.click(".modal [data-new]"); await page.click(".modal [data-ok]");
-      assert.equal(await page.evaluate(() => D.web.ltypes.length), 6);
-      const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      assert.ok(over <= 1, `sahifa ekrandan ${over}px kengroq`);
-      // qayta yuklanganda saqlanadi; boshqa kunlardagi eski baholar o'zgarmagan
-      await page.reload(); await page.waitForFunction(() => S.page === "journal");
-      assert.deepEqual(await st(0), ["9/10", "++++++++-", "[6,3]", '["p","+++++++++"]']);
-      assert.deepEqual(await st(2), ["8kq", "", "[5,3]", "null"]);
-      assert.equal(await page.evaluate((d) => D.classes[0].lt[d].t, t), "ogz");
-      assert.equal(await page.evaluate(([t, old]) => { const o = JSON.parse(old); return D.classes[0].students.every((s, i) => { const a = Object.assign({}, s.marks); delete a[t]; const b = Object.assign({}, o[i][0]); delete b[t]; return JSON.stringify(a) === JSON.stringify(b); }); }, [t, old]), true, "boshqa kunlar o'zgarmagan");
-      assert.deepEqual(errors, []);
-    } finally { await browser.close(); }
-  });
-}
-
-test("jurnal: Kun ko'rinishi, katak yonidagi belgi oynasi, sinf tanlash", async () => {
+test("jurnal: Kun ko'rinishi, mavzu, davr oynasi, sinf tanlash", async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
     const page = await browser.newPage({viewport: {width: 1440, height: 900}});
@@ -681,26 +556,10 @@ test("jurnal: Kun ko'rinishi, katak yonidagi belgi oynasi, sinf tanlash", async 
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
     await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
     const t = await page.evaluate(() => { const c = D.classes[0], t = todayIso(); D.settings.method_weekday = null; c.extra_x = [];
-      if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); } D.settings.protect.enabled = false; c.students[0].marks[t] = ""; delete c.students[0].marks[t]; D.web.fmode = "plain"; D.web.on = {dgrade: 1}; save(); return t; });
+      if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); } D.settings.protect.enabled = false; c.students[0].marks[t] = ""; delete c.students[0].marks[t]; save(); return t; });
     await page.click(".side [data-go=journal]"); await page.evaluate((d) => { S.jpage = "j"; V.anchor = d; render(); }, t); await page.click(".ck-md [data-mode=day]");
     assert.equal(await page.locator("table.j").count(), 0, "Kun — jadval emas, ro'yxat");
     assert.equal(await page.locator(`.dday.on[data-dd="${t}"]`).count(), 1);
-    const mark = () => page.evaluate((d) => D.classes[0].students[0].marks[d] || "", t);
-    // moslashuvchan baholash (baholash.js): eski «Oddiy» rejim → «Og'zaki so'rov» (Tez 1–10)
-    assert.match(await page.textContent("[data-bhlt]"), /Og'zaki so'rov/);
-    await page.click("[data-bhat='0']"); await page.click(".bh-menu [data-bhav=kq]");
-    await page.click("[data-bhg='0|0']"); await page.click("#bh-sheet [data-bhpv='8']");
-    assert.equal(await mark(), "8kq");
-    assert.equal(await page.locator("#bh-sheet [data-bhpv='8'].on").count(), 1);
-    await page.click("[data-bhtwo]"); await page.click("[data-bhg='0|1']"); await page.click("#bh-sheet [data-bhpv='9']");
-    assert.equal(await mark(), "8/9kq", "2 baho — ikkinchi baho");
-    await page.click("#bh-sheet [data-bhpv='9']"); await page.click("#bh-sheet [data-bhsa='']");
-    assert.equal(await mark(), "8", "qayta bosish belgini olib tashlaydi");
-    await page.click("#bh-sheet [data-bhsa=s]");
-    assert.equal(await mark(), "s");
-    await page.click("#bh-sheet [data-bhsa=s]");
-    assert.equal(await mark(), "");
-    await page.click("#bh-sheet [data-bhx]");
     // mavzu shu yerda saqlanadi
     await page.fill("#dmt", "Kvadrat tenglamalar"); await page.press("#dmt", "Tab");
     assert.equal(await page.evaluate((d) => D.classes[0].lessons[d].topic, t), "Kvadrat tenglamalar");
@@ -713,7 +572,6 @@ test("jurnal: Kun ko'rinishi, katak yonidagi belgi oynasi, sinf tanlash", async 
     await page.click(`[data-c="0|${t}"]`); await page.click(".modal [data-d]");
     assert.equal(await page.evaluate(() => V.mode), "day", "katak oynasidan kunlik rejim ochiladi");
     assert.equal(await page.evaluate(() => V.anchor), t);
-    await page.click("[data-bhg='0|0']"); await page.click("#bh-sheet [data-bhpv='7']"); assert.equal(await mark(), "7");
     await page.click(".ck-md [data-mode=week]");
     // taqvimdagi sana — o'sha dars «Kun»da ochiladi; Esc oynani yopadi
     await page.click("[data-per]"); await page.keyboard.press("Escape"); assert.equal(await page.locator(".perpop").count(), 0);
@@ -1345,7 +1203,7 @@ test("Dars jadvali: Excel'dan yuklash, saqlash va dars kunlari", async () => {
   } finally { await browser.close(); }
 });
 
-test("BSB/CHSB kuni: jurnalga baho qo'yilmaydi, faqat yo'qlama", async () => {
+test("BSB/CHSB kuni: jurnalda «BSB» belgisi, darsda eslatma", async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
     const page = await browser.newPage({viewport: {width: 390, height: 844}});
@@ -1359,9 +1217,8 @@ test("BSB/CHSB kuni: jurnalga baho qo'yilmaydi, faqat yo'qlama", async () => {
       c.students.forEach((s) => delete s.marks[t]); c.att_ok = c.att_ok.filter((d) => d !== t);
       c.works.push({id: "wsd", type: "bsb", date: t, max: 10, title: "Kasrlar"}); save();
       S.page = "journal"; S.ci = ci; S.jpage = "j"; V.mode = "week"; V.anchor = t; render();
-      return {ci, g: putMark(c, 0, t, "8", true), a: putMark(c, 1, t, "s", true), m1: c.students[1].marks[t] || ""};
+      return {ci};
     });
-    assert.deepEqual([r.g, r.a, r.m1], [false, true, "s"], "BSB kuni baho emas, faqat yo'qlama");
     const t = await page.evaluate(() => todayIso());
     assert.equal(await page.textContent(`th[data-col="${t}"] small`), "BSB");
     await page.click(`[data-c="0|${t}"]`); await page.click(".modal [data-d]");
@@ -1369,13 +1226,13 @@ test("BSB/CHSB kuni: jurnalga baho qo'yilmaydi, faqat yo'qlama", async () => {
     await page.evaluate(() => { V.mode = "day"; render(); });
     assert.equal(await page.locator(".dgr").count(), 0, "kun rejimida baho tugmalari yo'q");
     assert.ok(await page.isVisible("text=BSB kuni"));
-    await page.evaluate((ci) => startLesson(ci), r.ci); await page.waitForSelector(".steps");
-    assert.deepEqual(await page.locator(".steps button").allTextContents(), ["1 · Yo'qlama", "2 · Mavzu va uy vazifasi"]);
+    await page.evaluate((ci) => startLesson(ci), r.ci); await page.waitForSelector("#topic");
+    assert.match(await page.textContent("main"), /Bugun BSB.*Ballar «Summativ tahlili»da/);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
 
-test("Bugun: «Hamma keldi» va oldingi uy vazifasi; mavzular oynasi", async () => {
+test("Bugun: dars oynasi — oldingi uy vazifasi, darsni yakunlash; mavzular oynasi", async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
     const page = await browser.newPage({viewport: {width: 390, height: 844}});
@@ -1390,11 +1247,14 @@ test("Bugun: «Hamma keldi» va oldingi uy vazifasi; mavzular oynasi", async () 
       c.att_ok = c.att_ok.filter((d) => d !== t); c.students.forEach((s) => delete s.marks[t]);
       c.lessons[p] = {topic: "Kasrlar", hw: "45-bet, 3-mashq"}; save(); S.page = "today"; render(); return p;
     });
-    // dars qatori (bugun.js) → dars oynasi: oldingi uy vazifasi va «Hamma keldi»
+    // dars qatori (bugun.js) → dars oynasi: oldingi uy vazifasi, «Darsni boshlash»
     await page.click('.bn-ls[data-les="0"]');
     await page.waitForSelector(".modal >> text=45-bet, 3-mashq");
-    await page.click('.modal [data-allok="0"]');
-    assert.ok(await page.evaluate(() => D.classes[0].att_ok.includes(todayIso())));
+    assert.equal(await page.locator(".modal [data-allok]").count(), 0);
+    await page.click('.modal [data-start="0"]'); await page.waitForSelector("[data-next]");
+    while (await page.evaluate(() => S.page === "lesson")) await page.click("[data-next]");
+    assert.ok(await page.evaluate(() => !D.classes[0].att_ok.includes(todayIso())), "yakunlash yo'qlama qilmaydi");
+    await page.evaluate(() => go("today"));
     await page.waitForSelector('.bn-ls.done[data-les="0"]');
     // mavzular oynasi: kiritilgan qiymat saqlanadi
     await page.evaluate((p) => { D.settings.quarters[0] = [iso(addDays(pdate(p), -5)), iso(addDays(pdate(todayIso()), 5))]; S.ci = 0; S.page = "journal"; render(); lessonsDialog(0); }, prev);   // sana chorak tanaffusiga to'g'ri kelmasin
@@ -1481,9 +1341,7 @@ test("Doskaga chaqirish va guruhlarga bo'lish", async () => {
     for (let i = 0; i < info.n - 1; i++) { await page.click(".modal [data-go]"); seen.add(await page.textContent(".pname")); }
     assert.equal(seen.size, info.n - 1, "har kim bir martadan chiqadi");
     assert.ok(!seen.has(info.absent), "kelmagan o'quvchi chaqirilmaydi");
-    const last = await page.textContent(".pname");
-    await page.click('.modal [data-pg="8"]');
-    assert.equal(await page.evaluate((n) => D.classes[0].students.find((s) => s.name === n).marks[todayIso()], last), "8");
+    assert.equal(await page.locator(".modal [data-pg]").count(), 0, "baho shu yerda qo'yilmaydi");
     await page.click(".modal [data-x]");
     await page.click("[data-grp]");
     await page.click('[data-gk="3"]'); await page.click('[data-gm="even"]');
@@ -1528,44 +1386,7 @@ test("Dars eslatmasi: jadval bo'yicha darsdan oldin bildirishnoma", async () => 
   } finally { await browser.close(); }
 });
 
-test("Tez yoqlama: kartochkani surish bilan belgilash", async () => {
-  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
-  try {
-    const page = await browser.newPage({viewport: {width: 390, height: 844}, hasTouch: true});
-    const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(APP);
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
-    await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
-    const n = await page.evaluate(() => {
-      const t = todayIso(), c = D.classes[0];
-      if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); } c.extra_x = c.extra_x.filter((d) => d !== t); c.held.push(t);
-      c.students.forEach((s) => delete s.marks[t]); c.students[1].marks[t] = "7"; save(); startLesson(0); return c.students.length;
-    });
-    await page.click('[data-am="card"]');
-    const swipe = async (dx) => {
-      const b = await page.locator("#swc").boundingBox(), y = b.y + b.height / 2, x = b.x + b.width / 2;
-      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y, {steps: 4}); await page.mouse.move(x + dx, y, {steps: 4}); await page.mouse.up();
-      await page.waitForTimeout(250);
-    };
-    await swipe(-150);               // 1-o'quvchi: kelmadi
-    await swipe(150);                // 2-o'quvchi: keldi (bahosi saqlanadi)
-    await swipe(30);                 // kam surildi — hech narsa o'zgarmaydi
-    await page.click('[data-sw="k"]'); // 3-o'quvchi: kasal
-    await page.click("[data-swb]");    // orqaga — yana 3-o'quvchi
-    assert.ok((await page.textContent("#swc")).includes(`3 / ${n}`));
-    await page.click('[data-sw="k"]');
-    await page.keyboard.press("ArrowLeft"); // 4-o'quvchi: kelmadi
-    const m = await page.evaluate(() => D.classes[0].students.slice(0, 4).map((s) => s.marks[todayIso()] || ""));
-    assert.deepEqual(m, ["s", "7", "k", "s"]);
-    for (let i = 4; i < n; i++) await page.click('[data-sw=""]');
-    await page.waitForSelector("text=Hamma ko'rib chiqildi");
-    assert.ok((await page.textContent(".swc")).includes("kelmadi: 3"));
-    await page.click('[data-am="list"]'); await page.waitForSelector("[data-att]");
-    assert.deepEqual(errors, []);
-  } finally { await browser.close(); }
-});
-
-test("O'rindiq xaritasi: tuzish va xaritadan yo'qlama", async () => {
+test("O'rindiq xaritasi: tuzish, ko'chirish, almashtirish", async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
     const page = await browser.newPage({viewport: {width: 390, height: 844}});
@@ -1576,10 +1397,9 @@ test("O'rindiq xaritasi: tuzish va xaritadan yo'qlama", async () => {
     const names = await page.evaluate(() => {
       const t = todayIso(), c = D.classes[0];
       if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); } c.extra_x = c.extra_x.filter((d) => d !== t); c.held.push(t);
-      c.students.forEach((s) => delete s.marks[t]); D.settings.protect.enabled = false; save(); startLesson(0); return c.students.map((s) => s.name);
+      c.students.forEach((s) => delete s.marks[t]); D.settings.protect.enabled = false; save(); S.ci = 0; go("journal"); return c.students.map((s) => s.name);
     });
-    await page.click('[data-am="map"]');
-    await page.click("text=Xaritani tuzish");
+    await page.click("[data-more]"); await page.click(".modal >> text=O'rindiq xaritasi");
     // birinchi ochilishda alifbo bo'yicha avtomatik joylashadi (orindiq.js)
     assert.equal(await page.locator(".modal .ox-seat:not(.empty)").count(), names.length);
     // 1-o'rindagi o'quvchini bo'sh joyga ko'chirish, 2-sini xaritadan olish
@@ -1595,16 +1415,6 @@ test("O'rindiq xaritasi: tuzish va xaritadan yo'qlama", async () => {
     const at2 = await page.evaluate(() => D.web.seats[normName(D.classes[0].name)].at);
     assert.equal(at2[empty], n10); assert.equal(at2["1-0"], names[0]);
     await page.click(".modal [data-x]");
-    // xaritadan yo'qlama: avval holat, keyin joy (S, so'ng DQ bilan almashtirish); xaritada yo'q o'quvchi — pastdagi ro'yxatdan
-    await page.click('[data-oxs="1-0"]');
-    await page.click('[data-oxbr="dq"]'); await page.click('[data-oxs="1-0"]');
-    await page.click('[data-oxbr="s"]'); await page.click('[data-satt="1"]');
-    const m = await page.evaluate(() => D.classes[0].students.slice(0, 2).map((s) => s.marks[todayIso()] || ""));
-    assert.deepEqual(m, ["dq", "s"]);
-    assert.ok((await page.textContent('[data-oxs="1-0"]')).includes("DQ"));
-    // yana bosilsa — «Keldi»
-    await page.click('[data-oxbr="dq"]'); await page.click('[data-oxs="1-0"]');
-    assert.equal(await page.evaluate(() => D.classes[0].students[0].marks[todayIso()] || ""), "");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert.ok(overflow <= 1, `sahifa ekrandan ${overflow}px kengroq`);
     assert.deepEqual(errors, []);
@@ -1752,7 +1562,7 @@ test("Uy vazifasi tekshiruvi: darsda belgilash, kartochka va «E'tibor talab qil
       c.lessons[p] = {topic: "Kasrlar", hw: "45-bet, 3-mashq"};
       // oldin ikki marta bajarmagan
       const [lo] = periodNow(); c.students[0].hwd = {[lo]: 0, [p]: 0};
-      save(); startLesson(0); S.step = 1; render(); return c.students[0].name;
+      save(); startLesson(0); return c.students[0].name;
     });
     await page.waitForSelector("text=45-bet, 3-mashq");
     await page.click('[data-hw="0"]'); await page.click('[data-hw="0"]');   // ✗
@@ -1806,7 +1616,7 @@ test("Ota-onalar kontaktlari: kiritish, matndan to'ldirish va xabar tugmalari", 
   } finally { await browser.close(); }
 });
 
-test("Chorak yakuni eslatmasi: «Bugun»da kamchiliklar va darsda «baho kam» belgisi", async () => {
+test("Chorak yakuni eslatmasi: «Bugun»da kamchiliklar", async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
     const page = await browser.newPage({viewport: {width: 390, height: 844}});
@@ -1829,8 +1639,6 @@ test("Chorak yakuni eslatmasi: «Bugun»da kamchiliklar va darsda «baho kam» b
     await page.click('[data-qready="0"]');
     await page.waitForSelector("text=bahosiga tayyorlik");
     assert.equal(await page.evaluate(() => S.rep.kind), "ready");
-    await page.evaluate(() => { startLesson(0); S.step = 1; render(); });
-    assert.ok((await page.textContent(".lrow")).includes("baho kam: 0/"));
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
@@ -1948,16 +1756,15 @@ test("Funksiyalarni yoqish/o'chirish: menyu, dars va «Bugun»dan yashirinadi", 
     await page.click(".side [data-go=journal]"); await page.click("[data-more]");
     await page.click(".modal [data-feats]");
     await page.waitForSelector("[data-ft=call]");
-    await page.click("[data-ft=call]"); await page.click("[data-ft=groups]"); await page.click("[data-ft=bday]"); await page.click("[data-ft=attmodes]");
-    assert.deepEqual(await page.evaluate(() => Object.keys(D.web.off).sort()), ["attmodes", "bday", "call", "groups"]);
+    await page.click("[data-ft=call]"); await page.click("[data-ft=groups]"); await page.click("[data-ft=bday]"); await page.click("[data-ft=timer]");
+    assert.deepEqual(await page.evaluate(() => Object.keys(D.web.off).sort()), ["bday", "call", "groups", "timer"]);
     await page.click(".side [data-go=journal]"); await page.click("[data-more]");
     const items = await page.$$eval(".modal [data-i]", (x) => x.map((b) => b.textContent).join("|"));
     assert.ok(!items.includes("Doskaga") && !items.includes("Guruh") && !items.includes("Tug'ilgan") && items.includes("O'rindiq"), items);
     await page.click(".modal [data-x]");
-    await page.evaluate(() => { D.web.att_mode = "card"; const c = D.classes[0]; c.students[0].bday = "0000-" + todayIso().slice(5); save(); S.ci = 0; S.lesson = 0; S.step = 0; S.cur = 0; go("lesson"); });
+    await page.evaluate(() => { const c = D.classes[0]; c.students[0].bday = "0000-" + todayIso().slice(5); save(); S.ci = 0; S.lesson = 0; S.step = 0; S.cur = 0; go("lesson"); });
     await page.waitForSelector("[data-next]");
     assert.equal(await page.$("[data-call]"), null); assert.equal(await page.$("[data-am]"), null); assert.equal(await page.$(".bday"), null);
-    assert.ok(await page.$("[data-att]"), "kartochka o'chiq — ro'yxat rejimi");
     await page.evaluate(() => go("today")); assert.equal(await page.$(".bday"), null);
     // «Hammasi» qaytaradi
     await page.evaluate(() => { S.sec = 6; go("settings"); }); await page.click("[data-fp=all]");
@@ -2151,7 +1958,7 @@ test("Hisobotlar: tur kartochkalari, telefonda saralash, solishtirishdan sinfga 
   } finally { await browser.close(); }
 });
 
-test("To'ldirilmagan darslar, KTR bajarilishi va qo'llanma", async () => {
+test("Mavzusiz darslar, eMaktab'dan olinmagan darslar, KTR bajarilishi va qo'llanma", async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
     const page = await browser.newPage({viewport: {width: 390, height: 844}});
@@ -2160,17 +1967,20 @@ test("To'ldirilmagan darslar, KTR bajarilishi va qo'llanma", async () => {
     await page.goto(APP);
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
     await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
-    // o'tgan dars kunida yo'qlama yo'q — ro'yxatda chiqadi, «Hamma keldi» bilan yo'qoladi
-    const d = await page.evaluate(() => {
-      const c = D.classes[2], t = todayIso(), d = c.dates.filter((x) => x < t && !isNoLesson(c, x)).pop();
-      c.students.forEach((s) => { delete s.marks[d]; }); c.att_ok = c.att_ok.filter((x) => x !== d); save(); go("today"); return d;
+    // oxirgi darslari eMaktab'dan olinmagan sinf — hamma sinfga bitta qator, «Yangilash» tugmasi bilan
+    const st = await page.evaluate(() => {
+      const c = D.classes[2], t = todayIso(), L = c.dates.filter((x) => x < t && !isNoLesson(c, x)).slice(-3), d = L[0];
+      for (const k of D.classes) if (!isGrp(k)) k.emk_to = iso(addDays(pdate(t), -1));
+      c.emk_to = ""; c.students.forEach((s) => { for (const x of c.dates) if (x >= d) delete s.marks[x]; }); c.att_ok = c.att_ok.filter((x) => x < d); save(); go("today");
+      return emkStale().map((x) => [x.ci, x.n]);
     });
-    assert.ok(await page.evaluate((d) => lessonGaps().some((x) => x.ci === 2 && x.d === d && x.noAtt), d));
-    await page.click(`[data-gapok="2|${d}"]`);
-    assert.ok(await page.evaluate((d) => D.classes[2].att_ok.includes(d) && !lessonGaps().some((x) => x.ci === 2 && x.d === d && x.noAtt), d));
+    assert.deepEqual(st, [[2, 3]]);
+    const row = page.locator(".bn-grp", {hasText: "eMaktab'dan olinmagan"});
+    assert.equal(await row.count(), 1); assert.match(await row.textContent(), /3 ta dars/); assert.equal(await row.locator("[data-ekgo]").count(), 1);
+    assert.equal(await page.locator("[data-gapok], [data-allok]").count(), 0);
     // mavzu yozib boriladigan sinfda mavzusiz kun — «To'ldirish» mavzular oynasini o'sha kunda ochadi
-    const d0 = await page.evaluate(() => { const g = lessonGaps().slice(0, 5).find((x) => x.noTopic && !x.noAtt); return g && `${g.ci}|${g.d}`; });
-    if (d0) { await page.click(`[data-gap="${d0}|0"]`); await page.waitForSelector(`.modal [data-lt="${d0.split("|")[1]}"]`); assert.equal(await page.evaluate(() => document.activeElement.dataset.lt), d0.split("|")[1]); await page.click(".modal [data-x]"); }
+    const d0 = await page.evaluate(() => { const g = lessonGaps()[0]; return g && `${g.ci}|${g.d}`; });
+    if (d0) { await page.click(`[data-gap="${d0}"]`); await page.waitForSelector(`.modal [data-lt="${d0.split("|")[1]}"]`); assert.equal(await page.evaluate(() => document.activeElement.dataset.lt), d0.split("|")[1]); await page.click(".modal [data-x]"); }
     // KTR: oxirgi 4 ta o'tgan darsda mavzu yo'q → 4 soat orqada
     const k = await page.evaluate(() => {
       const c = D.classes[0], t = todayIso(), held = c.dates.filter((x) => !isNoLesson(c, x)), past = held.filter((x) => x <= t);
@@ -2490,7 +2300,7 @@ test("Bugun: keng ekranda ma'lumot kartochkalari ikki ustunda, telefonda bitta",
   } finally { await browser.close(); }
 });
 
-test("Jurnal: o'tgan darslar, sana menyusi, qidiruv va saralash", async () => {
+test("Jurnal: sana menyusi, qidiruv va saralash", async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
     const page = await browser.newPage({viewport: {width: 1280, height: 900}});
@@ -2500,19 +2310,9 @@ test("Jurnal: o'tgan darslar, sana menyusi, qidiruv va saralash", async () => {
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
     await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
     await page.evaluate(() => { S.ci = 0; S.jpage = "j"; go("journal"); });
-    // 7 kun ichidagi o'tgan dars va 7 kundan eskisi
-    const [near, far] = await page.evaluate(() => { const c = D.classes[0], t = todayIso(), ok = c.dates.filter((d) => d < t && !isNoLesson(c, d) && !sumOn(c, d));
-      return [ok.filter((d) => (pdate(t) - pdate(d)) / 864e5 <= 7).pop(), ok.find((d) => (pdate(t) - pdate(d)) / 864e5 > 7)]; });
-    assert.ok(near && far);
-    // bo'sh katakli o'quvchi (himoya faqat qo'yilgan bahoni o'zgartirishni to'sadi)
-    const put = (d) => page.evaluate((d) => { const c = D.classes[0], si = c.students.findIndex((s) => !s.marks[d]); return putMark(c, si, d, "7", true); }, d);
-    assert.equal(await put(near), false, "standart: faqat bugun");
-    await page.evaluate(() => { S.sec = 2; go("settings"); });
-    await page.click('[data-past="week"]');
-    assert.equal(await put(near), true); assert.equal(await put(far), false);
-    await page.click('[data-past="all"]'); assert.equal(await put(far), true);
-    assert.equal(await page.evaluate(() => putMark(D.classes[0], 1, "2099-01-01", "7", true)), false, "kelajakka yo'q");
-    // sana menyusi: mavzu saqlanadi, «hamma keldi»
+    const near = await page.evaluate(() => { const c = D.classes[0], t = todayIso(); return c.dates.filter((d) => d < t && !isNoLesson(c, d) && !sumOn(c, d)).pop(); });
+    assert.ok(near);
+    // sana menyusi: mavzu saqlanadi
     await page.evaluate((d) => { V.anchor = d; S.ci = 0; S.jpage = "j"; go("journal"); }, near);
     await page.click(`th[data-col="${near}"]`);
     await page.fill("#cmt", "Kasrlar"); await page.fill("#cmh", "12-mashq"); await page.click(".modal [data-sv]");
@@ -2587,33 +2387,6 @@ test("zararli jurnal (import): skript bajarilmaydi, maydonlar tozalanadi", async
     assert.deepEqual(r.pays, ["p1"]);
     assert.ok(!/[<>"]/.test(r.fmt), "fmt() HTMLni tozalamadi");
     assert.equal(await page.evaluate(() => window.__pwn), 0);
-    assert.deepEqual(errors, []);
-  } finally { await browser.close(); }
-});
-
-test("Dars: 30% dan kam baholangan bo'lsa ogohlantiradi, yetarli bo'lsa to'xtatmaydi", async () => {
-  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
-  try {
-    const page = await browser.newPage({viewport: {width: 1300, height: 900}});
-    const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(APP);
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
-    await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
-    await page.evaluate(() => { const c = D.classes[0], t = todayIso(); c.students.forEach((s) => { delete s.marks[t]; }); delete c.sumdays; S.ci = 0; S.lesson = 0; S.step = 1; go("lesson"); });
-    await page.waitForSelector("[data-step]");
-    await page.click("[data-step='1']");
-    assert.ok((await page.textContent("main")).includes("⚠ Baholangan: 0 /"), "0% — ogohlantirish");
-    await page.click("[data-next]"); await page.click("[data-next]");
-    await page.waitForSelector(".modal");
-    assert.ok((await page.textContent(".modal")).includes("Baholar kam"));
-    await page.click(".modal [data-x]");
-    assert.equal(await page.evaluate(() => S.page), "lesson", "Bekor qilindi — dars yakunlanmadi");
-    // 30% baholash — to'xtatmaydi
-    await page.evaluate(() => { const c = D.classes[0], t = todayIso(), k = Math.ceil(c.students.length * 0.3); c.students.slice(0, k).forEach((s) => { s.marks[t] = "8"; }); });
-    assert.equal(await page.evaluate(() => gradedShare(D.classes[0], todayIso()).ok), true);
-    await page.click("[data-next]");
-    assert.equal(await page.$(".modal"), null);
-    assert.equal(await page.evaluate(() => S.page), "journal");
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
@@ -3478,14 +3251,15 @@ test("chorak arxivi: tugagan chorak qulflanadi, vaqtincha ochiladi, «Bugun» es
       assert.ok(await page.isVisible(chk)); assert.match(await page.textContent(chk), /\d+ \/ \d+/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "yonga chiqmaydi");
       assert.equal(await page.evaluate(() => ARX.lockedQ(1)), false);
-      const d0 = await page.evaluate(() => { D.web.past = "all"; D.settings.protect.enabled = false; const c = D.classes[0]; return c.dates.find((d) => d < "2026-10-29" && !isNoLesson(c, d) && !c.students[0].marks[d]); });
-      assert.equal(await page.evaluate((d) => putMark(D.classes[0], 0, d, "7"), d0), true, "muddat ichida o'zgartirish mumkin");
+      await page.evaluate(() => { D.settings.protect.enabled = false; });
+      const fin = (v) => page.evaluate(async (v) => { const c = D.classes[0]; return !!(await putScore(c, c.students[0], "final:q1", v)); }, v);   // chorak bahosi: kundalik belgi faqat eMaktab'dan
+      assert.equal(await fin(5), true, "muddat ichida o'zgartirish mumkin");
       // «Hozir arxivlash»
       await page.click("[data-axnow]"); await page.click(".modal [data-ok]");
       assert.equal(await page.evaluate(() => ARX.lockedQ(1)), true);
-      assert.equal(await page.evaluate((d) => putMark(D.classes[0], 0, d, "8"), d0), false, "arxivda baho o'zgarmaydi");
-      assert.equal(await page.evaluate((d) => D.classes[0].students[0].marks[d], d0), "7");
-      assert.equal(await page.evaluate(async () => { const c = D.classes[0]; return putScore(c, c.students[0], "final:q1", 5); }), false, "chorak bahosi ham qulf");
+      assert.equal(await fin(4), false, "arxivda baho o'zgarmaydi");
+      assert.equal(await page.evaluate(() => D.classes[0].students[0].scores["final:q1"]), 5);
+      assert.equal(await page.evaluate(async () => { const c = D.classes[0]; return putScore(c, c.students[0], "final:q1", 2); }), false, "chorak bahosi ham qulf");
       assert.equal(await page.evaluate(async () => { const c = D.classes[0]; return putScore(c, c.students[0], "final:q2", 5); }), true, "boshqa chorak ochiq");
       // jurnal: «Yillik»da arxivdagi chorak bahosi o'chirilgan
       await page.evaluate(() => { S.ci = 0; S.page = "journal"; S.jpage = "year"; S.sq = 1; render(); });
@@ -3495,11 +3269,11 @@ test("chorak arxivi: tugagan chorak qulflanadi, vaqtincha ochiladi, «Bugun» es
       // vaqtincha ochish → o'zgartirish → qulflash; tarixga yoziladi
       await page.click("[data-axopen]"); await page.click(".modal [data-axd='0']"); await page.click(".modal [data-ok]");
       assert.equal(await page.evaluate(() => ARX.lockedQ(1)), false);
-      assert.equal(await page.evaluate((d) => putMark(D.classes[0], 0, d, "9"), d0), true);
+      assert.equal(await fin(3), true);
       await page.click("[data-axrelock]");
       assert.equal(await page.evaluate(() => ARX.lockedQ(1)), true);
       const log = await page.evaluate(() => D.web.arx.log.map((x) => x.x).join("\n"));
-      assert.match(log, /Qo'lda arxivlandi/); assert.match(log, /Vaqtincha ochildi/); assert.match(log, /7 → 9/); assert.match(log, /Yana qulflandi/);
+      assert.match(log, /Qo'lda arxivlandi/); assert.match(log, /Vaqtincha ochildi/); assert.match(log, /5 → 3/); assert.match(log, /Yana qulflandi/);
       // arxiv sahifasi
       await page.evaluate(() => ARX.go(1)); await page.waitForSelector(".ax-qline");
       assert.equal(await page.locator(".ax-tbl tr, .ax-crow").count() > 0, true);
@@ -5347,7 +5121,7 @@ test("Yangilaganda (F5) ochiq sahifa qoladi, yangi oynada «Bugun» (36 va 18 o'
       await page.reload(); await page.waitForFunction(() => S.page === "reports");
       // dars (Darsni boshlash) — o'sha kuni qadam va o'quvchi bilan qaytadi
       await page.evaluate(() => { startLesson(0); }); await page.waitForFunction(() => S.page === "lesson");
-      await page.evaluate(() => { S.step = 1; render(); });
+      await page.evaluate(() => { const c = D.classes[0]; c.students[0].hwd = {[todayIso()]: 1}; save(); S.step = 1; render(); });   // uy vazifasi tekshiruvi bor — 2 qadam
       await page.reload(); await page.waitForFunction(() => S.page === "lesson");
       assert.deepEqual(await page.evaluate(() => [S.lesson, S.step]), [0, 1]);
       // sinf o'chirilgan bo'lsa ham xato chiqmaydi
@@ -5451,16 +5225,16 @@ for (const n of [36, 18]) test(`Qo'shimcha funksiyalar: yangi bo'lim, taymer, ke
     // Sozlamalar → Funksiyalar: 4 guruh, jonli namuna, saralash, guruhni o'chirish va «Qaytarish»
     await page.evaluate(() => { S.sec = 6; go("settings"); });
     assert.equal(await page.locator(".fn-g").count(), 5);   // + «eMaktab» guruhi (v223)
-    assert.equal(await page.locator(".fn-row .fn-new").count(), 5);   // + Ota-onalar eMaktab'i (v222), Maqsad bahosi (v244), Kundalik baholash (v253)
+    assert.equal(await page.locator(".fn-row .fn-new").count(), 4);   // + Ota-onalar eMaktab'i (v222), Maqsad bahosi (v244)
     assert.equal(await page.locator('[data-ft="act"], [data-ft="week"]').count(), 0);
     assert.ok((await page.textContent(".fn-g .fn-prev")).includes("Taymer"));
-    await page.click('[data-fnf="new"]'); assert.equal(await page.locator(".fn-row:not(.multi)").count(), 5);
+    await page.click('[data-fnf="new"]'); assert.equal(await page.locator(".fn-row:not(.multi)").count(), 4);
     await page.click('[data-fnf="all"]');
     await page.click('[data-fng="lesson"]');
-    assert.equal(await page.evaluate(() => ["call", "groups", "attmodes", "seats", "hw", "timer"].some(feat)), false);
+    assert.equal(await page.evaluate(() => ["call", "groups", "seats", "hw", "timer"].some(feat)), false);
     assert.ok((await page.textContent(".fn-g .fn-prev")).includes("Hech narsa"));
     await page.click(".toast .tact");
-    assert.equal(await page.evaluate(() => ["call", "groups", "attmodes", "seats", "hw", "timer"].every(feat)), true, "Qaytarish");
+    assert.equal(await page.evaluate(() => ["call", "groups", "seats", "hw", "timer"].every(feat)), true, "Qaytarish");
     // to'plamlar: Asosiy → «Tanlovim» emas; bitta kalit → Tanlovim
     await page.click('[data-fp="simple"]'); assert.ok(await page.$('.fn-pre [data-fp="simple"].on'));
     await page.click('[data-ft="hw"]'); assert.ok(await page.$(".fn-pre button.on:not([data-fp])"), "Tanlovim");
@@ -5594,7 +5368,7 @@ test("Choraklar ajratilgan: oldingi chorak ma'lumoti yangi chorakka aralashmaydi
       if (N === 18) await page.click("[data-btab=todo]");
       // «Bajarish kerak»: faqat 2-chorak darslari (avval 1-chorak va ta'til kunlari ham chiqardi)
       const gaps = await page.evaluate(() => lessonGaps().map((x) => x.d));
-      assert.ok(gaps.length > 0 && gaps.every((d) => d >= "2026-11-05"), gaps.join(" "));
+      assert.ok(gaps.every((d) => d >= "2026-11-05"), gaps.join(" "));
       const todo = await page.locator(".bn-todo").first().innerText();
       assert.doesNotMatch(todo, /\d\d\.10\b/, "1-chorak sanalari Bajarish kerak ro'yxatida");
       // o'quvchi kartochkasi: oxirgi belgilar faqat joriy chorakdan
@@ -5833,189 +5607,8 @@ test("Chorak devori: boshqa choraklar o'zgarsa, tanlangan chorak hech narsasi o'
   } finally { await browser.close(); }
 });
 
-// Kriterial (+/−) formativ baho (kriterial.js): 1 + darsdagi ish 5 deskriptor + uy vazifasi 4 deskriptor = 1–10
-// 36 va 18 o'quvchi × kompyuter va telefon — 2 ta holatda: telefon + 36 (eng tor ekran, eng uzun ro'yxat) va kompyuter + 18
-for (const [name, viewport, n] of [["kompyuter", {width: 1440, height: 900}, 18], ["telefon", {width: 390, height: 844}, 36]]) {
-  test(`${name}: kriterial (+/−) formativ baho, davomat, deskriptorlar, chop etish (${n} o'quvchi)`, async () => {
-    const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
-    try {
-      const page = await browser.newPage({viewport});
-      const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-      await page.clock.setFixedTime(new Date(2026, 9, 20, 10, 0));
-      await page.goto(APP);
-      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
-      await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
-      const t = await page.evaluate((n) => { const c = D.classes[0], t = todayIso(); D.settings.method_weekday = null; c.extra_x = [];
-        if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); } D.settings.protect.enabled = false;
-        while (c.students.length < n) c.students.push({id: "kr" + c.students.length, name: `Sinov O'quvchi ${c.students.length + 1}`, marks: {}, scores: {}});
-        c.students.length = n; for (const s of c.students) { delete s.marks[t]; delete s.joined; }
-        D.web.fmode = "krit"; D.web.on = {dgrade: 1}; BHL.state.v = "tab"; S.ci = 0; V.mode = "day"; V.anchor = t; save();
-        window.print = () => { window.__printed = document.getElementById("pdoc").textContent; }; return t; }, n);
-      await page.click(`${viewport.width < 600 ? ".tabbar" : ".side"} [data-go=journal]`);
-      await page.evaluate((d) => { S.ci = 0; S.jpage = "j"; V.mode = "day"; V.anchor = d; render(); }, t);
-      await page.waitForSelector(".dlist.kr .kr-box");
-      const st = (i) => page.evaluate(([d, i]) => { const s = D.classes[0].students[i]; return [s.marks[d] || "", (s.fk || {})[d] || "", JSON.stringify((s.fp || {})[d] || null)]; }, [t, i]);
-      const tel = viewport.width < 600;
-      assert.equal(await page.locator("[data-bhv=tab].on").count(), 1, "«Jadval» (kriterial) tanlangan");
-      assert.match(await page.textContent("[data-bhlt]"), /Mustahkamlash/, "eski «Kriterial» rejim → Mustahkamlash (+/−)");
-      if (tel) {   // telefonda sukut bo'yicha «Ro'yxat»: har o'quvchi kartochkada; eski oqim «Jadval»da tekshiriladi
-        assert.equal(await page.locator(".kr-lv .kr-lc0[data-krr]").count(), n, "hamma o'quvchi ro'yxatda");
-        assert.equal(await page.locator(".kr-lc0[data-krr='0'] [data-krc]").count(), 9);
-        await page.click("[data-krv=tab]"); await page.waitForSelector(".kr-t");
-      }
-      assert.equal(await page.locator(".kr-t tbody tr[data-krr]").count(), n, "hamma o'quvchi jadvalda");
-      // bitta katak: + (chala — baho yo'q), keyin qator menyusi «Bo'sh kataklarga +» → 10
-      await page.click("[data-krc='0|0']");
-      assert.deepEqual(await st(0), ["", "+........", "null"]);
-      assert.match(await page.textContent('tr[data-krr="0"] td.tot'), /chala/);
-      await page.click("[data-krrow='0']"); await page.click(".kr-pop [data-v=p]");
-      assert.deepEqual(await st(0), ["10", "+++++++++", "[6,4]"]);
-      // + → − : 9 (6 + 3)
-      await page.click("[data-krc='0|8']");
-      assert.deepEqual(await st(0), ["9", "++++++++-", "[6,3]"]);
-      assert.match(await page.textContent('tr[data-krr="0"] td.tot'), /6 \+ 3/);
-      if (!tel) {
-        // klaviatura: − yozilsa keyingi o'quvchiga o'tadi
-        await page.focus("[data-krc='1|0']"); await page.keyboard.press("-"); await page.keyboard.press("+");
-        assert.equal((await st(1))[1], "-........"); assert.equal((await st(2))[1], "+........");
-        assert.equal(await page.evaluate(() => document.activeElement.dataset.krc), "3|0");
-        await page.keyboard.press("Delete"); await page.keyboard.press("ArrowUp"); await page.keyboard.press("Delete");
-        assert.equal((await st(2))[1], "");
-      }
-      // davomat: S — baho qo'yilmaydi; KQ — baho bilan birga
-      // davomat jadvalda alohida ustun: bitta tugma → menyu; jadval ekranga sig'adi (gorizontal surish yo'q)
-      assert.equal(await page.evaluate(() => { const w = document.querySelector(".kr-tw"); return w.scrollWidth - w.clientWidth; }), 0, "jadval surilmaydi");
-      assert.equal(await page.locator(".kr-t td.att [data-a]").count(), 0, "davomatda 5 ta tugma emas, bitta");
-      await page.click(".kr-t [data-bhat='3']"); await page.click(".bh-menu [data-bhav=s]");
-      assert.equal((await st(3))[0], "s");
-      assert.equal(await page.locator("[data-krc^='3|']").count(), 0);
-      assert.match(await page.textContent('tr[data-krr="3"]'), /Sababsiz kelmadi — baho qo'yilmaydi/);
-      assert.match(await page.textContent(".kr-att"), new RegExp(`Keldi ${n - 1} / ${n}`));
-      await page.click(".kr-t [data-bhat='0']"); await page.click(".bh-menu [data-bhav=kq]"); assert.equal((await st(0))[0], "9kq");
-      await page.click("[data-krc='0|8']"); assert.deepEqual(await st(0), ["kq", "++++++++.", "null"]);
-      // ustun menyusi: U1 bo'sh kataklarga +
-      await page.click("th[data-krcol='5']"); await page.click(".kr-pop [data-v=p]");
-      assert.equal((await st(4))[1], ".....+...");
-      assert.equal((await st(3))[1], "", "kelmagan o'quvchiga tegilmaydi");
-      // hammasi: bo'sh kataklarga +
-      await page.click("[data-krall]");
-      assert.deepEqual(await st(4), ["10", "+++++++++", "[6,4]"]);
-      assert.deepEqual(await st(0), ["10kq", "+++++++++", "[6,4]"]);
-      assert.equal(await page.evaluate((d) => D.classes[0].students.filter((s) => /^\d/.test(s.marks[d] || "")).length, t), n - 1, "kelmagandan boshqa hammaga baho");
-      // «Ro'yxat» xuddi shu qismlarni ko'radi; 6 + 4 / Tez bilan o'zgartirilgan baho jadvalda «boshqa usul»
-      await page.click("[data-bhv=list]"); await page.waitForSelector(".bh-r");
-      assert.match(await page.textContent('.bh-r[data-bhr="4"] .bh-gs'), /10\s*\+\/−/);
-      await page.click("[data-bhg='5|0']"); await page.click("#bh-sheet [data-bhsm=ball]"); await page.click("#bh-sheet [data-bhbv='d|5']"); await page.click("#bh-sheet [data-bhbv='u|4']");
-      assert.deepEqual(await st(5), ["9", "", "[5,4]"], "6 + 4 bilan o'zgartirilsa eski +/− belgilar o'chadi");
-      await page.click("#bh-sheet [data-bhx]");
-      await page.click("[data-bhg='4|0']"); await page.click("#bh-sheet [data-bhsm=tez]"); await page.click("#bh-sheet [data-bhpv='7']"); await page.click("#bh-sheet [data-bhx]");
-      await page.click("[data-bhv=tab]"); await page.waitForSelector(".dlist.kr");
-      assert.match(await page.textContent('tr[data-krr="4"] td.tot'), /7\s*boshqa usul/);
-      assert.equal(await page.locator("[data-krc='4|0'].e").count(), 1);
-      // boshqa usuldagi bahoga tasodifan tegilmaydi; faqat «Bahoni o'chirish» bilan
-      await page.click("[data-krc='4|0']"); assert.equal((await st(4))[0], "7"); assert.match(await page.textContent(".toast"), /boshqa usulda/);
-      await page.click("th[data-krcol='1']"); await page.click(".kr-pop [data-v=p]"); assert.equal((await st(4))[0], "7", "ustun to'ldirish ham tegmaydi");
-      await page.click("[data-krrow='4']"); await page.click(".kr-pop [data-v=clr]"); assert.deepEqual(await st(4), ["", "", "null"]);
-      // ↶ bekor qilish belgilarni ham qaytaradi: 10 → 9 → ↶ → 10 (+++++++++)
-      await page.click("[data-krrow='4']"); await page.click(".kr-pop [data-v=allp]"); await page.click("[data-krc='4|2']");
-      assert.deepEqual(await st(4), ["9", "++-++++++", "[5,4]"]);
-      await page.evaluate(() => undoLast()); await page.waitForFunction((d) => D.classes[0].students[4].marks[d] === "10", t);
-      assert.deepEqual(await st(4), ["10", "+++++++++", "[6,4]"]);
-      assert.match(await page.textContent('tr[data-krr="4"] td.tot'), /6 \+ 4/);
-      // deskriptorlar matni (sinf bo'yicha)
-      await page.click("[data-bhmore]"); await page.click(".bh-menu [data-bhmm=desc]"); await page.fill(".modal [data-di='0']", "Darsda savol berdi"); await page.check(".modal input[name=bh-dsc][value=c]"); await page.click(".modal [data-ok]");
-      assert.equal(await page.evaluate(() => D.classes[0].kd[0]), "Darsda savol berdi");
-      assert.match(await page.getAttribute("th[data-krcol='0']", "title"), /Darsda savol berdi/);
-      // chop etish / PDF / Telegram oynasi (KCH): 4 xil hujjat, bo'sh varaq, albom/tik, chop etish
-      await page.click("[data-bhmore]"); await page.click(".bh-menu [data-bhmm=pr]"); await page.waitForSelector(".kc-dlg .kc-pages .bx-pg.kc-pg", { state: "attached" });
-      const kc = (s) => page.evaluate((s) => document.querySelector(s).click(), s);
-      const pvT = () => page.evaluate(() => document.querySelector(".kc-pages").textContent);
-      let pv = await pvT();
-      assert.match(pv, /Darsda savol berdi/); assert.match(pv, /«\+» ulushi/); assert.match(pv, /Keldi:/); assert.match(pv, /O'qituvchi:/);
-      assert.ok(await page.$(".kc-dlg [data-kctg]"), "Telegram tugmasi bor");
-      await kc("[data-kcd=blank]"); await page.waitForTimeout(80);
-      pv = await pvT();
-      assert.ok(!/«\+» ulushi/.test(pv), "bo'sh varaqda xulosa yo'q"); assert.match(pv, /202__-y/);
-      await kc("[data-kcd=q]"); await page.waitForTimeout(80);
-      assert.match(await pvT(), /jamlanmasi/);
-      await kc("[data-kcd=card]"); await page.waitForTimeout(80);
-      assert.ok((await page.locator(".kc-pages .bx-pg.kc-por").count()) >= 1, "o'quvchi kartalari tik varaqda");
-      await kc("[data-kcd=day]"); await kc("[data-kcori=p]"); await page.waitForTimeout(80);
-      assert.equal(await page.locator(".kc-pages .bx-pg.kc-por").count(), 1, "tik varaqqa ham sig'adi");
-      assert.equal(await page.evaluate(() => [...document.querySelectorAll(".kc-pages .bx-pg")].filter((g) => g.scrollHeight > g.clientHeight + 1).length), 0, "varaqdan toshmaydi");
-      await kc("[data-kcori=l]"); await page.waitForTimeout(80);
-      await kc("[data-kcpr]");
-      const pr = await page.evaluate(() => window.__printed || document.getElementById("pdoc").textContent);
-      assert.match(pr, /Formativ baholash varaqasi/); assert.match(pr, /Darsda savol berdi/); assert.match(pr, /«\+» ulushi/);
-      assert.ok((await page.locator("#pdoc .bx-pg.bx-land").count()) === 1, "bitta albom varaq");
-      await kc(".kc-dlg [data-x]"); await page.waitForSelector(".kc-dlg", { state: "detached" });
-      // telefon: o'quvchi va deskriptor rejimlari
-      if (tel) {
-        await page.click("[data-krv=stu]"); await page.waitForSelector("[data-krset]");
-        await page.selectOption("[data-krstusel]", "1"); await page.click("[data-krset='1|0|m']");
-        assert.equal((await st(1))[1], "-++++++++"); assert.equal((await st(1))[0], "9");
-        await page.click("[data-krv=des]"); await page.click("[data-krset='1|0|m']");
-        assert.equal((await st(1))[1], ".++++++++");
-        await page.click("[data-krcolfill='0|p']"); assert.equal((await st(1))[0], "10");
-        await page.click("[data-krv=tab]");
-      }
-      // v5: chala ogohlantirishi — «Chalalarning bo'shiga −» bilan yopiladi
-      if (tel) { await page.click("[data-krv=list]"); await page.waitForSelector(".kr-lv"); }
-      await page.click("[data-krrow='5']"); await page.click(".kr-pop [data-v=clr]"); await page.click("[data-krc='5|0']");
-      assert.deepEqual(await st(5), ["", "+........", "null"]);
-      assert.match(await page.textContent(".kr-wb"), /chala: 1 ta/);
-      await page.click("[data-krchm]");
-      assert.deepEqual(await st(5), ["2", "+--------", "[2,0]"]);
-      assert.equal(await page.locator(".kr-wb").count(), 0); assert.equal(await page.locator(".kr-okb").count(), 1);
-      if (tel) {   // ro'yxat: katak bosiladi, davomat tugmalari kartochka ichida ochiladi
-        await page.click("[data-krc='5|8']"); assert.deepEqual(await st(5), ["", "+-------.", "null"]);
-        await page.click("[data-krc='5|8']"); assert.equal((await st(5))[0], "3");
-        await page.click("[data-kratt='6']"); await page.waitForSelector(".kr-lc0[data-krr='6'] .kr-la [data-a='6|k']");
-        await page.click("[data-a='6|k']"); assert.equal((await st(6))[0], "k");
-        assert.match(await page.textContent(".kr-lc0[data-krr='6']"), /baho qo'yilmaydi/);
-        await page.click("[data-a='6|k']"); assert.equal((await st(6))[0], "");
-        await page.click("[data-krrow='6']"); await page.click(".kr-pop [data-v=allp]"); assert.equal((await st(6))[0], "10");
-      }
-      // ota-onaga xabar (bugungi baho)
-      await page.click("[data-krrow='4']"); await page.click(".kr-pop [data-v=msg]"); await page.waitForSelector(".modal .kr-msg");
-      const msg = await page.inputValue(".modal .kr-msg");
-      assert.match(msg, /Hurmatli ota-ona!/); assert.match(msg, /10 baho oldi \(darsdagi ish 6\/6, uy vazifasi 4\/4\)/);
-      await page.click(".modal [data-x]");
-      // fan shablonlari
-      await page.click("[data-bhmore]"); await page.click(".bh-menu [data-bhmm=desc]"); await page.click(".modal [data-tp='1']");
-      assert.equal(await page.inputValue(".modal [data-di='0']"), "Yangi mavzuni tushunib, savollarga javob beradi");
-      await page.click(".modal [data-x]");
-      // chorak tahlili: shu chorakdagi oldingi darslarga ham kriterial baho
-      const qd = await page.evaluate((t) => { const c = D.classes[0], q = quarterOf(t), ds = c.dates.filter((x) => x < t && quarterOf(x) === q && !isNoLesson(c, x)).slice(-5);
-        ds.forEach((x, li) => c.students.forEach((s, si) => { if (si === 2 && li === 0) { s.marks[x] = "s"; return; }
-          const a = [...Array(9)].map((_, k) => (si * 7 + k * 3 + li) % 5 === 0 ? "-" : "+"), dd = 1 + a.slice(0, 5).filter((v) => v === "+").length, uu = a.slice(5).filter((v) => v === "+").length;
-          s.marks[x] = String(dd + uu); (s.fk = s.fk || {})[x] = a.join(""); (s.fp = s.fp || {})[x] = [dd, uu]; }));
-        save(); render(); return ds.length; }, t);
-      assert.ok(qd >= 3, `chorakda oldingi darslar: ${qd}`);
-      await page.waitForSelector(".kr-box"); await page.click("[data-krtab=q]"); await page.waitForSelector(".kr-hq");
-      assert.equal(await page.locator(".kr-hq tbody tr[data-krprof]").count(), n);
-      const tiles = await page.textContent(".kr-tiles"); assert.match(tiles, new RegExp(`Kriterial baholangan darslar${qd + 1}`));
-      await page.click(".kr-hq tbody tr[data-krprof='2']"); await page.waitForSelector(".modal .kr-msg");
-      assert.match(await page.inputValue(".modal .kr-msg"), new RegExp(`chorakdagi .*o'rtacha [0-9.]+ \\(${qd} ta dars, 1 ta darsda qatnashmagan\\)`));
-      await page.click(".modal [data-x]");
-      await page.click("[data-krqall]"); await page.waitForSelector(".modal .kr-qm");
-      assert.equal(await page.locator(".modal .kr-qm").count(), n);
-      await page.click(".modal [data-x]");
-      await page.click("[data-krtab=day]"); await page.waitForSelector(".kr-att");
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      assert.ok(overflow <= 1, `sahifa ekrandan ${overflow}px kengroq`);
-      // saqlanib qayta yuklanganda belgilar qoladi; buzilgan ma'lumot tozalanadi
-      await page.reload(); await page.waitForFunction(() => S.page === "journal");
-      assert.deepEqual(await st(0), ["10kq", "+++++++++", "[6,4]"]);
-      assert.deepEqual(await page.evaluate(() => { const s = {fk: {"2026-10-20": "++", "x": "+++++++++", "2026-10-21": "........."}}, s2 = {fk: {"2026-10-20": "+-+-+-+-."}}; KRT.clean(s); KRT.clean(s2);
-        const c = {kd: ["a", "", 5, "d", "e", "f", "g", "h", "i"]}, c2 = {kd: ["x"]}; KRT.cleanCls(c); KRT.cleanCls(c2); return [s.fk, s2.fk, c.kd[1], c.kd[2], c2.kd]; }),
-        [undefined, {"2026-10-20": "+-+-+-+-."}, "Savollarga to'g'ri javob beradi", "5", undefined]);
-      assert.deepEqual(errors, []);
-    } finally { await browser.close(); }
-  });
-}
 
-test("Yo'qlama: «CH» (chet elda) — darsda, Kun sahifasida, davomat foizi va kunlik hisobotda (36 va 18 o'quvchi)", async () => {
+test("Yo'qlama: «CH» (chet elda) — Kun sahifasida, davomat foizi va kunlik hisobotda (36 va 18 o'quvchi)", async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
     for (const N of [36, 18]) for (const [name, viewport] of [["kompyuter", {width: 1280, height: 860}], ["telefon", {width: 360, height: 780}]]) {
@@ -6031,50 +5624,17 @@ test("Yo'qlama: «CH» (chet elda) — darsda, Kun sahifasida, davomat foizi va 
         c.students.length = N;
         if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); } c.extra_x = c.extra_x.filter((d) => d !== t); c.held.push(t);
         c.att_ok = c.att_ok.filter((d) => d !== t); c.students.forEach((s) => delete s.marks[t]);
-        D.settings.protect.enabled = false; save(); startLesson(0);   // «Hammasi keldi» qo'yilgan belgini o'chira olsin
+        D.settings.protect.enabled = false; save(); startLesson(0);   
       }, N);
-      // «Darsni boshlash» → ro'yxat: CH tugmasi; sarlavhada chet eldagi o'quvchi «keldi»ga kirmaydi
-      await page.click('[data-att="0|ch"]');
-      await page.click('[data-att="1|s"]');
-      const mk = () => page.evaluate(() => D.classes[0].students.slice(0, 3).map((s) => s.marks[todayIso()] || ""));
-      assert.deepEqual(await mk(), ["ch", "s", ""]);
-      assert.ok((await page.textContent("h1")).includes(`${N - 2} / ${N} keldi`), await page.textContent("h1"));
-      assert.match(await page.textContent(".foot"), /Kelmagan: 1 · chet elda: 1/);
-      // klaviatura: C — chet elda
-      await page.evaluate(() => { S.cur = 2; });
-      await page.keyboard.press("c");
-      assert.deepEqual(await mk(), ["ch", "s", "ch"]);
-      // «Hammasi keldi» faqat S/DQ/K ni tozalaydi — chet eldagilar qoladi
-      await page.click("[data-all]");
-      assert.deepEqual(await mk(), ["ch", "", "ch"]);
-      const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      assert.ok(over <= 1, `${name} ${N}: dars sahifasi ekrandan ${over}px kengroq`);
-      // baholar qadamida chet eldagi o'quvchiga baho qo'yilmaydi
-      await page.click("[data-next]");
-      assert.ok(await page.locator('[data-gr="0|8"]').isDisabled());
-      assert.ok((await page.locator(".lrow").first().textContent()).includes("(chet elda)"));
-      // kartochka rejimi: «Chet elda» tugmasi
-      await page.click('[data-step="0"]'); await page.click('[data-am="card"]');
-      await page.evaluate(() => { S.cur = 3; render(); });
-      await page.click('[data-sw="ch"]');
-      assert.equal(await page.evaluate(() => D.classes[0].students[3].marks[todayIso()]), "ch");
-      await page.click('[data-am="list"]');
-      // Kun sahifasi: CH tugmasi, «Keldi» soni
-      // kundalik baholash va yo'qlama o'chiq (sukut): eMaktab'dan kelgan CH faqat ko'rinadi
-      await page.evaluate(() => { D.classes[0].students[4].marks[todayIso()] = "ch"; save(); S.ci = 0; S.jpage = "j"; V.mode = "day"; V.anchor = todayIso(); S.page = "journal"; render(); });
+      // eMaktab'dan kelgan CH: «Kun»da ko'rinadi, «keldi»ga ham, «kelmadi»ga ham kirmaydi
+      await page.evaluate(() => { const c = D.classes[0], t = todayIso(); c.students[0].marks[t] = "ch"; c.students[1].marks[t] = "s"; c.students[2].marks[t] = "ch"; c.students[3].marks[t] = "ch"; c.students[4].marks[t] = "ch"; save(); });
+      await page.waitForSelector("[data-next]"); await page.evaluate(() => render());
+      assert.match(await page.textContent(".foot"), /kelmagan 1,/);
+      await page.evaluate(() => { S.ci = 0; S.jpage = "j"; V.mode = "day"; V.anchor = todayIso(); S.page = "journal"; render(); });
       await page.waitForSelector('.drow[data-dr="4"] .dav');
       assert.equal(await page.textContent('.drow[data-dr="4"] .dav'), "CH");
-      assert.match(await page.textContent(".dstats"), new RegExp(`Keldi\\s*${N - 4} / ${N}`));
+      assert.match(await page.textContent(".dstats"), new RegExp(`Keldi\\s*${N - 5} / ${N}`));
       await page.evaluate(() => { delete D.classes[0].students[4].marks[todayIso()]; save(); });
-      // kundalik baholash yoqilgan: moslashuvchan baholash ro'yxati
-      await page.evaluate(() => { D.web.on = {dgrade: 1}; save(); render(); });
-      await page.waitForSelector("[data-bhat='4']");
-      await page.click("[data-bhat='4']"); await page.click(".bh-menu [data-bhav=ch]");
-      assert.equal(await page.evaluate(() => D.classes[0].students[4].marks[todayIso()]), "ch");
-      assert.equal(await page.locator("[data-bhat='4'].a-ch").count(), 1);
-      assert.match(await page.textContent(".dstats"), new RegExp(`Keldi\\s*${N - 4} / ${N}`));
-      await page.click("[data-bhat='4']"); await page.click(".bh-menu [data-bhav=ch]");   // qayta bosish — belgi olinadi
-      assert.equal(await page.evaluate(() => D.classes[0].students[4].marks[todayIso()] || ""), "");
       const over2 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       assert.ok(over2 <= 1, `${name} ${N}: Kun sahifasi ekrandan ${over2}px kengroq`);
       // davomat foizi: chet eldagi kun hisobdan chiqadi (qoldirish emas); kunlik hisobot
@@ -6085,7 +5645,8 @@ test("Yo'qlama: «CH» (chet elda) — darsda, Kun sahifasida, davomat foizi va 
         return {a: [a.absent, a.ch, a.att], b: [b.absent, b.ch], k: KRJ.stats(KUN.build(c, t, [])), cap: KUN.caption(KUN.build(c, t, []))};
       });
       assert.equal(r.a[0], r.b[0], "chet elda — qoldirish emas"); assert.equal(r.a[1], r.b[1] + 1);
-      assert.equal(r.k.ch, 3); assert.equal(r.k.came, N - 3);   // 0, 2, 3-o'quvchilar chet elda assert.equal(r.k.pct, 100);
+      assert.equal(r.k.ch, 3); assert.equal(r.k.came, N - 4);   // 0, 2, 3 chet elda, 1 kelmagan
+      assert.equal(r.k.pct, Math.round((N - 4) / (N - 3) * 100));
       assert.match(r.cap, /\(chet elda\)/);
       assert.deepEqual(errors, [], `${name} ${N}`);
       await page.close();
@@ -6531,9 +6092,9 @@ test("O'rindiq xaritasi: tugmalar xabar ostida ham bosiladi, rangli chop etish v
         const c = D.classes[0], base = c.students[0], t = todayIso();
         c.students = Array.from({length: n}, (_, i) => Object.assign(JSON.parse(JSON.stringify(base)), {name: `Familiya${i + 1} Ism${i + 1}`, id: newSid(), marks: {}}));
         if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); } c.extra_x = (c.extra_x || []).filter((d) => d !== t); if (!c.held.includes(t)) c.held.push(t);
-        delete (D.web.seats || {})[normName(c.name)]; D.settings.protect.enabled = false; D.web.att_mode = "map"; save(); startLesson(0);
+        delete (D.web.seats || {})[normName(c.name)]; D.settings.protect.enabled = false; save(); S.ci = 0; go("journal");
       }, n);
-      await page.click("text=Xaritani tuzish"); await page.waitForSelector(".ox-ed");
+      await page.click("[data-more]"); await page.click(".modal >> text=O'rindiq xaritasi"); await page.waitForSelector(".ox-ed");
       // uzun xabar tugmalar ustida turibdi — baribir bosiladi
       const toastOver = async (sel) => page.evaluate((sel) => {
         toast("Juda uzun xabar matni: tugmalar ustini yopib turadi va bir necha soniya ko'rinadi");
@@ -6565,12 +6126,6 @@ test("O'rindiq xaritasi: tugmalar xabar ostida ham bosiladi, rangli chop etish v
       await page.click('.ox-ed [data-oxs="0-0"]'); await page.click(".ox-ed [data-unseat]");
       await page.keyboard.press("Escape");
       await page.waitForSelector(".ox-ed", {state: "detached"});
-      assert.ok(!(await page.textContent(".ox-room")).includes(first.split(" ")[1] + "\n") && await page.locator('.ox-room [data-oxs="0-0"].empty').count() === 1, "xarita yangilandi");
-      // holat rangi xaritada (style atributi buzilmagan)
-      const sp = await page.locator(".ox-room [data-oxn]").first().getAttribute("data-oxs");
-      await page.click('[data-oxbr="s"]'); await page.click(`.ox-room [data-oxs="${sp}"]`);
-      const st = await page.evaluate((sp) => { const b = document.querySelector(`.ox-room [data-oxs="${sp}"]`); return {cls: b.className, bg: getComputedStyle(b).backgroundColor, style: b.getAttribute("style")}; }, sp);
-      assert.match(st.cls, /\bst\b/); assert.match(st.style || "", /background:var\(--ox-s-t\)/); assert.equal(st.bg, "rgb(251, 228, 225)");
       // Hisobotlar → O'rindiq xaritasi: rangli / oq-qora va shrift shu yerda ham
       await page.evaluate(() => { S.rep = Object.assign(S.rep || {}, {kind: "seat", ci: 0}); go("reports"); });
       await page.waitForSelector("[data-oxhpv] .oxp.oxc.oxff");
@@ -6665,21 +6220,9 @@ test(`animatsiyalar: o'chiq / yengil / to'liq — 36 va 18 o'quvchi (${vname})`,
       await page.evaluate(() => document.querySelector("[data-dz-force]").click());
       if (lvl !== "off") assert.ok(await page.evaluate(() => document.documentElement.classList.contains("anm-theme")), "rang asta almashadi");
       await page.evaluate(() => document.querySelector("[data-dz-force]").click());
-      // dars: yo'qlama, hammasi keldi, kartochka
+      // dars oynasi
       await page.evaluate(() => { const t = todayIso(), c = D.classes[0]; if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); } c.extra_x = c.extra_x.filter((x) => x !== t); c.held.push(t); c.students.forEach((s) => delete s.marks[t]); save(); startLesson(0); });
-      await page.waitForSelector("[data-att]");
-      if (await page.$('[data-am="list"]')) await page.click('[data-am="list"]');
-      await page.click('[data-att="0|s"]');
-      if (lvl !== "off") assert.ok(await page.$('[data-att="0|s"].anm-pop'), "belgi sakraydi");
-      await page.click("[data-all]");
-      if (lvl === "full") assert.ok(await page.$(".lrow.anm-wave"), "to'lqin");
-      if (await page.$('[data-am="card"]')) {
-        await page.click('[data-am="card"]'); await page.click('[data-sw=""]');
-        if (lvl !== "off") assert.ok(await page.$(".anm-ghost"), "kartochka uchadi");
-        await page.click('[data-sw="s"]'); await page.waitForTimeout(600);
-        assert.equal(await page.$$eval(".anm-ghost", (x) => x.length), 0, "uchgan kartochka o'chadi");
-        await page.click('[data-am="list"]');
-      }
+      await page.waitForSelector("[data-next]");
       // doskaga chaqirish (baraban)
       await page.evaluate(() => { callDialog(0); }); await page.waitForSelector(".modal [data-go]");
       await page.click(".modal [data-go]");
@@ -6960,7 +6503,7 @@ test("Pro rejim: avvalgi foydalanuvchiga 14 kun, muddat tugasa Oddiy, so'rov →
       await page.evaluate(async () => { save(); await new Promise((r) => setTimeout(r, 400)); localStorage.removeItem("yoqlama_pro"); });
       await page.reload(); await page.waitForSelector(".tabbar:visible, .side:visible");
       const g = await rjPro(page); assert.equal(g.m, "pro"); assert.equal(Math.round((g.g - new Date(2026, 11, 10, 10, 0)) / 864e5), 14, `${tag}: 14 kun`);
-      assert.ok(await page.evaluate(() => !RJM.simple() && feat("otaemk") && feat("dgrade")), `${tag}: hamma funksiya yoqiq`);
+      assert.ok(await page.evaluate(() => !RJM.simple() && feat("otaemk")), `${tag}: hamma funksiya yoqiq`);
       assert.ok((await page.textContent("#main")).includes("24.12.2026"), `${tag}: ogohlantirish`);
       // 15 kundan keyin — Oddiy, ma'lumot joyida
       const data = await page.evaluate(() => D.classes.length);

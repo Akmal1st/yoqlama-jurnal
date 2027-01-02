@@ -91,9 +91,9 @@ const HEX = (() => {
     rows.push(Object.assign(["", "Jami", {v: `${A.abs} ta kelmagan holat, ${A.tot.kq} marta kech qolgan`, b: 1}, A.tot.s, A.tot.dq, A.tot.k, A.tot.kq, A.tot.ch, {v: A.att === null ? "" : Math.round(A.att), n: A.att, b: 1}], {tot: 1}));
     const top = A.rows.filter((r) => r.abs).sort((a, b) => b.abs - a.abs || (a.att ?? 100) - (b.att ?? 100)).slice(0, 4);
     return {...base, title: "Davomat varag'i", sub: `${label(c)} · ${per}, ${yr} o'quv yili`,
-      pre: [{k: "info", h: 34, cols: 5, items: [["Davr", `${fmt(A.lo)} – ${fmt(A.hi)}${A.running ? " (bugungacha)" : ""}`, 2], ["O'qituvchi", h.teacher || "—"], ["Dars kunlari", A.dates.length], ["Davomat", p1(A.att)]]}],
+      pre: [{k: "info", h: 34, cols: 5, items: [["Davr", `${fmt(A.lo)} – ${fmt(A.hi)}${A.running ? " (bugungacha)" : ""}`, 2], ["O'qituvchi", h.teacher || "—"], ["Dars kunlari", A.mis ? `${A.kn} / ${A.dates.length}` : A.dates.length], ["Davomat", p1(A.att)]]}],
       cols: [{h: "№", w: 4}, {h: "O'quvchining ismi, familiyasi", w: 25, a: "l", xw: 30}, {h: "Yo'qlama belgilari (sana va belgi)", w: 44, a: "l", xw: 70}, {h: "S", w: 4.2}, {h: "DQ", w: 4.2}, {h: "K", w: 4.2}, {h: "KQ", w: 4.2}, {h: "CH", w: 4.2}, {h: "%", w: 6, xh: "Davomat %"}], rows, maxRh: 24,
-      post: [R(96, {k: "list", t: "Chorak bo'yicha", items: [["Dars kunlari", A.dates.length], ["O'quvchilar", A.rows.length], ["Sinf davomati", p1(A.att), "b"], ["Hamma darsda bo'lgan", A.clean + " nafar"]]},
+      post: [R(96, {k: "list", t: "Chorak bo'yicha", items: [["Dars kunlari", A.dates.length], ...(A.mis ? [["eMaktab'dan olinmagan", A.mis + " kun", "r"]] : []), ["O'quvchilar", A.rows.length], ["Sinf davomati", p1(A.att), "b"], ["Hamma darsda bo'lgan", A.clean + " nafar"]]},
         {k: "list", t: `Kelmagan holatlar · ${A.abs}`, items: [["Sababsiz (S)", A.tot.s, "r"], ["Sababli (DQ) · Kasal (K)", `${A.tot.dq} · ${A.tot.k}`], ["Kech qolgan (KQ) · Chet elda (CH)", `${A.tot.kq} · ${A.tot.ch}`], [`Davomati ${t0}% dan past`, low.length + " nafar", low.length ? "r" : ""]]},
         {k: "top", t: "Eng ko'p qoldirganlar", items: top.map((r) => [r.name, [], r.abs + " dars"]), empty: "Yo'q"})],
       sigs: [["Fan o'qituvchisi", h.teacher], ["Sinf rahbari", h.head], [h.role3, h.name3]], legH: 28,

@@ -103,7 +103,7 @@ const BTL = (() => {
     const N = R.reduce((a, x) => a + x.n, 0), cb = R.reduce((a, x) => a + x.cb, 0), bsb = R.reduce((a, x) => a + x.bsb, 0);
     const gaps = R.reduce((a, x) => a + x.gaps, 0), anl = R.reduce((a, x) => a + x.anl, 0);
     const ready = N ? Math.round(100 * (cb + bsb) / (2 * N)) : 100, r = qRange(M.q), left = M.due ? days(todayIso(), M.due) : null;
-    const T = [["cb", "Chorak baholari", cb, N], ["bsb", "BSB/CHSB ballari", bsb, N], ["gaps", "To'ldirilmagan dars", gaps, 0], ["anl", "Tahlil qilinmagan", anl, 0]];
+    const T = [["cb", "Chorak baholari", cb, N], ["bsb", "BSB/CHSB ballari", bsb, N], ["gaps", "Mavzusiz dars", gaps, 0], ["anl", "Tahlil qilinmagan", anl, 0]];
     const tl = ([k, t, a, b]) => { const l = b ? lvl(a, b) : a ? "warn" : "ok";
       return `<button type="button" class="bt-tile ${l}${tile === k ? " on" : ""}" data-btlt="${k}" aria-pressed="${tile === k}"><small>${t}</small><b>${b ? `${a}<span> / ${b}</span>` : a || "✓"}</b>${b ? `<span class="bt-bar"><i style="width:${pct(a, b)}%"></i></span>` : `<small>${a ? (k === "gaps" ? "yo'qlama yoki mavzu yo'q" : "Summativ ish") : "hammasi bajarilgan"}</small>`}</button>`; };
     const nx = M.next || (M.q < 4 ? qRange(M.q + 1) : null);
@@ -126,7 +126,7 @@ const BTL = (() => {
     const hd = `<div class="bn-ch"><h2>Sinflar bo'yicha tayyorlik</h2><span class="bn-cnt ${left ? "warn" : "ok"}">${left ? `${left} ta sinfda kamchilik` : "✓ Tayyor"}</span></div>`;
     if (tel) return `<section class="card bt-ready">${hd}${L.map((x) => `<div class="bt-cr"><div class="bt-l1"><b class="bn-ell">${esc(label(x.c))}</b><small class="bn-mut">${x.n} o'q.</small>${btn(x)}</div>
       <div class="bt-l2"><div><small>CHORAK BAHOSI</small>${prog(x.cb, x.n)}</div><div><small>BSB/CHSB</small>${prog(x.bsb, x.n)}</div></div>
-      ${x.gaps || x.anl ? `<div class="bt-l3">${x.gaps ? `<span class="bn-chip warn">${x.gaps} dars to'ldirilmagan</span>` : ""}${x.anl ? `<span class="bn-chip warn">${x.anl} tahlil</span>` : ""}</div>` : ""}</div>`).join("")}</section>`;
+      ${x.gaps || x.anl ? `<div class="bt-l3">${x.gaps ? `<span class="bn-chip warn">${x.gaps} dars mavzusiz</span>` : ""}${x.anl ? `<span class="bn-chip warn">${x.anl} tahlil</span>` : ""}</div>` : ""}</div>`).join("")}</section>`;
     return `<section class="card bt-ready">${hd}<div class="bt-tw"><table class="bt-tbl"><thead><tr><th>Sinf</th><th>Chorak bahosi</th><th>BSB/CHSB ballari</th><th class="c">Darslar</th><th class="c">Tahlil</th><th></th></tr></thead><tbody>
       ${L.map((x) => `<tr class="${k && x.done ? "dim" : ""}"><td><b>${esc(label(x.c))}</b><small>${x.n} o'quvchi</small></td><td>${prog(x.cb, x.n)}</td><td>${prog(x.bsb, x.n)}</td><td class="c">${chip(x.gaps)}</td><td class="c">${chip(x.anl)}</td><td class="r">${btn(x)}</td></tr>`).join("")}</tbody></table></div>
       <div class="bt-note">Raqam: qo'yilganlar / jami o'quvchi. «Yakunlash» — shu sinfning chorak baholari sahifasini ochadi.</div></section>`;
@@ -186,9 +186,9 @@ const BTL = (() => {
     if (!M || M.k !== "arx") return T;
     const gaps = T.gaps.filter((x) => !ARX.dateLocked(x.d, x.c) && quarterOf(x.d)),   // ta'til kunidagi (hech qaysi chorakka kirmagan) darslar ham chiqmaydi
       an = ARX.lockedQ(T.an.q) ? {q: T.an.q, rows: []} : T.an;
-    return {...T, gaps, an, lk: lockedInfo(M), n: gaps.length + an.rows.length + T.qrows.length + T.ktr.length};
+    return {...T, gaps, an, lk: lockedInfo(M), n: (T.stale.length ? 1 : 0) + gaps.length + an.rows.length + T.qrows.length + T.ktr.length};
   }
-  const lockedRow = (M, lk) => lk ? `<div class="bt-lock"><span class="bt-li">🔒</span><span class="bt-tx"><b>${M.q}-chorakdan qolgan: ${[lk.g ? `${lk.g} ta dars` : "", lk.a ? `${lk.a} ta tahlil` : ""].filter(Boolean).join(", ")}</b><small>Chorak arxivlangan — o'zgartirish uchun vaqtincha oching.</small></span><button class="btn btn-sm" data-axopen="${M.q}">🔓 Ochish</button></div>` : "";
+  const lockedRow = (M, lk) => lk ? `<div class="bt-lock"><span class="bt-li">🔒</span><span class="bt-tx"><b>${M.q}-chorakdan qolgan: ${[lk.g ? `${lk.g} ta mavzusiz dars` : "", lk.a ? `${lk.a} ta tahlil` : ""].filter(Boolean).join(", ")}</b><small>Chorak arxivlangan — o'zgartirish uchun vaqtincha oching.</small></span><button class="btn btn-sm" data-axopen="${M.q}">🔓 Ochish</button></div>` : "";
 
   /* ───────── 3. Yangi chorak ───────── */
   function strip(M, tel) {

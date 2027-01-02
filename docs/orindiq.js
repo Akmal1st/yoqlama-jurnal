@@ -324,34 +324,6 @@ const ORX = (() => {
     return done.then((v) => { render(); return v; });
   }
 
-  /* ───── darsda: xaritadan yo'qlama (avval holat, keyin joy) ───── */
-  let brush = "s";
-  // chet eldagilarga bugun belgi bo'lmasa — avtomatik CH
-  function autoCh(c) {
-    const t = todayIso(), away = awayNames(c); let n = 0;
-    c.students.forEach((s, si) => { if (away.has(s.name) && !(s.marks[t] || "") && putMark(c, si, t, "ch", true)) n++; });
-    return n;
-  }
-  function attHtml(c) {
-    const L = of(c), away = awayNames(c);
-    if (!L || !Object.keys(L.at).length) return `<div class="card vcol" style="gap:10px;align-items:flex-start"><b>Bu sinf uchun o'rindiq xaritasi hali tuzilmagan</b><div class="muted">Bir marta partalar bo'yicha joylashtiring — keyin yo'qlamani xaritadan bosib qilasiz.${siblings(c).length > 1 ? " Xarita sinfning barcha fanlari uchun bitta." : ""}</div><button class="btn btn-primary" data-seats>🪑 Xaritani tuzish</button></div>`;
-    const cnt = {}; c.students.forEach((_, i) => { const a = attOf(c, i); if (a) cnt[a] = (cnt[a] || 0) + 1; });
-    const placed = new Set(Object.values(L.at)), free = c.students.map((s, i) => [s, i]).filter(([s]) => !placed.has(s.name) && !away.has(s.name));
-    return `<div class="lbl" style="font-size:12.5px;font-weight:700;color:var(--ox-mut);margin:6px 0 5px">Holatni tanlang, so'ng kelmaganlarning joyini bosing (yana bossangiz — «Keldi»):</div>
-      <div class="ox-brush">${STATES.map(([k, nm, , ic]) => `<button type="button" class="${brush === k ? "on" : ""}" style="background:${col(k)}" data-oxbr="${k}">${I(ic)}${nm}<i>${cnt[k] || 0}</i></button>`).join("")}</div>
-      <div style="margin-top:8px">${mapHtml(c, L, {mode: "att", att: (i) => { const a = attOf(c, i); return a === "ch" ? "" : a; }})}</div>
-      ${awayHtml(c, away, true)}
-      ${free.length ? `<div class="ox-pool" style="margin-top:8px"><span class="lbl">Xaritada yo'q:</span>${free.map(([s, i]) => { const a = attOf(c, i); return `<button type="button" class="ox-chip" data-satt="${i}" ${a && STC[a] ? `style="background:var(--ox-${a}-t);border:2px solid ${col(a)}"` : ""}>${esc(s.name)}${a && STC[a] ? ` · ${STC[a][2]}` : ""}</button>`; }).join("")}</div>` : ""}`;
-  }
-  // set(si, v): o'quvchiga holat qo'yish (v = "" — keldi)
-  function attBind(m, c, set) {
-    m.querySelectorAll("[data-oxbr]").forEach((b) => b.onclick = () => { brush = b.dataset.oxbr; m.querySelectorAll("[data-oxbr]").forEach((x) => x.classList.toggle("on", x === b)); });
-    const tog = (si) => set(si, attOf(c, si) === brush ? "" : brush);
-    m.querySelectorAll(".ox-room [data-oxn]").forEach((b) => b.onclick = () => tog(+b.dataset.oxn));
-    m.querySelectorAll("[data-satt]").forEach((b) => b.onclick = () => tog(+b.dataset.satt));
-    const room = $(".ox-room", m); if (room) fitNames(room);
-  }
-
   /* ───── hisobot: A4 albom varaq, chop etish / PDF / Telegram ───── */
   function pageHtml(c, o) {
     const L = of(c), idx = new Map(c.students.map((s, i) => [s.name, i])), F = o.flip, ord = order(L, F), away = [...awayNames(c)].filter((n) => idx.has(n));
@@ -469,5 +441,5 @@ const ORX = (() => {
     m.querySelectorAll("[data-tgpdf]").forEach((b) => b.onclick = () => { if (!of(c)) return toast("Avval xaritani tuzing"); outTg(c, ho, b); });
   }
 
-  return {guessSex, sexOf, of, editor, report, attHtml, attBind, autoCh, awayNames, autoFill, pageHtml, hbBody, hbBind};
+  return {guessSex, sexOf, of, editor, report, awayNames, autoFill, pageHtml, hbBody, hbBind};
 })();
