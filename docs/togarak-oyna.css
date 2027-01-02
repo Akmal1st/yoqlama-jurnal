@@ -75,5 +75,8 @@
   .tpt .tgo .o-g.few{grid-template-columns:repeat(2,minmax(0,1fr))}.tpt .tgo .o-g.few button{font-size:15px;padding:0 10px}
   .tpt .g-dlg.tgo-d{gap:10px;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));max-height:98%}
 }
-@media (max-width:375px){.tpt .tgo .o-g:not(.few) button,.tpt .tgo-d .o-g button{font-size:12px;letter-spacing:-.35px;padding:0 4px}.tpt .tgo-d .o-g button{gap:0}}
-@media (max-width:340px){.tpt .o-hd h1{font-size:18px}.tpt .tgo .o-g:not(.few) button,.tpt .tgo-d .o-g button{font-size:11px}}
+/* w375, w340: «Yozuv o'lchami» hisobga olingan haqiqiy en (fit() qo'yadi); oynalar main tashqarisida, ular ekran eniga qaraydi */
+.tpt .tgo.w375 .o-g:not(.few) button{font-size:12px;letter-spacing:-.35px;padding:0 4px}
+.tpt .tgo.w340 .o-hd h1{font-size:18px}.tpt .tgo.w340 .o-g:not(.few) button{font-size:11px}
+@media (max-width:375px){.tpt .tgo-d .o-g button{font-size:12px;letter-spacing:-.35px;padding:0 4px;gap:0}}
+@media (max-width:340px){.tpt .tgo-d .o-g button{font-size:11px}}

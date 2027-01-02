@@ -3641,7 +3641,10 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
         // telefonda sahifa surilmaydi va hech bir tugma pastki panel ostida qolmaydi
         const fits = async (w) => { if (name !== "telefon") return; assert.deepEqual(await page.evaluate(() => { const o = [], tb = document.querySelector(".tabbar").getBoundingClientRect().top; if (document.documentElement.scrollHeight > innerHeight + 1) o.push("sahifa suriladi");
           for (const x of document.querySelectorAll(".tgo, .tgo *")) { if (x.tagName === "BUTTON" && x.getBoundingClientRect().bottom > tb + 1) o.push("panel ostida: " + x.textContent); if (/auto|scroll/.test(getComputedStyle(x).overflowY) && x.scrollHeight > x.clientHeight + 1) o.push("ichki surish: " + x.className); } return o; }), [], `${g}: ${w}`); };
-        const d = "2026-12-10"; await fits("bosh sahifa");
+        // «Yozuv o'lchami» kattalashtirilganda ham (Akmal, 2027-01-03: Telegram ichida pastki tugmalar panel ostida qolgan edi)
+        const big = async (w) => { if (name !== "telefon") return; const vp = page.viewportSize(); for (const [z, width, height] of [[115, 383, 739], [120, 360, 640]]) { await page.setViewportSize({width, height}); await page.evaluate((z) => { D.web.dz = {...D.web.dz, size: z}; applyTheme(); render(); }, z); await page.waitForTimeout(60); await fits(`${w}, yozuv ${z}%`); }
+          await page.setViewportSize(vp); await page.evaluate(() => { D.web.dz = {...D.web.dz, size: 100}; applyTheme(); render(); }); };
+        const d = "2026-12-10"; await fits("bosh sahifa"); await big("bosh sahifa");
         if (g === "Shaxmat") await page.evaluate(() => { const c = D.classes.find((x) => x.name === "Shaxmat"); c.gdays = [4]; save(); render(); });
         // «Hamma keldi» — bitta bosish, bekor qilish mumkin
         await page.click("[data-o=all]");
@@ -3649,7 +3652,7 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
         await page.click("[data-o=undo]");
         assert.equal(await C(`TGR.marked(c, "${d}") + "|" + c.dates.includes("${d}")`), "false|false");
         // kelmaganlar: 1 bosish sababsiz, 2 bosish sababli, 3 bosish keldi; «Tayyor»gacha yozilmaydi
-        await page.click(`[data-o=day][data-v='${d}']`); await fits("yo'qlama");
+        await page.click(`[data-o=day][data-v='${d}']`); await fits("yo'qlama"); await big("yo'qlama");
         const P = page.locator("[data-o=p]"); assert.equal(await P.count(), n);
         await P.nth(0).click(); await P.nth(0).click(); await P.nth(1).click(); for (let i = 0; i < 3; i++) await P.nth(2).click();
         assert.match(await page.textContent("[data-osum]"), new RegExp(`^${n - 2} keldi1 sababsiz, 1 sababli`));
