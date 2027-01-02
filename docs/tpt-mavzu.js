@@ -59,14 +59,6 @@ const TPTM = (() => {
   }
   const sTxt = (s) => s.h > 1 ? `${s.t} (${s.k + 1}/${s.h})` : s.t;
   // kun ro'yxati ustidagi mavzu qatori (Yo'qlama → Kun)
-  function dayStrip(c, d) {
-    if (!has(c)) return "";
-    const L = layout(c), m = L.map[d];
-    if (!m) return H.isLesson(c, d) && holi(d) ? `<div class="g-tpc off"><span class="g-tpn">Bayram</span><span class="g-tpt">Bu kun dam olish — mavzu keyingi darsga</span></div>` : "";
-    const lab = m.off ? "Dars bo'lmadi" : m.own ? "Boshqa mavzu" : `${m.n}-dars`;
-    const txt = m.off ? "Rejadagi mavzu keyingi darsga surildi" : m.own ? H.e(m.own) : H.e(sTxt(m.s));
-    return `<div class="g-tpc ${m.off ? "off" : m.own ? "own" : ""}"><span class="g-tpn g-num">${lab}${m.n ? ` / ${L.total}` : ""}</span><span class="g-tpt">${txt}</span><button class="g-btn sm ghost" type="button" data-tpe="${d}" aria-label="Mavzuni o'zgartirish">✎</button></div>`;
-  }
   // «Mavzular» bo'limi
   function planHtml(c) {
     if (!has(c)) return `<div class="g-card g-empty"><h2>Yillik mavzular rejasi kiritilmagan</h2>
@@ -743,5 +735,5 @@ const TPTM = (() => {
     H.qa("[data-tpe]", m).forEach((b) => b.onclick = () => dayDialog(c, b.dataset.tpe));
     H.qa("[data-tpf]", m).forEach((b) => b.onclick = () => { T.flt = b.dataset.tpf; H.draw(); });
   }
-  return {init: (h) => { H = h; }, allHtml, bindAll, _all: AL, parse, layout, has, tabHtml, homeNote, repData, summary, qPer, freshQ, openRep: (q) => { T.view = "rep"; T.rq = q; }, dayStrip, bind, quick, openDoc, printIt, sendIt, todayLine, topicOf, _state: T};
+  return {init: (h) => { H = h; }, allHtml, bindAll, _all: AL, parse, layout, has, tabHtml, homeNote, repData, summary, qPer, freshQ, openRep: (q) => { T.view = "rep"; T.rq = q; }, bind, quick, openDoc, printIt, sendIt, todayLine, topicOf, _state: T};
 })();

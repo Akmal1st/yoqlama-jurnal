@@ -3045,9 +3045,9 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       await page.fill("#g-n", "Ingliz tili A1");
       await page.fill(".g-pk .pc", "8"); await page.fill(".g-pk .ps", "400000");
       await page.click(".g-dlg [data-save]");
-      await page.waitForSelector("text=O'quvchi qo'shish");
+      await page.waitForSelector("text=Hali o'quvchi yo'q");
       // o'quvchi + birinchi to'lov
-      await page.click("[data-addst]"); await page.fill("#g-an", "Aziza Karimova"); await page.fill("#g-ap", "901234567");
+      await page.click("[data-o=add] >> nth=0"); await page.fill("#g-an", "Aziza Karimova"); await page.fill("#g-ap", "901234567");
       // qo'shilgan sana — o'z kalendarimizdan; ism va telefon saqlanib qoladi
       await page.click("#g-aj"); await page.click(".g-dlg [data-m='2026-10']"); await page.click(".g-dlg [data-day='2026-10-26']");
       await page.waitForSelector("#g-aj >> text=26 oktabr");
@@ -3057,14 +3057,17 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       await page.click(".g-dlg [data-how=Click]"); await page.click(".g-dlg [data-save]");
       const st = await page.evaluate(() => { const c = D.classes.find((x) => x.name === "Ingliz tili A1"), s = c.students[0]; return {kind: c.kind, days: c.gdays, phone: s.par.phone, joined: s.joined, pays: s.pays.map((p) => [p.sum, p.pk, p.how, p.d]), left: TPT.acct(c, s).left}; });
       assert.deepEqual(st, {kind: "paid", days: [1, 3, 5], phone: "+998901234567", joined: "2026-10-26", pays: [[400000, 8, "Click", "2026-11-02"]], left: 8});
-      // yo'qlama: bugun keldi → 7 dars qoladi; yana bosish — bekor
-      await page.click("[data-tab=att]");
-      await page.click("[data-came='0']");
-      assert.equal(await page.evaluate(() => { const c = D.classes.find((x) => x.name === "Ingliz tili A1"); return c.students[0].marks["2026-11-02"] + "|" + TPT.acct(c, c.students[0]).left; }), "ot|7");
-      await page.click("[data-came='0']");
-      assert.equal(await page.evaluate(() => TPT.acct(D.classes.find((x) => x.name === "Ingliz tili A1"), D.classes.find((x) => x.name === "Ingliz tili A1").students[0]).left), 8);
+      // yo'qlama: «Ha, 1 keldi» → 7 dars qoladi; «Bekor qilish» — 8
+      const left = () => page.evaluate(() => { const c = D.classes.find((x) => x.name === "Ingliz tili A1"), s = c.students[0]; return [s.marks["2026-11-02"] || "-", (s.abs || {})["2026-11-02"] || "-", TPT.acct(c, s).left].join("|"); });
+      await page.click("[data-o=back]"); await page.click("[data-o=all]"); assert.equal(await left(), "ot|-|7");
+      await page.click("[data-o=undo]"); assert.equal(await left(), "-|-|8");
+      // kelmagan: bitta bosish, yana bosish — keldi; hisobdan dars yechilmaydi
+      await page.click("[data-o=day][data-v='2026-11-02']"); await page.click("[data-o=p]");
+      assert.match(await page.textContent("[data-osum]"), /^0 keldi1 kelmadi/);
+      await page.click("[data-o=done]"); assert.equal(await left(), "-|sz|8"); assert.match(await page.textContent(".o-hero"), /Bugun 0 kishi keldi.*1 kishi kelmadi/);
+      await page.click("[data-o=undo]"); assert.equal(await left(), "-|-|8");
       // o'quvchi oynasi va to'lovlar tarixi
-      await page.click("[data-tab=stu]"); await page.click("[data-open='0']"); await page.waitForSelector(".g-drawer");
+      await page.click("[data-o=go][data-v=azo]"); await page.click("[data-o=card]"); await page.waitForSelector(".g-drawer");
       // o'quvchi kalendari: o'tgan kunni bosish — keldi, yana bosish — bekor; kelajak kunlar bosilmaydi
       await page.click(".g-drawer [data-cd='2026-11-02']");
       assert.equal(await page.evaluate(() => { const c = D.classes.find((x) => x.name === "Ingliz tili A1"); return c.students[0].marks["2026-11-02"] + "|" + TPT.acct(c, c.students[0]).left; }), "ot|7");
@@ -3075,37 +3078,28 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       await page.click(".g-drawer [data-cd='2026-10-30']"); await page.click(".g-drawer [data-m='2026-11']"); await page.click(".g-drawer [data-cd='2026-11-02']");
       assert.equal(await page.evaluate(() => Object.keys(D.classes.find((x) => x.name === "Ingliz tili A1").students[0].marks).length), 0);
       await page.keyboard.press("Escape");
-      // Yo'qlama → Kun: oylik kalendar doim ko'rinadi; kelajak kun bosilmaydi; oldingi oyga o'tib kun tanlanadi
-      await page.click("[data-tab=att]"); await page.waitForSelector(".g-mcal");
-      assert.ok(await page.locator(".g-mcal [data-pick='2026-11-03']").isDisabled());
-      await page.click("[data-mo='-1']"); await page.click(".g-mcal [data-pick='2026-10-28']");
-      await page.waitForSelector(".g-dc.sel[data-pick='2026-10-28']");
-      await page.click("[data-came='0']");
-      assert.equal(await page.evaluate(() => D.classes.find((x) => x.name === "Ingliz tili A1").students[0].marks["2026-10-28"]), "ot");
-      await page.waitForSelector(".g-dc.sel[data-pick='2026-10-28'] >> text=1/1");
-      // Oy jadvali: katak bosilsa keldi / bekor; jadvaldan tashqari kun (shanba) ham bosilgan bo'lsa ustun bo'lib chiqadi
-      await page.click("[data-av=grid]"); await page.waitForSelector(".g-mtab");
-      assert.equal(await page.getAttribute("[data-cell='0|2026-10-28']", "aria-pressed"), "true");
-      await page.click("[data-cell='0|2026-10-28']"); await page.click("[data-cell='0|2026-10-30']");
-      assert.equal(await page.evaluate(() => Object.keys(D.classes.find((x) => x.name === "Ingliz tili A1").students[0].marks).join(",")), "2026-10-30");
-      assert.equal(await page.locator("[data-cell='0|2026-10-31']").count(), 0);
-      await page.click("[data-cell='0|2026-10-30']");
-      // qo'shilishdan oldingi kunlar: jadvalda katak yo'q, kun ro'yxatida o'quvchi ko'rinmaydi
-      assert.equal(await page.locator("[data-cell='0|2026-10-23']").count(), 0);
-      await page.click("[data-av=day]"); await page.click(".g-mcal [data-pick='2026-10-23']");
-      assert.equal(await page.locator("[data-came='0']").count(), 0);
-      await page.click(".g-mcal [data-pick='2026-10-26']"); await page.waitForSelector("[data-came='0']");
-      await page.click("[data-av=grid]");
+      // Darslar: kelajak dars yo'qlamaga ochilmaydi; oldingi oydagi darsga o'tib belgilanadi
+      await page.click("[data-o=back]"); await page.click("[data-o=go][data-v=dars]");
+      assert.equal(await page.locator("[data-o=day][data-v='2026-11-04']").count(), 0);
+      await page.click("[data-o=mo][data-v='-1']"); await page.click("[data-o=day][data-v='2026-10-28']"); await page.click("[data-o=done]");
+      assert.equal(await page.evaluate(() => Object.keys(D.classes.find((x) => x.name === "Ingliz tili A1").students[0].marks).join(",")), "2026-10-28");
+      assert.match(await page.textContent("[data-o=day][data-v='2026-10-28']"), /1\/1/);
+      // qo'shilishdan oldingi kun (kalendardan) ro'yxatida o'quvchi ko'rinmaydi
+      await page.click("[data-o=cal]"); await page.click(".g-dlg [data-day='2026-10-23']");
+      await page.waitForSelector("text=Bu kunda o'quvchi bo'lmagan"); await page.click("[data-o=back]"); await page.click("[data-o=back]");
+      // Davomat: ✓ va qolgan darslar soni
+      await page.click("[data-o=go][data-v=oy]"); await page.click("[data-o=mo][data-v='-1']");
+      assert.match(await page.textContent(".o-mt tbody tr"), /^Aziza Karimova.*✓.*7$/);
       const ov = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      assert.ok(ov <= 1, `oy jadvali sahifani ${ov}px kengaytirdi`);
-      await page.click("[data-av=day]");
+      assert.ok(ov <= 1, `davomat jadvali sahifani ${ov}px kengaytirdi`);
+      await page.click("[data-o=back]");
       // to'lov oynasida «Boshqa kun» ham shu kalendar: tanlansa to'lov oynasiga qaytadi
-      await page.click("[data-tab=pay]"); await page.click("[data-payfor='-1']"); await page.click("#g-pd");
+      await page.click("[data-o=go][data-v=tol]"); await page.click("[data-o=pay]"); await page.click("#g-pd");
       await page.click(".g-dlg [data-day='2026-11-01']"); await page.waitForSelector("#g-pd.on >> text=1 noyabr");
       await page.click("#g-pd"); await page.click(".g-dlg [data-back]"); await page.waitForSelector("#g-pd.on");
       await page.keyboard.press("Escape");
-      await page.click("[data-tab=stu]");
-      await page.click("[data-tab=pay]"); await page.waitForSelector(".g-tw table");
+      assert.match(await page.textContent("[data-osum]"), /400 000 so'm/);
+      await page.click("[data-o=go][data-v=tar]"); await page.waitForSelector(".g-tw table");
       // saqlangan faylda qoladi
       const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("yoqlama_jurnal")).classes.find((x) => x.name === "Ingliz tili A1").students[0].pays.length);
       assert.equal(saved, 1);
@@ -3512,8 +3506,7 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       await page.click(`${name === "telefon" ? ".tabbar" : ".side"} [data-go=groups]`);
       await page.waitForSelector(".tpt .g-gcard");
       await page.click(".g-gcard:has-text('Katta guruh')");
-      await page.click("[data-tab=top]");
-      await page.waitForSelector("text=Yillik mavzular rejasi kiritilmagan");
+      await page.click("[data-o=go][data-v=dars]"); await page.waitForSelector("text=Mavzusi yozilmagan");
       // reja: 2-mavzu 2 dars; 2-noyabrdan (dushanba) boshlanadi
       await page.click("[data-tpl]");
       await page.fill("#g-tt", "1. Tanishuv\nPresent Simple | 2\nTakrorlash");
@@ -3524,24 +3517,25 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       await page.click(".g-dlg [data-save]");
       const lay = () => page.evaluate(() => { const c = D.classes.find((x) => x.name === "Katta guruh"); return TPTM.layout(c).rows.map((r) => r.d + ":" + (r.n || r.own)).join(","); });
       assert.equal(await lay(), "2026-11-02:1,2026-11-04:2,2026-11-06:3,2026-11-09:4");
-      assert.equal(await page.textContent(".g-tnext b"), "2. Present Simple (1/2)");
+      await page.click("[data-o=go][data-v=rep]"); assert.equal(await page.textContent(".g-tnext b"), "2. Present Simple (1/2)");
       // 4-noyabr «Dars bo'lmadi» — mavzular bir darsga suriladi
       await page.click("[data-tpf=all]");
       await page.click("[data-tpe='2026-11-04']");
       await page.click("[data-tk=off]"); await page.click(".g-dlg [data-save]");
       assert.equal(await lay(), "2026-11-02:1,2026-11-06:2,2026-11-09:3,2026-11-11:4");
-      // Yo'qlama → Kun: shu kun mavzusi ko'rinadi; sahifa telefonda yon tomonga siljimaydi
-      await page.click("[data-tab=att]");
-      await page.click("[data-pick='2026-11-02']");
-      assert.match(await page.textContent(".g-tpc"), /1-dars \/ 4.*Tanishuv/);
+      // Darslar: kun mavzusi va nechta kelgani ko'rinadi; sahifa telefonda yon tomonga siljimaydi
+      await page.click("[data-o=back]");
+      assert.match(await page.textContent("[data-o=day][data-v='2026-11-02']"), /Tanishuv.*30\/36/);
+      assert.match(await page.textContent("[data-tpe='2026-11-04']"), /Dars bo'lmadi/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       // saqlanib, qayta yuklangandan keyin ham bor
       // yangilangandan keyin ham o'sha guruh ochiq qoladi
-      await page.reload(); await page.waitForSelector(".tpt [data-home]");
+      await page.reload(); await page.waitForSelector(".tgo");
       assert.deepEqual(await page.evaluate(() => [S.page, D.classes[TPT._state.gi].name]), ["groups", "Katta guruh"]);
       assert.equal(await page.evaluate(() => { const c = D.classes.find((x) => x.name === "Katta guruh"); return [c.gplan.topics.length, c.gplan.start, JSON.stringify(c.gtop)].join("|"); }), '3|2026-11-02|{"2026-11-04":{"off":true}}');
       // 18 o'quvchili to'garak: «Boshqa mavzu» kuni rejadan mavzu olmaydi
       await page.click(`${name === "telefon" ? ".tabbar" : ".side"} [data-go=groups]`);
+      if (await page.locator("[data-o=back]").count()) await page.click("[data-o=back]");
       await page.click("[data-home]");
       await page.click(".g-gcard:has-text('Kichik guruh')");
       await page.click("[data-o=go][data-v=dars]");
@@ -3905,7 +3899,7 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       // 36 o'quvchili guruh: o'quvchi hisoboti va yillik hisobot, «Yashil» dizaynda
       await page.click("[data-o=back]"); await page.click("[data-o=back]"); await page.click("[data-home]");
       await page.click(".g-gcard:has-text('Katta guruh')");
-      await page.click("[data-tab=top]");
+      await page.click("[data-o=go][data-v=dars]"); await page.click("[data-o=go][data-v=rep]");
       await page.click("[data-tpv=rep]");
       await page.click("[data-tprk=st]");
       await page.click("[data-tpst='nv']", {timeout: 1500}).catch(() => {});
@@ -3914,7 +3908,7 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       await page.waitForSelector(".g-a4yr, .g-a4flow");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       // umumiy hisobot: ikkala guruh
-      await page.click("[data-home]");
+      await page.click("[data-o=back]"); await page.click("[data-o=back]"); await page.click("[data-home]");
       await page.click("[data-allrep]");
       await page.click("[data-tprv=scr]");
       assert.equal(await page.locator("[data-allg]").count(), 2);
@@ -6714,10 +6708,12 @@ test("Telefon ko'rinishi: bo'limlar ekranga sig'adi, hech narsa kesilmaydi va us
       // dars: ikki tugma bir qatorda
       await page.evaluate(() => { const c = D.classes[0], t = todayIso(); if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); } startLesson(0); }); await page.waitForSelector("[data-call]"); await fits("dars");
       assert.equal(...await page.evaluate(() => ["[data-call]", "[data-grp]"].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().top))), `${tag}: dars tugmalari alohida qatorda`);
-      // pullik guruh kuni: kartalar sahifadan chiqmaydi, ismlar to'liq
-      await page.click(".tabbar [data-go=groups]"); await page.click(".g-gcard"); await page.waitForSelector(".g-who");
-      const g = await page.evaluate(() => { const m = document.querySelector(".g-dayv").getBoundingClientRect().right; return [...document.querySelectorAll(".g-dayv .g-card,.g-dayv .g-who,.g-who .g-nm b")].filter((e) => e.getBoundingClientRect().right > m + 1 || e.scrollWidth > e.clientWidth + 1 && e.tagName === "B" && getComputedStyle(e).display !== "inline").map((e) => e.className || e.textContent); });
-      assert.deepEqual(g, [], `${tag}: guruh kunida sig'magan joy`);
+      // pullik guruh: har bir sahifa bitta ekranga sig'adi, tugma va ismlar pastki panel ostida qolmaydi
+      await page.click(".tabbar [data-go=groups]"); await page.click(".g-gcard"); await page.waitForSelector(".tgo");
+      const one = async (w) => assert.deepEqual(await page.evaluate(() => { const o = [], tb = document.querySelector(".tabbar").getBoundingClientRect().top, de = document.documentElement; if (de.scrollHeight > innerHeight + 1 || de.scrollWidth > innerWidth + 1) o.push("sahifa suriladi");
+        for (const x of document.querySelectorAll(".tgo, .tgo *")) { if (x.tagName === "BUTTON" && x.getBoundingClientRect().bottom > tb + 1) o.push("panel ostida: " + x.textContent); if (/auto|scroll/.test(getComputedStyle(x).overflowY) && x.scrollHeight > x.clientHeight + 1) o.push("ichki surish: " + x.className); } return o; }), [], `${tag}: pullik guruh, ${w}`);
+      await one("bosh sahifa"); await page.click("[data-o=go][data-v=dars]"); await one("darslar"); await page.locator("[data-o=day]").first().click(); await one("yo'qlama"); assert.equal(await page.locator("[data-o=p]").count(), n); await page.click("[data-o=back]"); await page.click("[data-o=back]");
+      for (const k of ["azo", "oy", "tol"]) { await page.click(`[data-o=go][data-v=${k}]`); await one(k); await page.click("[data-o=back]"); }
       // hisobot choragi: matn kesilmaydi
       await page.evaluate(() => { D.settings.quarters[3] = ["", ""]; S.rep.kind = "cmp"; go("reports"); }); await page.click("[data-hk=per]"); await page.waitForSelector(".hb-qt");
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".hb-qt small")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), [], `${tag}: chorak katagi matni kesilgan`);

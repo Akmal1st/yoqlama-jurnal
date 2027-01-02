@@ -76,10 +76,10 @@ const TPT = (() => {
     allOf: (c) => allOf(c), inG: (s, d) => inG(s, d), since: (s) => since(s), actOn: (c, d) => actOn(c, d), cntOn: (c, d) => cntOn(c, d), save: () => save(), draw: () => draw(), toast: (x) => toast(x)});
   TGO.init({e, q, qa, pd, iso, dm, wdOf, WDS, WL, MN, TIMES, today, sched, timeOf, daysOf: (c) => daysOf(c), lessonDay, holi, monthDays: (m) => monthDays(m), shiftM: (m, k) => shiftM(m, k), groups,
     allOf: (c) => allOf(c), offOf: (c) => offOf(c), inG: (s, d) => inG(s, d), actOn: (c, d) => actOn(c, d), cntOn: (c, d) => cntOn(c, d), attPct: (c, s) => attPct(c, s), setClub: (...a) => setClub(...a), schoolCls: () => schoolCls(),
-    openLayer: (...a) => openLayer(...a), closeLayer: () => closeLayer(), hdr: (t) => hdr(t), dayPicker: (o) => dayPicker(o), setDialog: (n) => setDialog(n), studentCard: (i) => studentCard(i), removeStu: (c, s) => removeStu(c, s),
+    openLayer: (...a) => openLayer(...a), closeLayer: () => closeLayer(), hdr: (t) => hdr(t), dayPicker: (o) => dayPicker(o), setDialog: (n) => setDialog(n), studentCard: (i) => studentCard(i), studentDialog: (i) => studentDialog(i), payDialog: (i) => payDialog(i), payHtml: (c) => payHtml(c), acct, som, subTxt: (c, s) => subTxt(c, s), since: (s) => since(s), removeStu: (c, s) => removeStu(c, s),
     openGroup: (i, t) => openGroup(i, t), save: () => save(), draw: () => draw(), toast: (x) => toast(x), get T() { return T; }});
   TGRP.init({e, q, qa, pd, today, openLayer: (...a) => openLayer(...a), save: () => save(), toast: (x) => toast(x)});
-  const T = {scr: "home", gi: -1, tab: "att", day: "", mo: "", av: "day", flt: "all", arch: false};
+  const T = {scr: "home", gi: -1, tab: "att", day: "", mo: "", arch: false};
   const G = () => D.classes[T.gi];
 
   function statusPill(c, s) {
@@ -92,14 +92,6 @@ const TPT = (() => {
     return `<span class="g-pill p-ok">${a.left} dars qoldi</span>`;
   }
   const subTxt = (c, s) => { const a = acct(c, s); if (!a.k) return "paket yo'q"; if (a.left < 0) return `qarz ${-a.left} dars`; if (a.left === 0) return "to'lov vaqti"; return `${a.left} dars qoldi`; };
-  // joriy paket: nechtasi ishlatilgan (to'langan darslar ichida)
-  function inPack(a) { const n = a.k.n; if (a.left < 0) return {used: n, over: -a.left}; const rest = a.left > 0 ? (a.left % n || n) : 0; return {used: n - rest, over: 0}; }
-  function dots(a) {
-    const n = a.k.n, p = inPack(a); let h = "";
-    for (let i = 0; i < n; i++) h += `<i class="${i < p.used ? "u" : ""}"></i>`;
-    for (let i = 0; i < Math.min(p.over, 30); i++) h += `<i class="o"></i>`;
-    return `<div class="g-dots" aria-hidden="true">${h}</div>`;
-  }
 
   /* ── 1. ro'yxat ── */
   function homeHtml() {
@@ -129,21 +121,7 @@ const TPT = (() => {
   }
 
   /* ── 2. guruh ── */
-  function groupHtml() {
-    const c = G(), paid = c.kind === "paid";
-    if (c.kind === "club") return TGO.html(c);   // to'garak — o'z oynasi (togarak-oyna.js)
-    const tabs = [["att", "Yo'qlama"], ["stu", "O'quvchilar"]].concat(paid ? [["pay", "To'lovlar"]] : [], [["top", "Mavzular"]]);
-    if (!tabs.some(([k]) => k === T.tab)) T.tab = "att";
-    return `<div class="g-head"><div class="g-t">
-      <button class="g-back" type="button" data-home>‹ Guruhlar</button>
-      <h1>${e(c.name)}</h1>
-      <div class="g-row" style="gap:6px">${paid ? `<span class="g-pill p-acc">Pullik</span>` : `<span class="g-pill p-club">To'garak</span>`}${c.garch ? `<span class="g-pill p-warn">Arxivda</span>` : ""}<span class="g-pill p-mut">${e(sched(c))}</span><span class="g-pill p-mut">${c.students.length} o'quvchi</span>
-      ${paid ? (c.packs || []).map((p) => `<span class="g-pill p-mut">${e(p.name)} — ${som(p.sum)}</span>`).join("") : ""}</div></div>
-      <button class="g-btn" type="button" data-set>Guruh sozlamalari</button></div>
-    <div class="g-row"><div class="g-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${T.tab === k}" data-tab="${k}" class="${T.tab === k ? "on" : ""}">${t}</button>`).join("")}</div>
-      ${T.tab === "att" && c.students.length ? `<span class="g-sp"></span><div class="g-seg" role="group" aria-label="Ko'rinish"><button type="button" data-av="day" class="${T.av !== "grid" ? "on" : ""}">Kun</button><button type="button" data-av="grid" class="${T.av === "grid" ? "on" : ""}">Oy jadvali</button></div>` : ""}</div>
-    ${T.tab === "att" ? attHtml(c) : T.tab === "stu" ? stuHtml(c) : T.tab === "top" ? TPTM.tabHtml(c) : payHtml(c)}`;
-  }
+  const groupHtml = () => TGO.html(G());   // ikkala tur ham bitta oynada (togarak-oyna.js)
   // o'quvchi guruhda qaysi kundan bor: qo'shilgan sana (s.joined) yoki birinchi kelgan kuni — qaysi biri oldin bo'lsa
   const since = (s) => { const f = Object.keys(s.marks || {}).filter((d) => s.marks[d] === "ot").sort()[0] || "", j = /^\d{4}-\d\d-\d\d$/.test(String(s.joined || "")) ? s.joined : ""; return j && f ? (f < j ? f : j) : j || f; };
   // guruhdan chiqarilgan a'zo (c.students_off, s.off_at) chiqarilgan kunigacha guruhda hisoblanadi — o'tgan darslar davomati o'zgarmaydi
@@ -159,77 +137,6 @@ const TPT = (() => {
   function lastLessons(c, n) { const o = [], ds = daysOf(c); if (!ds.length) return o; const x = pd(today()); for (let i = 0; i < 120 && o.length < n; i++) { if (ds.includes(x.getDay()) && !holi(iso(x))) o.push(iso(x)); x.setDate(x.getDate() - 1); } return o; }
   // guruh ochilganda: bugun dars kuni bo'lmasa — oxirgi dars kuni
   const startDay = (c) => { const t = today(); return !daysOf(c).length || lessonDay(c, t) ? t : lastLessons(c, 1)[0] || t; };
-  const mnav = (mo) => `<button class="g-btn sm ghost" type="button" data-mo="-1" aria-label="Oldingi oy">‹</button><button class="g-btn sm ghost" type="button" data-mo="1" aria-label="Keyingi oy" ${shiftM(mo, 1) > today().slice(0, 7) ? "disabled" : ""}>›</button>`;
-  function attHtml(c) {
-    if (!c.students.length) return `<div class="g-card g-empty"><h2>Guruhda hali o'quvchi yo'q</h2><button class="g-btn pri" type="button" data-addst>＋ O'quvchi qo'shish</button></div>`;
-    if (!T.mo) T.mo = T.day.slice(0, 7);
-    return T.av === "grid" ? gridHtml(c) : dayHtml(c);
-  }
-  // Kun: oylik kalendar + tanlangan kun ro'yxati
-  function dayHtml(c) {
-    const d = T.day, t = today(), n = cntOn(c, d), mo = T.mo, ds = daysOf(c), f = pd(mo + "-01"), off = (f.getDay() + 6) % 7;
-    const mk = (x) => cntOn(c, x) > 0;
-    let cal = [1, 2, 3, 4, 5, 6, 0].map((w) => `<span class="h ${ds.includes(w) ? "ls" : ""}">${WDS[w]}</span>`).join("");
-    for (let i = 0; i < off; i++) cal += "<span></span>";
-    for (const x of monthDays(mo)) {
-      const k = cntOn(c, x), fut = x > t, l = lessonDay(c, x), na = actOn(c, x).length;
-      const cls = ["g-dc", l ? "les" : "", isLesson(c, x) && holi(x) ? "hol" : "", x === t ? "today" : "", fut ? "fut" : "", x === d ? "sel" : "", !fut && l && mk(x) ? "done" : "", !fut && l && !mk(x) && na && x !== t ? "miss" : ""].join(" ");
-      cal += `<button type="button" class="${cls}" ${fut ? "disabled" : ""} data-pick="${x}" aria-pressed="${x === d}" aria-label="${dm(x)}${k ? `, ${k} kishi keldi` : ""}"><b class="g-num">${+x.slice(8, 10)}</b><i class="g-num">${k ? k + "/" + na : ""}</i></button>`;
-    }
-    const miss = lastLessons(c, 4).filter((x) => x !== t && !mk(x) && actOn(c, x).length), act = c.students.map((s, si) => ({s, si})).filter(({s}) => inG(s, d)), gone = offOf(c).filter((s) => inG(s, d)), na = act.length + gone.length;
-    return `<div class="g-dayv">
-      <div class="g-card"><div class="g-mh"><h2>${MN[+mo.slice(5) - 1]} ${mo.slice(0, 4)}</h2>${mnav(mo)}</div>
-        <div class="g-mcal">${cal}</div>
-        <div class="g-legend" style="margin-top:10px"><span><i style="background:var(--g-soft)"></i>dars kuni</span><span><i style="background:var(--g-ok);border-radius:50%;width:8px;height:8px"></i>yo'qlama qilingan</span><span><i style="background:var(--g-warn);border-radius:50%;width:8px;height:8px"></i>dars bo'lgan, belgilanmagan</span>${monthDays(mo).some((x) => isLesson(c, x) && holi(x)) ? `<span><b style="color:var(--g-bad)">12</b> bayram — dars yo'q</span>` : ""}</div></div>
-      <div class="g-card g-dlist"><div class="g-daybar"><span class="g-d">${d === t ? "Bugun, " : ""}${dm(d)}, ${WL[wdOf(d)]}</span>
-        <span class="g-pill ${n ? "p-ok" : "p-mut"} g-num">Keldi: ${n} / ${na}</span>
-        ${act.length ? `<button class="g-btn sm" type="button" data-all>Hammasi keldi</button>` : ""}</div>
-        ${TPTM.dayStrip(c, d)}
-        ${lessonDay(c, d) || !ds.length ? "" : `<div class="g-note warn"><b>${isLesson(c, d) ? "Bu kun bayram (dam olish kuni)." : "Bu kun jadvalda dars yo'q."}</b> Belgilasangiz — qo'shimcha dars sifatida hisoblanadi.</div>`}
-        ${act.length ? "" : `<div class="g-muted">Bu kunda guruhda hali o'quvchi bo'lmagan. O'quvchilar guruhga qo'shilgan kunidan boshlab ko'rinadi.</div>`}
-        <div class="g-att">${act.map(({s, si}) => {
-          const on = (s.marks || {})[d] === "ot";
-          return `<button class="g-who ${on ? "on" : ""}" type="button" data-came="${si}" aria-pressed="${on}"><span class="g-box">✓</span>
-            <span class="g-nm"><b>${e(s.name)}</b><span>${c.kind === "paid" ? subTxt(c, s) : came(s).length + " marta kelgan"}</span></span></button>`;
-        }).join("")}</div>
-        ${gone.length ? `<span class="g-muted" style="font-size:12.5px">Keyinroq guruhdan chiqarilgan: ${gone.map((s) => `${e(s.name)} (${(s.marks || {})[d] === "ot" ? "keldi" : "kelmadi"})`).join(", ")}.</span>` : ""}
-        ${act.length < c.students.length ? `<span class="g-muted" style="font-size:12.5px">${c.students.length - act.length} o'quvchi bu kundan keyin qo'shilgan — ro'yxatda yo'q.</span>` : ""}
-        ${miss.length ? `<div class="g-row" style="gap:6px"><span class="g-muted" style="font-size:12.5px">Belgilanmagan darslar:</span>${miss.map((x) => `<button class="g-btn sm" type="button" data-pick="${x}">${dm(x)}</button>`).join("")}</div>` : ""}</div></div>`;
-  }
-  // Oy jadvali: o'quvchilar × dars kunlari (+ kimdir kelgan qo'shimcha kunlar)
-  function gridHtml(c) {
-    const t = today(), mo = T.mo, paid = c.kind === "paid";
-    const days = monthDays(mo).filter((x) => x <= t && (lessonDay(c, x) || cntOn(c, x) || !daysOf(c).length) && actOn(c, x).length);
-    return `<div class="g-card" style="padding:12px 16px;display:flex;flex-direction:column;gap:4px"><div class="g-mh" style="margin:0"><h2>${MN[+mo.slice(5) - 1]} ${mo.slice(0, 4)} — oylik jadval</h2>${mnav(mo)}</div>
-      <span class="g-muted" style="font-size:13px;line-height:1.4">Har bir katak — bitta dars kuni. Bosish: keldi, yana bosish: bekor. Sariq sarlavha — jadvaldan tashqari qo'shimcha dars. «·» — o'quvchi hali guruhga qo'shilmagan.</span></div>
-    ${days.length ? `<div class="g-tw"><table class="g-mtab"><thead><tr><th class="nm">O'quvchi</th>${days.map((x) => `<th class="${lessonDay(c, x) ? "" : "ex"} ${x === t ? "td" : ""}" ${TPTM.has(c) ? `title="${e(TPTM.topicOf(c, x))}"` : ""}>${WDS[wdOf(x)]}<b class="g-num">${+x.slice(8, 10)}</b></th>`).join("")}<th class="r">Oyda</th>${paid ? `<th class="r">Qoldiq</th>` : ""}</tr></thead>
-      <tbody>${c.students.map((s, si) => {
-        const a = paid ? acct(c, s) : null;
-        return `<tr><td class="nm">${e(s.name)}</td>${days.map((x) => { const on = (s.marks || {})[x] === "ot"; if (!inG(s, x)) return `<td><span class="g-pre" title="${e(s.name)} ${dm(since(s))} dan guruhda">·</span></td>`;
-          return `<td><button type="button" class="g-cell ${on ? "on" : ""}" data-cell="${si}|${x}" aria-pressed="${on}" aria-label="${e(s.name)}, ${dm(x)}"><span>✓</span></button></td>`; }).join("")}
-          <td class="r g-num"><b>${days.filter((x) => (s.marks || {})[x] === "ot").length}</b></td>${paid ? `<td class="r g-num"><b style="color:${!a.k ? "var(--g-muted)" : a.left < 0 ? "var(--g-bad)" : a.left <= 1 ? "var(--g-warn)" : "var(--g-ok)"}">${a.k ? (a.left > 0 ? "+" : "") + a.left : "—"}</b></td>` : ""}</tr>`;
-      }).join("")}</tbody>
-      <tfoot><tr><td class="nm">Keldi</td>${days.map((x) => `<td class="g-num">${cntOn(c, x)}/${actOn(c, x).length}</td>`).join("")}<td></td>${paid ? "<td></td>" : ""}</tr></tfoot></table></div>` : `<div class="g-card g-muted">Bu oyda guruhda o'quvchi bo'lgan dars kuni yo'q.</div>`}
-    <div><button class="g-btn sm" type="button" data-av="day">＋ Qo'shimcha dars kuni (kalendardan)</button></div>`;
-  }
-  function stuHtml(c) {
-    const paid = c.kind === "paid", mo = today().slice(0, 7);
-    let list = c.students.map((s, si) => ({s, si}));
-    if (paid && T.flt === "due") list = list.filter(({s}) => acct(c, s).due);
-    return `<div class="g-row">
-      ${paid ? `<div class="g-seg"><button type="button" data-flt="all" class="${T.flt === "all" ? "on" : ""}">Hammasi</button><button type="button" data-flt="due" class="${T.flt === "due" ? "on" : ""}">To'lashi kerak</button></div>` : ""}
-      <span class="g-sp"></span><button class="g-btn" type="button" data-addst>＋ O'quvchi qo'shish</button></div>
-    <div class="g-slist">${list.map(({s, si}) => {
-      const a = paid ? acct(c, s) : null;
-      return `<div class="g-srow">
-        <button class="g-nmb" type="button" data-open="${si}"><span class="g-av" style="${avs(s.name)}">${e(ini(s.name))}</span><span style="min-width:0"><b>${e(s.name)}</b><small>${paid ? (a.k ? e(a.k.name) + " paketi" : "paket yo'q") : "a'zo"}</small></span></button>
-        <div class="g-prog">${paid && a.k ? `<div class="g-lab"><span>Joriy paket</span><span class="g-num">${inPack(a).used} / ${a.k.n}</span></div>${dots(a)}` : `<div class="g-lab"><span>${MN[+mo.slice(5) - 1]}da kelgan</span><span class="g-num">${came(s).filter((d) => d.startsWith(mo)).length} kun</span></div>`}</div>
-        <div class="g-st">${statusPill(c, s)}</div>
-        <div class="g-act">${paid ? `<button class="g-btn sm ${a.due ? "pri" : ""}" type="button" data-payfor="${si}">To'lov</button>` : `<button class="g-btn sm" type="button" data-open="${si}">Ochish</button>`}</div></div>`;
-    }).join("") || `<div class="g-card g-muted">${c.students.length ? "Hamma to'lagan. Qarzdor yo'q." : "Guruhda hali o'quvchi yo'q."}</div>`}</div>
-    ${offOf(c).length ? `<button class="g-link" type="button" data-offl>Guruhdan chiqarilganlar (${offOf(c).length})</button>` : ""}
-    ${paid && c.students.length ? `<div class="g-legend"><span><i style="background:var(--g-acc)"></i>kelgan dars</span><span><i style="background:var(--g-soft);border:1px solid var(--g-line)"></i>to'langan, hali kelmagan</span><span><i style="background:var(--g-bad)"></i>to'lanmay kelgan (qarz)</span></div>` : ""}`;
-  }
   function payHtml(c) {
     const rows = c.students.flatMap((s, si) => (s.pays || []).map((p) => ({s, si, p}))).sort((a, b) => String(b.p.d).localeCompare(String(a.p.d)));
     const tot = rows.reduce((a, r) => a + (+r.p.sum || 0), 0);
@@ -347,7 +254,10 @@ const TPT = (() => {
   // to'garak a'zolari: sinfi, ota-ona arizasi, sardor (★), davomat — bitta ro'yxatda
   const schoolCls = () => D.classes.filter((x) => !isG(x) && x.students && x.students.length);
   function attPct(c, s) {
-    const P = TGR.period(c), t = today(); let n = 0, k = 0;
+    const t = today(); let n = 0, k = 0;
+    // pullik guruhda kelmagan kun alohida yozilmagan bo'lishi mumkin: yo'qlama qilingan kunlar sanaladi
+    if (c.kind === "paid") { const ds = new Set(); allOf(c).forEach((x) => Object.keys(Object.assign({}, x.marks, x.abs)).forEach((d) => d <= t && TGR.marked(c, d) && ds.add(d))); ds.forEach((d) => { if (inG(s, d)) { n++; if ((s.marks || {})[d] === "ot") k++; } }); return n ? Math.round(k / n * 100) + "%" : "—"; }
+    const P = TGR.period(c);
     for (const d of Object.keys(Object.assign({}, s.marks, s.abs))) if (d >= P.from && d <= t && inG(s, d)) { n++; if (s.marks && s.marks[d] === "ot") k++; }
     return n ? Math.round(k / n * 100) + "%" : "—";
   }
@@ -555,7 +465,7 @@ const TPT = (() => {
 
   /* ── chizish va bog'lash ── */
   let root = null;
-  function openGroup(ci, tab) { T.gi = ci; T.scr = "grp"; T.tab = tab || "att"; T.flt = "all"; T.day = startDay(D.classes[ci]); T.mo = T.day.slice(0, 7); if (prep(G())) save(); draw(); window.scrollTo(0, 0); }
+  function openGroup(ci, tab) { T.gi = ci; T.scr = "grp"; T.tab = tab || "att"; T.day = startDay(D.classes[ci]); T.mo = T.day.slice(0, 7); if (prep(G())) save(); draw(); window.scrollTo(0, 0); }
   function draw() { if (root && root.isConnected) paint(root); }
   function paint(m) {
     if (T.scr === "grp" && !isG(G())) T.scr = "home";
@@ -573,22 +483,12 @@ const TPT = (() => {
     qa("[data-new]", m).forEach((b) => b.onclick = () => setDialog(true));
     qa("[data-arch]", m).forEach((b) => b.onclick = () => { T.arch = b.dataset.arch === "1"; draw(); });
     const du = q("[data-due]", m); if (du) du.onclick = dueDialog;
-    const st = q("[data-set]", m); if (st) st.onclick = () => setDialog(false);
-    qa("[data-tab]", m).forEach((b) => b.onclick = () => { T.tab = b.dataset.tab; draw(); });
-    qa("[data-flt]", m).forEach((b) => b.onclick = () => { T.flt = b.dataset.flt; draw(); });
-    qa("[data-addst]", m).forEach((b) => b.onclick = () => studentDialog(null));
     qa("[data-offl]", m).forEach((b) => b.onclick = offDialog);
     qa("[data-open]", m).forEach((b) => b.onclick = () => studentCard(+b.dataset.open));
     qa("[data-payfor]", m).forEach((b) => b.onclick = () => payDialog(+b.dataset.payfor));
-    qa("[data-pick]", m).forEach((b) => b.onclick = () => { if (!b.dataset.pick) return; T.day = b.dataset.pick; T.mo = T.day.slice(0, 7); draw(); });
-    qa("[data-mo]", m).forEach((b) => b.onclick = () => { const x = shiftM(T.mo || today().slice(0, 7), +b.dataset.mo); if (x <= today().slice(0, 7)) { T.mo = x; draw(); } });
-    qa("[data-av]", m).forEach((b) => b.onclick = () => { T.av = b.dataset.av; draw(); });
-    qa("[data-cell]", m).forEach((b) => b.onclick = () => { const [si, d] = b.dataset.cell.split("|"), c = G(), s = c.students[+si]; if (!s) return; mark(c, s, d, (s.marks || {})[d] !== "ot"); save(); draw(); });
-    qa("[data-came]", m).forEach((b) => b.onclick = () => { const c = G(), s = c.students[+b.dataset.came]; mark(c, s, T.day, s.marks[T.day] !== "ot"); save(); draw(); });
     if (T.scr === "grp" && isG(G())) TPTM.bind(m, G());
-    if (T.scr === "grp" && isG(G()) && (T.tab === "top" || G().kind === "club")) TGRP.bind(m, G());
-    if (T.scr === "grp" && isG(G()) && G().kind === "club") TGO.bind(m, G());
-    qa("[data-all]", m).forEach((al) => al.onclick = () => { const c = G(); c.students.filter((s) => inG(s, T.day)).forEach((s) => mark(c, s, T.day, true)); save(); draw(); toast("Hammasi keldi deb belgilandi"); });
+    if (T.scr === "grp" && isG(G()) && G().kind === "club") TGRP.bind(m, G());
+    if (T.scr === "grp" && isG(G())) TGO.bind(m, G());
   }
   function setClub(c, s, d, v) { TGR.setSt(s, d, v); if (v === "c" && !c.dates.includes(d)) { c.dates.push(d); c.dates.sort(); } }
   function mark(c, s, d, on) {
@@ -606,7 +506,7 @@ const TPT = (() => {
   function leave() { closeLayer(); TGO.leave(); }
 
   // Telegram ilovasidagi «orqaga»: to'garak ichki sahifasidan bosh sahifasiga, undan guruhlar ro'yxatiga
-  function back() { if (T.scr === "home") return false; if (T.scr === "grp" && isG(G()) && G().kind === "club" && TGO.back()) return true; T.scr = "home"; draw(); return true; }
+  function back() { if (T.scr === "home") return false; if (T.scr === "grp" && isG(G()) && TGO.back()) return true; T.scr = "home"; draw(); return true; }
 
   return {page, leave, back, acct, came, prep, payLessons, daysOf, groups, _state: T};
 })();
