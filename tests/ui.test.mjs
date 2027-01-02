@@ -4990,7 +4990,7 @@ for (const [name, viewport, n] of [["kompyuter", {width: 1366, height: 800}, 36]
       const pts = (i) => page.evaluate((i) => { const c = D.classes[0]; return SMV.anOf(c, c.works[0]).rows[c.students[i].name]; }, i);
       // yangi BSB: har topshiriqning o'z maksimali — 5, 6, 5, 5, 4
       await page.click("[data-sma=new][data-v=bsb]"); await page.click('.sod [data-j="1"][data-d="1"]'); await page.click('.sod [data-j="4"][data-d="-1"]'); await fit("yangi ish");
-      assert.equal(await page.textContent("#smj"), "25"); await page.click(".sod [data-ok]");
+      assert.equal(await page.inputValue("#smj"), "25"); await page.click(".sod [data-ok]");
       assert.deepEqual(await page.evaluate(() => [D.classes[0].works[0].max, D.classes[0].analyses[0].max]), [25, [5, 6, 5, 5, 4]]);
       // panel: har ball bitta bosish, faqat butun ballar va shu topshiriq maksimaligacha
       await page.click("[data-sma=go1]"); await fit("panel");
@@ -5018,10 +5018,15 @@ for (const [name, viewport, n] of [["kompyuter", {width: 1366, height: 800}, 36]
       // tahlil: topshiriq bosilsa — qiynalganlar
       await page.click("[data-sma=tab][data-v=an]"); assert.match(await page.textContent(".so-fnd"), /Eng qiyini/); await page.click(".so-tq > button"); assert.ok(await page.locator(".so-tq .so-nm button").count() > 0); await fit("tahlil");
       // CHSB: to'g'ri javoblar, keyin katta A–D tugmalari
-      await page.click("[data-sma=new]"); await page.click(".modal .so-ty [data-v=chsb]"); await page.fill("#smn", "10"); await page.click('.sod [data-j="0"][data-d="1"]'); await page.click('.sod [data-j="1"][data-d="-1"]'); await page.click(".sod [data-ok]");
+      await page.click("[data-sma=new]"); await page.click(".modal .so-ty [data-v=chsb]"); await page.fill("#smn", "25");
+      // CHSB savol ballari kasr ham bo'ladi: 40 / 25 = 1,6; jami yozilsa teng bo'linadi; yozib yoki −/+ bilan (yarim ball)
+      assert.equal(await page.inputValue('.sod [data-m="24"]'), "1,6"); await page.fill("#smn", "30"); assert.deepEqual([await page.inputValue('.sod [data-m="0"]'), await page.inputValue("#smj")], ["1,33", "40"]);
+      await page.fill("#smn", "10"); await page.fill("#smj", "15"); assert.equal(await page.inputValue('.sod [data-m="9"]'), "1,5");
+      await page.fill('.sod [data-m="0"]', "2,25"); await page.click('.sod [data-j="1"][data-d="1"]'); await page.click('.sod [data-j="2"][data-d="-1"]'); await page.fill('.sod [data-m="3"]', "0"); await fit("yangi CHSB");
+      assert.equal(await page.inputValue("#smj"), "15,75"); await page.click(".sod [data-ok]"); assert.equal(await page.evaluate(() => D.classes[0].works[1].max), 15.75);
       await page.click("[data-sma=go1]"); for (const k of "ABCDABCDAB") await page.click(`#sop [data-sma=key][data-v=${k}]`);
       await page.click("[data-sma=go1]"); await fit("CHSB panel"); for (const k of "ABCDABCDAA") await page.click(`#sop [data-sma=p][data-v=${k}]`);
-      assert.deepEqual(await page.evaluate(() => { const t = D.classes[0].works[1].test; return [t.pts, t.key, t.ans.q0]; }), [[5, 3, 4, 4, 4, 4, 4, 4, 4, 4], "ABCDABCDAB", "ABCDABCDAA"]); assert.equal(await sc(0, 1), 36);
+      assert.deepEqual(await page.evaluate(() => { const t = D.classes[0].works[1].test; return [t.pts, t.key, t.ans.q0]; }), [[2.25, 2, 1, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5], "ABCDABCDAB", "ABCDABCDAA"]); assert.equal(await sc(0, 1), await page.evaluate(() => { const w = D.classes[0].works[1]; return testScore(w, w.test, w.test.ans.q0).score; }));
       await page.click(".so-pa [data-sma=x]"); await fit("CHSB jadvali");
       // arxivdagi chorak: bitta qatorli belgi, katak bosilsa o'zgarmaydi
       await page.clock.setFixedTime(new Date(2026, 11, 20, 10, 0)); await page.evaluate(() => { ARX.tick(); S.sq = 1; render(); });
