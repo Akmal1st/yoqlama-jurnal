@@ -12,8 +12,8 @@
 const TGO = (() => {
   let H = null;
   // mo — ochiq oy; ar — ariza belgilash holati; half — davomatning 1- yoki 2-yarmi; doc — tanlangan hujjat; dr — yo'qlama qoralamasi; undo — oxirgi saqlash
-  const S = {mo: "", ar: false, half: 0, doc: -1, dr: null, undo: null, ret: "bosh", wasOff: false, gi: -1};
-  const TABS = {bosh, yoq, dars, azo, oy, huj, jur, rep, tol, tar}, ONLY = {huj: "club", jur: "club", tol: "paid", tar: "paid"}, LONG = ["jur", "rep", "tar"];
+  const S = {mo: "", ar: false, half: 0, mh: -1, pg: 0, doc: -1, dr: null, undo: null, ret: "bosh", wasOff: false, gi: -1};
+  const TABS = {bosh, yoq, dars, azo, oy, huj, jur, rep, tol, tar, his}, ONLY = {huj: "club", jur: "club", tol: "paid", tar: "paid", his: "paid"}, LONG = ["jur", "rep"];
   const OLD = {att: "bosh", stu: "azo", top: "rep", set: "bosh", pay: "tol"};
   const LAB = {c: "keldi", sz: "sababsiz", sb: "sababli"}, SGN = {c: "✓", sz: "−", sb: "+"};
   const KSUB = {kel: "haftada 4 soat", mus: "haftada 2 soat"};
@@ -104,14 +104,16 @@ const TGO = (() => {
   /* ── 3. darslar ── */
   const mnav = (c, max) => { const min = per(c).from.slice(0, 7); return `<button class="o-b ic" type="button" data-o="mo" data-v="-1" aria-label="Oldingi oy" ${S.mo <= min ? "disabled" : ""}>‹</button><button class="o-b ic" type="button" data-o="mo" data-v="1" aria-label="Keyingi oy" ${S.mo >= max ? "disabled" : ""}>›</button>`; };
   const mname = () => H.MN[+S.mo.slice(5) - 1];
+  const HALF = ["1–15-kunlar", "16-kundan"];
+  const seg = (k, v, L) => `<div class="o-seg">${L.map((x, i) => `<button type="button" data-o="${k}" data-v="${i}" class="${v === i ? "on" : ""}" aria-pressed="${v === i}">${x}</button>`).join("")}</div>`;
   function dars(c) {
     const t = H.today(), P = per(c);
-    const ls = lessons(c, S.mo), n = ls.length, rows = ls.map((d) => {
+    const all = lessons(c, S.mo), sp = phone() && all.length > 15, mh = S.mh < 0 ? +(t > S.mo + "-15" && t.startsWith(S.mo)) : S.mh, ls = sp ? all.filter((d) => (d > S.mo + "-15") === !!mh) : all, n = ls.length, rows = ls.map((d) => {
       const off = isOff(c, d), mk = !off && TGR.marked(c, d), n = H.actOn(c, d).length, fut = d > t;
       return `<button type="button" class="${d === t ? "t" : ""}" ${fut || off ? `data-tpe="${d}"` : `data-o="day" data-v="${d}"`}><b class="g-num">${+d.slice(8)} <small>${H.WDS[H.wdOf(d)]}</small></b><span>${off ? "Dars bo'lmadi" : H.e(topic(c, d) || "Mavzusi yozilmagan")}</span>${fut || off || !n ? "" : mk ? `<em class="ok g-num">${H.cntOn(c, d)}/${n}</em>` : `<em class="wa">${d === t ? "Bugun" : "Belgilanmagan"}</em>`}</button>`;
     }).join("");
-    return head(mname(), "Darslar va mavzular", mnav(c, P.to.slice(0, 7))) + `<div class="o-box o-rs ${n > 10 ? "many" : ""}">${rows || `<p class="o-m o-pad">Bu oyda dars yo'q.</p>`}</div>
-      <div class="o-ft"><button class="o-b" type="button" data-o="cal">Boshqa kun</button><button class="o-b" type="button" data-tpl>Mavzular</button>${!TPTM.has(c) ? "" : isP(c) ? `<button class="o-b" type="button" data-o="go" data-v="rep">Hisobotlar</button>` : `<button class="o-b" type="button" data-tgrpa>SI prompt</button>`}</div>`;
+    return head(mname(), "Darslar va mavzular", mnav(c, P.to.slice(0, 7))) + `<div class="o-box o-rs ${n > 10 ? "many" : ""} ${n > 14 ? "two" : ""}">${rows || `<p class="o-m o-pad">Bu oyda dars yo'q.</p>`}</div>${sp ? seg("mh", mh, HALF) : ""}
+      <div class="o-ft"><button class="o-b" type="button" data-o="cal">Boshqa kun</button><button class="o-b" type="button" data-tpl>Mavzular</button>${!TPTM.has(c) ? "" : isP(c) ? `<button class="o-b" type="button" data-o="go" data-v="his">Hisobotlar</button>` : `<button class="o-b" type="button" data-tgrpa>SI prompt</button>`}</div>`;
   }
 
   /* ── 4. a'zolar ── */
@@ -137,12 +139,15 @@ const TGO = (() => {
 
   /* ── 5. davomat ── */
   function oy(c) {
-    const t = H.today(), ds = lessons(c, S.mo).filter((d) => d <= t && !isOff(c, d)), n = c.students.length, big = n > 18 && phone(), h = Math.ceil(n / 2);
-    const L = big ? (S.half ? c.students.slice(h) : c.students.slice(0, h)) : c.students;
-    const pd = isP(c);
-    return head(mname(), pd ? "✓ keldi, − kelmadi" : "✓ keldi, − sababsiz, + sababli", mnav(c, t.slice(0, 7))) + (n && ds.length ? `<div class="o-mt ${ds.length > 9 ? "wide" : ""}"><table><thead><tr><th>${Who(c)}</th>${ds.map((d) => `<th class="g-num">${+d.slice(8)}</th>`).join("")}<th>${pd ? "Qoldi" : "%"}</th></tr></thead><tbody>${L.map((s) => { const p = pd ? "" : H.attPct(c, s), a = pd ? H.acct(c, s) : null;
-      return `<tr><td><button type="button" data-o="${pd ? "card" : "st"}" data-v="${pd ? c.students.indexOf(s) : H.e(s.id)}">${H.e(s.name)}</button></td>${ds.map((d) => { const v = H.inG(s, d) ? stOf(c, s, d) : "x"; return `<td class="v-${v}">${SGN[v] || (v === "x" ? "·" : "")}</td>`; }).join("")}<td class="g-num ${pd ? (a.k && a.left < 0 ? "v-sz" : a.k && a.left <= 1 ? "v-sb" : "") : parseInt(p, 10) < 75 ? "v-sz" : ""}">${pd ? (a.k ? String(a.left).replace("-", "−") : "?") : p.replace("%", "")}</td></tr>`; }).join("")}</tbody></table></div>` : `<div class="o-box o-pad"><p class="o-m">Bu oyda hali dars o'tilmagan.</p></div>`) +
-      (big && ds.length ? `<div class="o-ft"><div class="o-seg">${[0, 1].map((k) => `<button type="button" data-o="half" data-v="${k}" class="${S.half === k ? "on" : ""}" aria-pressed="${S.half === k}">${k ? `${h + 1}–${n}` : `1–${h}`}</button>`).join("")}</div></div>` : "");
+    const t = H.today(), all = lessons(c, S.mo).filter((d) => d <= t && !isOff(c, d)), n = c.students.length, tel = phone(), big = n > 18, h = Math.ceil(n / 2), pd = isP(c);
+    // har kuni dars bo'lsa oy ikkiga bo'linadi; 18 tadan ko'p ism telefonda ikki qismda, kompyuterda yonma-yon ikki jadvalda
+    const sp = all.length > 15 && (tel || big), mh = S.mh < 0 ? +(all[all.length - 1] > S.mo + "-15") : S.mh, ds = sp ? all.filter((d) => (d > S.mo + "-15") === !!mh) : all;
+    const tab = (L) => `<div class="o-mt ${ds.length > 9 ? "wide" : ""}"><table><thead><tr><th>${Who(c)}</th>${ds.map((d) => `<th class="g-num">${+d.slice(8)}</th>`).join("")}<th>${pd ? "Qoldi" : "%"}</th></tr></thead><tbody>${L.map((s) => { const p = pd ? "" : H.attPct(c, s), a = pd ? H.acct(c, s) : null;
+      return `<tr><td><button type="button" data-o="${pd ? "card" : "st"}" data-v="${pd ? c.students.indexOf(s) : H.e(s.id)}">${H.e(s.name)}</button></td>${ds.map((d) => { const v = H.inG(s, d) ? stOf(c, s, d) : "x"; return `<td class="v-${v}">${SGN[v] || (v === "x" ? "·" : "")}</td>`; }).join("")}<td class="g-num ${pd ? (a.k && a.left < 0 ? "v-sz" : a.k && a.left <= 1 ? "v-sb" : "") : parseInt(p, 10) < 75 ? "v-sz" : ""}">${pd ? (a.k ? String(a.left).replace("-", "−") : "?") : p.replace("%", "")}</td></tr>`; }).join("")}</tbody></table></div>`;
+    const A = c.students.slice(0, h), B = c.students.slice(h);
+    return head(mname(), pd ? "✓ keldi, − kelmadi" : "✓ keldi, − sababsiz, + sababli", mnav(c, t.slice(0, 7))) +
+      (n && all.length ? (!big ? tab(c.students) : tel ? tab(S.half ? B : A) : `<div class="o-dbl">${tab(A)}${tab(B)}</div>`) : `<div class="o-box o-pad"><p class="o-m">Bu oyda hali dars o'tilmagan.</p></div>`) +
+      (n && all.length && (big && tel || sp) ? `<div class="o-ft">${big && tel ? seg("half", S.half, [`1–${h}`, `${h + 1}–${n}`]) : ""}${sp ? seg("mh", mh, HALF) : ""}</div>` : "");
   }
 
   /* ── 6. to'lovlar (pullik guruh) ── */
@@ -153,7 +158,14 @@ const TGO = (() => {
     return head("To'lovlar", B.due ? "Raqam: qolgan darslar" : "Qarzdor yo'q") + (L.length ? cells(c, "pay", L) : noStu(c)) +
       `<div class="o-ft"><div data-osum><b class="g-num">${H.som(sum)}</b><span class="o-m">${H.MN[+mo.slice(5) - 1]} tushumi</span></div><button class="o-b" type="button" data-o="go" data-v="tar">To'lovlar tarixi</button></div>`;
   }
-  function tar(c) { return head("To'lovlar tarixi", H.e(c.name)) + H.payHtml(c); }
+  // tarix: ekranga sig'adigan qism, ‹ › bilan varaqlanadi
+  function tar(c) {
+    const R = c.students.flatMap((s, i) => (s.pays || []).map((p) => ({s, i, p}))).sort((a, b) => String(b.p.d).localeCompare(String(a.p.d))), N = phone() ? 10 : 20, last = Math.max(0, Math.ceil(R.length / N) - 1);
+    S.pg = Math.min(S.pg, last); const L = R.slice(S.pg * N, S.pg * N + N), nav = (k, t, l, off) => `<button class="o-b ic" type="button" data-o="pg" data-v="${k}" aria-label="${l}" ${off ? "disabled" : ""}>${t}</button>`;
+    return head("To'lovlar tarixi", R.length ? `${S.pg * N + 1}–${S.pg * N + L.length}, jami ${R.length} ta` : "Hali to'lov yo'q", last ? nav(-1, "‹", "Yangiroq to'lovlar", !S.pg) + nav(1, "›", "Eskiroq to'lovlar", S.pg === last) : "") +
+      (R.length ? `<div class="o-box o-rs o-pays ${phone() || L.length < 11 ? "" : "two"}">${L.map(({s, i, p}) => `<button type="button" data-o="pcard" data-v="${i}"><b class="g-num">${p.d ? `${+p.d.slice(8)} <small>${H.MN[+p.d.slice(5, 7) - 1].slice(0, 3).toLowerCase()}</small>` : "—"}</b><span>${H.e(s.name)}<small>${H.payLessons(c, s, p)} dars${p.how ? " · " + H.e(p.how) : ""}</small></span><strong class="g-num">${H.som(p.sum)}</strong></button>`).join("")}</div>
+      <div class="o-ft"><div data-osum><b class="g-num">${H.som(R.reduce((a, x) => a + (+x.p.sum || 0), 0))}</b><span class="o-m">hammasi bo'lib</span></div></div>` : "");
+  }
 
   /* ── 7. jurnal ── */
   const DOC = [["Jurnal", "Birinchi bet, jadval o'zgarishlari, a'zolar, davomat, darslar hisobi"], ["Ish reja", "Mavzu, soat, o'tilgan sana"], ["Chorak hisoboti", "O'tilgan mavzular va xulosa"]];
@@ -163,12 +175,14 @@ const TGO = (() => {
       ["Rahbar, direktor, tasdiq sanasi", "yozish", `data-o="jad"`], ["Yillik mavzular", "kiritish", "data-tpl"], [`${um.length} ta dars belgilanmagan`, "belgilash", `data-o="day" data-v="${um[0] || ""}"`]]
       .filter((x, i) => !R[i][0] && !(i === 3 && !c.students.length));
     if (S.doc < 0) S.doc = fq ? 2 : 0;
-    const k = S.doc;
     return head("Jurnal", X.length ? `Tayyor bo'lishiga ${X.length} ta ish qoldi` : "Tayyor, chop etsa bo'ladi") + `<div class="o-box o-todo">${X.map((x) => `<button type="button" ${x[2]}><i>!</i><span>${x[0]}</span><small>${x[1]} ›</small></button>`).join("") || `<p class="y"><i>✓</i><span>Maktab talablari to'liq bajarilgan</span></p>`}</div>
-      <div class="o-box o-doc"><div class="o-seg">${DOC.map((d, i) => `<button type="button" data-o="doc" data-v="${i}" class="${k === i ? "on" : ""}" aria-pressed="${k === i}">${d[0]}</button>`).join("")}</div><p class="o-m">${k === 2 && fq ? `${fq}-chorak tugadi, hisoboti tayyor` : DOC[k][1]}.</p>
-      <div class="o-ft"><button class="o-b p" type="button" data-o="print">Chop etish</button><button class="o-b" type="button" data-o="pdf">PDF</button>${k ? "" : `<button class="o-b" type="button" data-o="xls">Excel</button>`}</div>
-      <div class="o-ft"><button class="o-b g" type="button" data-o="see">Ko'rish va sozlash</button><button class="o-b g" type="button" data-o="jad">Sardor va rahbar</button></div></div>`;
+      ${docBox(c, fq)}`;
   }
+  // hujjat tanlash va chop etish; pullik guruhda «Jurnal» yo'q (hisobotlar sahifasi)
+  const docBox = (c, fq) => { const k = S.doc, P = isP(c); return `<div class="o-box o-doc"><div class="o-seg">${DOC.map((d, i) => P && !i ? "" : `<button type="button" data-o="doc" data-v="${i}" class="${k === i ? "on" : ""}" aria-pressed="${k === i}">${d[0]}</button>`).join("")}</div><p class="o-m">${k === 2 && fq ? `${fq}-chorak tugadi, hisoboti tayyor` : DOC[k][1]}.</p>
+      <div class="o-ft"><button class="o-b p" type="button" data-o="print">Chop etish</button><button class="o-b" type="button" data-o="pdf">PDF</button>${k ? "" : `<button class="o-b" type="button" data-o="xls">Excel</button>`}</div>
+      <div class="o-ft"><button class="o-b g" type="button" data-o="see">Ko'rish va sozlash</button>${P ? "" : `<button class="o-b g" type="button" data-o="jad">Sardor va rahbar</button>`}</div></div>`; };
+  function his(c) { const fq = TPTM.freshQ(c); if (S.doc < 1) S.doc = 2; return head("Hisobotlar", "Mavzular bo'yicha") + docBox(c, fq); }
   function jur(c) { return head("To'garak jurnali", "A4 varaqlar") + TGR.jurHtml(c); }
   function rep(c) { return head("Mavzular va hisobotlar", H.e(c.name)) + TPTM.tabHtml(c); }
 
@@ -276,22 +290,25 @@ const TGO = (() => {
   function say(t) { const f = root && H.q("[data-osay]", root); if (!f) return; clearTimeout(sayT); const o = f.dataset.was || (f.dataset.was = f.textContent); f.textContent = "✓ " + t; f.classList.add("ok"); f.setAttribute("role", "status"); sayT = setTimeout(() => { if (f.isConnected) { f.textContent = o; f.classList.remove("ok"); } }, 3000); }
   const tabOf = () => { const t = OLD[H.T.tab] || H.T.tab, c = D.classes[H.T.gi]; return TABS[t] && (!ONLY[t] || c && ONLY[t] === c.kind) ? t : "bosh"; };
   function html(c) {
-    if (S.gi !== H.T.gi) { Object.assign(S, {gi: H.T.gi, mo: "", ar: false, half: 0, doc: -1}); }
+    if (S.gi !== H.T.gi) { Object.assign(S, {gi: H.T.gi, mo: "", ar: false, half: 0, mh: -1, pg: 0, doc: -1}); }
     H.T.tab = tabOf(); if (!S.mo) S.mo = H.today().slice(0, 7);
     if (H.T.tab === "yoq" && isOff(c, H.T.day) && !S.wasOff) { S.dr = null; H.T.tab = S.ret; }
     return `<div class="tgo p-${H.T.tab} ${LONG.includes(H.T.tab) ? "long" : ""}">${TABS[H.T.tab](c)}</div>`;
   }
-  // telefonda: sahifa balandligi = pastki panelning tepasi − sahifa boshi. «Yozuv o'lchami» (main zoom) tufayli px lar kattalashadi: shunga bo'lamiz
+  // sahifa balandligi = pastki panelning tepasi (kompyuterda oyna pasti) − sahifa boshi. «Yozuv o'lchami» (main zoom) tufayli px lar kattalashadi: shunga bo'lamiz
   function fit() {
-    const el = root && root.isConnected && H.q(".tgo", root), on = !!el && phone() && !el.classList.contains("long");
+    const el = root && root.isConnected && H.q(".tgo", root), on = !!el && !el.classList.contains("long"), tel = phone();
     document.body.classList.toggle("tgo-fit", on); if (!el) return;
     const mn = el.closest("main"), z = (mn && parseFloat(getComputedStyle(mn).zoom)) || 1;
     const size = (k) => { el.style.zoom = k === 1 ? "" : k; const w = innerWidth / z / k; el.classList.toggle("w375", w <= 375); el.classList.toggle("w340", w <= 340); };
     if (!on) { size(1); el.style.height = ""; return; }
-    const bar = document.querySelector(".tabbar"), end = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().top : innerHeight;
-    el.style.zoom = ""; const h = end - (el.getBoundingClientRect().top + scrollY) - 8;
+    // kompyuterda qatorlar haddan tashqari cho'zilmasin: qismning eng katta balandligi qatorlar soniga bog'liq
+    H.qa(".o-g,.o-rs,.o-mt", el).forEach((x) => { const n = x.matches(".o-mt") ? H.qa("tr", x).length : x.children.length, cols = x.matches(".o-g") ? getComputedStyle(x).gridTemplateColumns.split(" ").length : x.matches(".two") ? 2 : 1; x.style.setProperty("--r", Math.ceil(n / cols)); });
+    // panel tepada turishi ham mumkin (Dizayn → tugmalar joyi): unda oyna pastigacha
+    const bar = document.querySelector(".tabbar"), bt = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().top : innerHeight, end = bt > innerHeight / 2 ? bt : innerHeight;
+    el.style.zoom = ""; const h = end - (el.getBoundingClientRect().top + scrollY) - (tel ? 8 : 16);
     // kichik ekranda yirik yozuv sig'masa, yozuv faqat kerakli darajada (100% dan kichik emas) qaytariladi
-    const k = z > 1 ? Math.max(1 / z, Math.min(1, h / z / 560, innerWidth / z / 320)) : 1; size(k);
+    const k = z > 1 ? Math.max(1 / z, Math.min(1, h / z / (tel ? 560 : 520), innerWidth / z / 320)) : 1; size(k);
     el.style.height = Math.max(430, Math.floor(h / z / k)) + "px";
   }
   const refit = () => { if (root && root.isConnected && H.q(".tgo", root)) fit(); };
@@ -302,18 +319,18 @@ const TGO = (() => {
   function back() {
     const t = tabOf(); if (t === "bosh") return false;
     const sv = t === "yoq" && flush(); S.ar = false;
-    go(t === "yoq" ? S.ret : t === "tar" ? "tol" : t === "rep" && isP(D.classes[H.T.gi]) ? "dars" : t === "jur" || t === "rep" ? "huj" : "bosh"); if (sv) say("Yo'qlama saqlandi"); return true;
+    go(t === "yoq" ? S.ret : t === "tar" ? "tol" : t === "his" ? "dars" : t === "rep" && isP(D.classes[H.T.gi]) ? "his" : t === "jur" || t === "rep" ? "huj" : "bosh"); if (sv) say("Yo'qlama saqlandi"); return true;
   }
   function docOf(c) { if (S.doc && !TPTM.has(c)) { H.toast("Avval yillik mavzularni kiriting"); return null; } const o = S.doc ? TPTM.quick(c, S.doc === 1 ? "plan" : "q") : null; if (S.doc && !o) H.toast("Sozlamalarda choraklar sanasini kiriting"); return o; }
   const ACT = {
-    back, go: (c, v) => { S.mo = ""; S.ar = false; S.half = 0; S.doc = -1; go(v); }, set: (c) => isP(c) ? H.setDialog(false) : setD(c, {name: c.name, gk: TGR.kindOf(c), days: H.daysOf(c).slice(), time: H.timeOf(c) || "15:00", dur: +c.gdur || 90}),
-    card: (c, v) => H.studentCard(+v), pay: (c, v) => H.payDialog(+v), add: (c) => isP(c) ? H.studentDialog(null) : addD(c, {m: "", sel: new Map(), t: ""}), jad: (c) => jadD(c), arz: () => { S.ar = true; go("azo"); },
+    back, go: (c, v) => { S.mo = ""; S.ar = false; S.half = 0; S.mh = -1; S.pg = 0; S.doc = -1; go(v); }, set: (c) => isP(c) ? H.setDialog(false) : setD(c, {name: c.name, gk: TGR.kindOf(c), days: H.daysOf(c).slice(), time: H.timeOf(c) || "15:00", dur: +c.gdur || 90}),
+    card: (c, v) => H.studentCard(+v), pcard: (c, v) => H.studentCard(+v, "", "pay"), pg: (c, v) => { S.pg += +v; H.draw(); }, mh: (c, v) => { S.mh = +v; H.draw(); }, pay: (c, v) => H.payDialog(+v), add: (c) => isP(c) ? H.studentDialog(null) : addD(c, {m: "", sel: new Map(), t: ""}), jad: (c) => jadD(c), arz: () => { S.ar = true; go("azo"); },
     day: (c, v) => { S.ret = tabOf() === "yoq" ? S.ret : tabOf(); S.dr = null; S.wasOff = isOff(c, v); H.T.day = v; go("yoq"); },
     all: (c) => { commit(c, H.today(), () => "c"); H.draw(); }, undo: () => { undo(); H.draw(); },
     unoff: (c) => { const t = H.today(); delete c.gtop[t]; if (!Object.keys(c.gtop).length) delete c.gtop; H.save(); H.draw(); },
     p: (c, v, b) => { const r = draft(c, H.T.day), x = r.v[v] = (isP(c) ? {c: "sz", sz: "c"} : {c: "sz", sz: "sb", sb: "c"})[r.v[v]]; r.ch = true; b.className = "v-" + x; H.q("i", b).textContent = SGN[x]; b.setAttribute("aria-label", b.getAttribute("aria-label").replace(/[^:]*$/, " " + lab(c, x))); H.q("[data-osum]", root).innerHTML = sumTxt(c, sums(c, H.T.day, r.v)); },
     done: (c) => { const r = draft(c, H.T.day); commit(c, r.d, (s) => r.v[s.id] || "c"); go(S.ret); say("Yo'qlama saqlandi"); },
-    mo: (c, v) => { S.mo = H.shiftM(S.mo, +v); H.draw(); }, half: (c, v) => { S.half = +v; H.draw(); }, doc: (c, v) => { S.doc = +v; H.draw(); },
+    mo: (c, v) => { S.mo = H.shiftM(S.mo, +v); S.mh = -1; H.draw(); }, half: (c, v) => { S.half = +v; H.draw(); }, doc: (c, v) => { S.doc = +v; H.draw(); },
     cal: (c) => H.dayPicker({title: "Dars kunini tanlang", cur: "", mo: S.mo > H.today().slice(0, 7) ? H.today().slice(0, 7) : S.mo, c, pick: (d) => ACT.day(c, d)}),
     st: (c, v) => { const s = c.students.find((x) => x.id === v); if (s) memberD(c, s); }, arm: () => { S.ar = !S.ar; H.draw(); },
     ar: (c, v) => { const s = c.students.find((x) => x.id === v); if (!s) return; if (s.ar) delete s.ar; else s.ar = H.today(); H.save(); H.draw(); },

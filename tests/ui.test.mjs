@@ -3043,7 +3043,7 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       // yangi guruh
       await page.click("[data-new]");
       await page.fill("#g-n", "Ingliz tili A1");
-      await page.fill(".g-pk .pc", "8"); await page.fill(".g-pk .ps", "400000");
+      await page.click(".g-dlg [data-save]"); await page.fill(".g-pks .pc", "8"); await page.fill(".g-pks .ps", "400000");
       await page.click(".g-dlg [data-save]");
       await page.waitForSelector("text=Hali o'quvchi yo'q");
       // o'quvchi + birinchi to'lov
@@ -3069,7 +3069,7 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       // o'quvchi oynasi va to'lovlar tarixi
       await page.click("[data-o=go][data-v=azo]"); await page.click("[data-o=card]"); await page.waitForSelector(".g-drawer");
       // o'quvchi kalendari: o'tgan kunni bosish — keldi, yana bosish — bekor; kelajak kunlar bosilmaydi
-      await page.click(".g-drawer [data-cd='2026-11-02']");
+      await page.click("[data-ct=cal]"); await page.click(".g-drawer [data-cd='2026-11-02']");
       assert.equal(await page.evaluate(() => { const c = D.classes.find((x) => x.name === "Ingliz tili A1"); return c.students[0].marks["2026-11-02"] + "|" + TPT.acct(c, c.students[0]).left; }), "ot|7");
       assert.equal(await page.getAttribute(".g-drawer [data-cd='2026-11-02']", "aria-pressed"), "true");
       assert.equal(await page.locator(".g-drawer [data-cd='2026-11-03']").count(), 0);
@@ -3099,7 +3099,7 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       await page.click("#g-pd"); await page.click(".g-dlg [data-back]"); await page.waitForSelector("#g-pd.on");
       await page.keyboard.press("Escape");
       assert.match(await page.textContent("[data-osum]"), /400 000 so'm/);
-      await page.click("[data-o=go][data-v=tar]"); await page.waitForSelector(".g-tw table");
+      await page.click("[data-o=go][data-v=tar]"); assert.match(await page.textContent(".o-pays"), /Aziza Karimova8 dars · Click400 000 so'm/);
       // saqlangan faylda qoladi
       const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("yoqlama_jurnal")).classes.find((x) => x.name === "Ingliz tili A1").students[0].pays.length);
       assert.equal(saved, 1);
@@ -3517,14 +3517,14 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       await page.click(".g-dlg [data-save]");
       const lay = () => page.evaluate(() => { const c = D.classes.find((x) => x.name === "Katta guruh"); return TPTM.layout(c).rows.map((r) => r.d + ":" + (r.n || r.own)).join(","); });
       assert.equal(await lay(), "2026-11-02:1,2026-11-04:2,2026-11-06:3,2026-11-09:4");
-      await page.click("[data-o=go][data-v=rep]"); assert.equal(await page.textContent(".g-tnext b"), "2. Present Simple (1/2)");
+      await page.click("[data-o=go][data-v=his]"); await page.click("[data-o=see]"); await page.click("[data-tpv=plan]"); assert.equal(await page.textContent(".g-tnext b"), "2. Present Simple (1/2)");
       // 4-noyabr «Dars bo'lmadi» — mavzular bir darsga suriladi
       await page.click("[data-tpf=all]");
       await page.click("[data-tpe='2026-11-04']");
       await page.click("[data-tk=off]"); await page.click(".g-dlg [data-save]");
       assert.equal(await lay(), "2026-11-02:1,2026-11-06:2,2026-11-09:3,2026-11-11:4");
       // Darslar: kun mavzusi va nechta kelgani ko'rinadi; sahifa telefonda yon tomonga siljimaydi
-      await page.click("[data-o=back]");
+      await page.click("[data-o=back]"); await page.click("[data-o=back]");
       assert.match(await page.textContent("[data-o=day][data-v='2026-11-02']"), /Tanishuv.*30\/36/);
       assert.match(await page.textContent("[data-tpe='2026-11-04']"), /Dars bo'lmadi/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -3632,9 +3632,10 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
         await page.click(`${nav} [data-go=groups]`);
         if (await page.locator(".tpt [data-home]").count()) await page.click(".tpt [data-home]");
         await page.click(`.g-gcard:has-text('${g}')`);
-        // telefonda sahifa surilmaydi va hech bir tugma pastki panel ostida qolmaydi
-        const fits = async (w) => { if (name !== "telefon") return; assert.deepEqual(await page.evaluate(() => { const o = [], tb = document.querySelector(".tabbar").getBoundingClientRect().top; if (document.documentElement.scrollHeight > innerHeight + 1) o.push("sahifa suriladi");
-          for (const x of document.querySelectorAll(".tgo, .tgo *")) { if (x.tagName === "BUTTON" && x.getBoundingClientRect().bottom > tb + 1) o.push("panel ostida: " + x.textContent); if (/auto|scroll/.test(getComputedStyle(x).overflowY) && x.scrollHeight > x.clientHeight + 1) o.push("ichki surish: " + x.className); } return o; }), [], `${g}: ${w}`); };
+        // telefonda ham, noutbukda ham (1366×625) sahifa surilmaydi va hech bir tugma ekrandan chiqib ketmaydi
+        const fits = async (w) => { const pc = name !== "telefon", vp = page.viewportSize(); if (pc) { await page.setViewportSize({width: 1366, height: 625}); await page.waitForTimeout(60); }
+          assert.deepEqual(await page.evaluate(() => { const o = [], tb = innerWidth <= 820 ? document.querySelector(".tabbar").getBoundingClientRect().top : innerHeight; if (document.documentElement.scrollHeight > innerHeight + 1) o.push("sahifa suriladi");
+          for (const x of document.querySelectorAll(".tgo, .tgo *")) { if (x.tagName === "BUTTON" && x.getBoundingClientRect().bottom > tb + 1) o.push("panel ostida: " + x.textContent); if (/auto|scroll/.test(getComputedStyle(x).overflowY) && x.scrollHeight > x.clientHeight + 1) o.push("ichki surish: " + x.className); } return o; }), [], `${g}: ${w}`); if (pc) await page.setViewportSize(vp); };
         // «Yozuv o'lchami» kattalashtirilganda ham (Akmal, 2027-01-03: Telegram ichida pastki tugmalar panel ostida qolgan edi)
         const big = async (w) => { if (name !== "telefon") return; const vp = page.viewportSize(); for (const [z, width, height] of [[115, 383, 739], [120, 360, 640]]) { await page.setViewportSize({width, height}); await page.evaluate((z) => { D.web.dz = {...D.web.dz, size: z}; applyTheme(); render(); }, z); await page.waitForTimeout(60); await fits(`${w}, yozuv ${z}%`); }
           await page.setViewportSize(vp); await page.evaluate(() => { D.web.dz = {...D.web.dz, size: 100}; applyTheme(); render(); }); };
@@ -3899,7 +3900,7 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       // 36 o'quvchili guruh: o'quvchi hisoboti va yillik hisobot, «Yashil» dizaynda
       await page.click("[data-o=back]"); await page.click("[data-o=back]"); await page.click("[data-home]");
       await page.click(".g-gcard:has-text('Katta guruh')");
-      await page.click("[data-o=go][data-v=dars]"); await page.click("[data-o=go][data-v=rep]");
+      await page.click("[data-o=go][data-v=dars]"); await page.click("[data-o=go][data-v=his]"); await page.click("[data-o=see]");
       await page.click("[data-tpv=rep]");
       await page.click("[data-tprk=st]");
       await page.click("[data-tpst='nv']", {timeout: 1500}).catch(() => {});
@@ -3908,7 +3909,7 @@ for (const [name, viewport] of [["kompyuter", {width: 1300, height: 860}], ["tel
       await page.waitForSelector(".g-a4yr, .g-a4flow");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       // umumiy hisobot: ikkala guruh
-      await page.click("[data-o=back]"); await page.click("[data-o=back]"); await page.click("[data-home]");
+      await page.click("[data-o=back]"); await page.click("[data-o=back]"); await page.click("[data-o=back]"); await page.click("[data-home]");
       await page.click("[data-allrep]");
       await page.click("[data-tprv=scr]");
       assert.equal(await page.locator("[data-allg]").count(), 2);

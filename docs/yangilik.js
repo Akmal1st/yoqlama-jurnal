@@ -8,7 +8,7 @@
    va NEWS boshiga yozuv qo'shing.
    Bu fayl asosiy skriptdan OLDIN ulanadi; S, go, render, renderNav, esc, $ … faqat chaqirilganda ishlatiladi. */
 const YNG = (() => {
-  const VER = 294, KEY = "yoqlama_yangilik";
+  const VER = 295, KEY = "yoqlama_yangilik";
   const P = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = {
     spark: P('<path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
@@ -22,6 +22,8 @@ const YNG = (() => {
     bug: P('<rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 7v13M4 12h3M17 12h3"/>')};
   // go: [sahifa, Sozlamalar bo'limi] — «Ochish» shu joyga olib boradi
   const NEWS = [
+    {v: 295, d: "3-yanvar", items: [
+      {ic: "spark", t: "Guruhlar kompyuterda ham surilmaydi", s: "Darslar, davomat, to'lovlar va oynalar ekranga sig'adi. To'lovlar tarixi ‹ › bilan varaqlanadi, o'quvchi oynasi uch bo'limga ajratildi: hisob, kelgan kunlari, to'lovlari.", go: ["groups"]}]},
     {v: 294, d: "3-yanvar", items: [
       {ic: "spark", t: "Pullik guruhlar ham yangi ko'rinishda", s: "Hamma kelgan bo'lsa bitta bosish yetadi, kelmaganlar bo'lsa faqat ularni bosasiz. «To'lovlar»da kim to'lashi kerakligi birinchi turadi, ismini bosib to'lovni yozasiz.", go: ["groups"]}]},
     {v: 293, d: "3-yanvar", items: [
