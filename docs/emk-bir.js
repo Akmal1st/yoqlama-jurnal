@@ -7,8 +7,8 @@ const EMK1 = (() => {
   let undo = null;   // {txt, at} — oxirgi importdan oldingi holat (sahifa yopilguncha)
 
   // xatcho'pga: har sinf/fan uchun jurnalda belgisi bor choraklar (oldingi choraklarni qayta yuklamaslik uchun)
-  // olinmagan darsi bor, tuzatish muddatidagi yoki vaqtincha ochilgan chorak qaytadan olinadi (v297)
-  const again = (c, q) => !ARX.lockedQ(q) && (ARX.isOpen(q) || ARX.pending() === q || emkMiss(c, q) > 0);
+  // olinmagan darsi bor yoki tuzatish muddatidagi chorak qaytadan olinadi (v297)
+  const again = (c, q) => ARX.pending() === q || emkMiss(c, q) > 0;
   function have() {
     return D.classes.filter((c) => !isGrp(c)).map((c) => ({n: c.name, s: c.subject || "",
       q: [1, 2, 3, 4].filter((q) => { const r = qRange(q); return r && !again(c, q) && c.students.some((s) => Object.keys(s.marks).some((d) => d >= r[0] && d <= r[1])); })}));
@@ -119,9 +119,7 @@ const EMK1 = (() => {
       ${r.absent.length ? `<span class="ek-w">Faylda yo'q ${r.absent.length} o'quvchi: ${esc(r.absent.slice(0, 4).join(", "))}${r.absent.length > 4 ? "…" : ""}</span>
         <span class="ek-ra"><button class="btn btn-sm" data-absent="${esc(r.name)}">⏸ Faolsizlantirish</button></span>` : ""}
       ${Object.keys(r.skipped).length ? `<span class="ek-m">O'qilmagan qiymatlar: ${esc(Object.entries(r.skipped).map(([k, v]) => `«${k}» ×${v}`).join(", "))}</span>` : ""}</div>`;
-    const arx = reps.reduce((a, r) => a + (r.arx || 0), 0);
     const notes = ["BSB/CHSB ballari almashtirilmadi, faqat bo'sh kataklar to'ldirildi.",
-      arx ? `Arxivdagi chorak tegilmadi (${arx} ta belgi). Kerak bo'lsa «Choraklar arxivi»da uni vaqtincha oching va qayta yangilang.` : "",
       skip.length ? `Oldingi chorak jurnalda bor edi, tegilmadi: ${esc([...new Set(skip.map((x) => x.name + (x.subject ? " · " + x.subject : "")))].join(", "))}.` : ""].filter(Boolean).join(" ");
     modal(`<div class="ek-res-in"><div class="ek-rh"><span class="ek-ok" aria-hidden="true">✓</span><h2>eMaktab'dan yangilandi</h2></div>
       <div class="ek-sub">${reps.length} jurnal${qs.length ? ` · ${qs.join(", ")}-chorak` : ""}${off ? ` · ${off} ta qo'shilmadi` : ""} · hozirgina</div>

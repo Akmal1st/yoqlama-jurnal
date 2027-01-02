@@ -260,13 +260,11 @@ const RJM = (() => {
     const f = foc && document.getElementById(foc); if (f) f.focus({preventScroll: true});
   }
   const newer = () => typeof TG_NEW !== "undefined" && TG_NEW ? `<div class="rj-warn"><span><b>Botda boshqa qurilmadan yangiroq nusxa bor.</b></span><button type="button" class="btn" data-a="tgnew">Yuklash</button>${D.classes.length ? `<button type="button" class="btn" data-a="tgkeep">Shu yerdagisi qolsin</button>` : ""}</div>` : "";
-  const locked = () => ARX.dateLocked(M.w.date, M.c);
   function table(c) {
-    const n = c.students.length, lk = locked(), pad2 = usePad();
+    const n = c.students.length, pad2 = usePad();
     return `<div class="rj-inf"><span><span class="pc">${n} o'quvchi · </span>jami ${gnum(mx(M))} ball</span><button type="button" class="btn mb" data-a="new">+ Yangi</button>${M.w.type === "chsb" || !M.setN ? "" : `<span class="rj-stp"><span>${M.word === "mezon" ? "Mezon" : "Topshiriq"}</span><button type="button" data-a="qm" aria-label="Kamaytirish">−</button><b>${M.n}</b><button type="button" data-a="qp" aria-label="Ko'paytirish">+</button></span>`}</div>
-      ${lk ? `<div class="rj-warn"><span>🔒 Bu chorak arxivda, ballar o'zgarmaydi.</span></div>` : ""}
-      <div class="rj-lst ${M.one ? "one" : ""}" style="--q:${M.n}"><div class="rj-r rj-hdr"><i></i><span>Maksimal ball</span><div class="rj-pts">${M.max.map((x, j) => `<label>${M.one ? "" : j + 1}<input data-m="${j}" inputmode="decimal" autocomplete="off" value="${gnum(x)}" ${M.lockMax || !M.setMax || lk ? "readonly" : ""} title="${esc((M.names || [])[j] || "")}" aria-label="${j + 1}-${M.word}, maksimal ball"></label>`).join("")}</div><b class="tot">Jami</b><em></em></div>
-      ${c.students.map((s, i) => { const p = M.get(s), ro = lk || M.ro(s); return `<div class="rj-r" id="rj-r${i}"><i>${i + 1}</i><span title="${esc(s.name)}">${esc(s.name)}</span><div class="rj-pts">${M.max.map((x, j) => `<input id="rj-${i}-${j}" data-i="${i}" data-j="${j}" inputmode="${pad2 ? "none" : "decimal"}" enterkeyhint="next" autocomplete="off" value="${has(p[j]) ? gnum(p[j]) : ""}" placeholder="/${gnum(x)}" ${ro ? "readonly" : ""} aria-label="${esc(s.name)}, ${j + 1}-${M.word}">`).join("")}</div><b class="tot" id="rj-t${i}"></b><em id="rj-g${i}"></em></div>`; }).join("")}</div>`;
+      <div class="rj-lst ${M.one ? "one" : ""}" style="--q:${M.n}"><div class="rj-r rj-hdr"><i></i><span>Maksimal ball</span><div class="rj-pts">${M.max.map((x, j) => `<label>${M.one ? "" : j + 1}<input data-m="${j}" inputmode="decimal" autocomplete="off" value="${gnum(x)}" ${M.lockMax || !M.setMax ? "readonly" : ""} title="${esc((M.names || [])[j] || "")}" aria-label="${j + 1}-${M.word}, maksimal ball"></label>`).join("")}</div><b class="tot">Jami</b><em></em></div>
+      ${c.students.map((s, i) => { const p = M.get(s), ro = M.ro(s); return `<div class="rj-r" id="rj-r${i}"><i>${i + 1}</i><span title="${esc(s.name)}">${esc(s.name)}</span><div class="rj-pts">${M.max.map((x, j) => `<input id="rj-${i}-${j}" data-i="${i}" data-j="${j}" inputmode="${pad2 ? "none" : "decimal"}" enterkeyhint="next" autocomplete="off" value="${has(p[j]) ? gnum(p[j]) : ""}" placeholder="/${gnum(x)}" ${ro ? "readonly" : ""} aria-label="${esc(s.name)}, ${j + 1}-${M.word}">`).join("")}</div><b class="tot" id="rj-t${i}"></b><em id="rj-g${i}"></em></div>`; }).join("")}</div>`;
   }
   const $r = (q) => root.querySelector(q), inp = (i, j) => document.getElementById(`rj-${i}-${j}`);
   function foot() {
@@ -281,11 +279,11 @@ const RJM = (() => {
   }
   function stat() {
     const e = $r("#rj-st"); if (!e) return; const n = M.c.students.length, k = M.c.students.filter((s) => done(M, s)).length, l = n - k, x = M.one ? 0 : extN(M);
-    e.innerHTML = `<b>${l ? `${k} / ${n} kiritildi` : "Hammasi kiritildi"}</b>${sent[M.w.id] ? `<small class="ok">✓ Telegram'ga yuborildi</small>` : l ? `<small>${l} ta${locked() ? "da ball yo'q" : " qoldi ›"}</small>` : x ? `<small>${x === n ? "Faqat jami ball" : `${x} tasida faqat jami ball`}</small>` : ""}`;
+    e.innerHTML = `<b>${l ? `${k} / ${n} kiritildi` : "Hammasi kiritildi"}</b>${sent[M.w.id] ? `<small class="ok">✓ Telegram'ga yuborildi</small>` : l ? `<small>${l} ta qoldi ›</small>` : x ? `<small>${x === n ? "Faqat jami ball" : `${x} tasida faqat jami ball`}</small>` : ""}`;
   }
   function rowUp(i) {
     const s = M.c.students[i], e = document.getElementById("rj-g" + i), o = document.getElementById("rj-t" + i); if (!e) return;
-    const A = M.abs(s), t = sum(M, s), x = ext(M, s), v = t ?? x, F = full(M, s), G = v === null ? 0 : grade5(100 * v / mx(M)), ro = locked() || M.ro(s);
+    const A = M.abs(s), t = sum(M, s), x = ext(M, s), v = t ?? x, F = full(M, s), G = v === null ? 0 : grade5(100 * v / mx(M)), ro = M.ro(s);
     document.getElementById("rj-r" + i).classList.toggle("ab", A);
     e.className = !A && (F || x !== null) ? "gr g" + G + (x !== null ? " ext" : "") : "";
     e.innerHTML = A || (t === null && x === null && !ro) ? `<button type="button" class="gh" data-q="${i}" title="Qatnashmadi" aria-pressed="${A}" aria-label="${esc(s.name)}: qatnashmadi" ${ro && !A ? "disabled" : ""}>q</button>` : F || x !== null ? G : "";
@@ -313,7 +311,6 @@ const RJM = (() => {
     if (d.tab) { flush(); tab = d.tab; qd = null; render(); return window.scrollTo(0, 0); }
     if (d.ty) { flush(); S.smt = d.ty; S.smw = null; return render(); }
     if (d.q != null || d.mxr != null) {
-      if (locked()) return ARX.deny(quarterOf(M.w.date));
       const i = +(d.q ?? d.mxr), s = M.c.students[i], was = cur, my = M;
       if (d.q != null) { const on = !M.abs(s); setQ(i, on); rowUp(i); stat(); if (on) toast(`${s.name}: qatnashmadi`, ["Qaytarish", () => { my.setAbs(s, false); render(); }]); }
       else { M.max.forEach((x, j) => { M.set(s, j, x, j < M.n - 1 || undefined); const o = inp(i, j); o.value = gnum(x); o.classList.remove("bad"); }); flush(); changed(); rowUp(i); stat(); toast(`${s.name}: ${gnum(mx(M))} ball`, ["Qaytarish", () => { my.max.forEach((_, j) => my.set(s, j, null, j < my.n - 1 || undefined)); flush(); render(); }]); }
@@ -344,7 +341,7 @@ const RJM = (() => {
       case "done": return sel(null);
       case "half": half = !half; return foot();
       case "qp": case "qm": {
-        if (locked()) return ARX.deny(quarterOf(M.w.date)); flush();
+        flush();
         const n = M.n + (d.a === "qp" ? 1 : -1); if (n > MAXQ && d.a === "qp") return toast(`Eng ko'pi ${MAXQ} ta`); if (n < 2 && d.a === "qm") return;
         if (d.a === "qm" && c.students.some((s) => has(M.get(s)[n]))) return toast(`${n + 1}-${M.word}da ball bor, avval o'chiring`);
         delete sent[M.w.id]; return M.setN(n);
@@ -375,7 +372,7 @@ const RJM = (() => {
   }
   function focus(e) {
     const d = e.target.dataset; if (!M || d.i == null) return;
-    if (e.target.readOnly) { if (locked()) ARX.deny(quarterOf(M.w.date)); else toast("Bu ball Pro rejimdagi test javoblaridan hisoblangan"); return; }
+    if (e.target.readOnly) { toast("Bu ball Pro rejimdagi test javoblaridan hisoblangan"); return; }
     if (usePad()) { if (!cur || cur[0] !== +d.i || cur[1] !== +d.j) sel(+d.i, +d.j); } else e.target.select();
   }
   function keys(e) {
@@ -451,7 +448,7 @@ const RJM = (() => {
     return {changed: () => !qSame(L), ok: (d) => { const old = D.settings.quarters; if (!qSame(L)) D.settings.quarters = qVal(L); if (okDate(d)) return true; D.settings.quarters = old; return false; }};
   }
   // sana choraklarga tushishi kerak (choraklar umuman belgilanmagan bo'lsa — istalgan sana)
-  const okDate = (d) => { if (!d) { toast("Sanani tanlang"); return false; } if (ARX.dateLocked(d)) return ARX.deny(quarterOf(d)); if (!quarterOf(d) && [1, 2, 3, 4].some(qRange)) { toast(`${fmt(d)} hech bir chorakka tushmaydi`); return false; } return true; };
+  const okDate = (d) => { if (!d) { toast("Sanani tanlang"); return false; } if (!quarterOf(d) && [1, 2, 3, 4].some(qRange)) { toast(`${fmt(d)} hech bir chorakka tushmaydi`); return false; } return true; };
   function newWork() {
     flush(); const c = D.classes[S.ci], t = S.smt, q = newWorkQuarter(), g = qRange(q), td = todayIso(), dd = !g || (g[0] <= td && td <= g[1]) ? td : g[0], ch = t === "chsb";
     return sheet(() => `${hd(`Yangi ${TN[t]}`)}<div class="rj-row2"><label class="f">Sana<input class="form-control" id="rj-d" type="date" value="${dd}"></label>${ch ? `<label class="f">Maksimal ball<input class="form-control" id="rj-n" type="text" inputmode="decimal" value="40"></label>` : `<label class="f">${t === "loyiha" ? "Mezonlar" : "Topshiriqlar"} soni<input class="form-control" id="rj-n" type="text" inputmode="numeric" value="5"></label>`}</div>${ch ? "" : `<small>Har birining maksimal bali jadval tepasida yoziladi.</small>`}${offBox()}<button type="button" class="btn btn-primary" data-ok>Yaratish</button>`, (r, close) => {
@@ -470,8 +467,8 @@ const RJM = (() => {
     return sheet(() => `${hd(esc(SMV.wname(c, w)))}<label class="f">Sana<input class="form-control" id="rj-d" type="date" value="${w.date}"></label>${offBox()}<button type="button" class="btn btn-primary" data-ok>Saqlash</button><button type="button" class="btn btn-outline-danger" data-del>Ishni o'chirish</button>`, (r, close) => {
       const Q = offBind(r);
       r.querySelector("[data-ok]").onclick = () => {
-        const d = r.querySelector("#rj-d").value; if (d === w.date && !Q.changed()) return close(1); if (locked()) return ARX.deny(quarterOf(w.date)); if (!Q.ok(d)) return;
-        const a = w.type !== "chsb" && SMV.anOf(c, w); flush(); w.date = d; if (a) { a.w = w.id; a.date = d; } syncWorkAnalyses(c); save(); close(1); render(); toast("Saqlandi");
+        const d = r.querySelector("#rj-d").value; if (d === w.date && !Q.changed()) return close(1); if (!Q.ok(d)) return;
+        const a = w.type !== "chsb" && SMV.anOf(c, w); flush(); ARX.touch(c, w.date, d); w.date = d; if (a) { a.w = w.id; a.date = d; } syncWorkAnalyses(c); save(); close(1); render(); toast("Saqlandi");
       };
       r.querySelector("[data-del]").onclick = () => { close(1); SMV.delWork(c, {w}); };
     });
@@ -481,7 +478,7 @@ const RJM = (() => {
     const {c, w} = M, one1 = !M.one && extN(M) > 0, X = BXP.data(c, sheetB(M)), nq = X.an.qmax.length, ch = {sch: 1, sg: 1, pn: 1, sum: 1, dist: 1, kpi: 1, leg: 1}, o = {doc: "form", ord: "l", ori_form: nq > 12 ? "l" : "p", ch};
     const G = EXP.state, left = c.students.filter((s) => !done(M, s)).length, my = M; let fmtF = "PDF", zoom = "", busy = false, P = null;
     const s2 = (attr, L, cur) => `<div class="rj-seg" role="group">${L.map(([k, t]) => `<button type="button" data-${attr}="${k}" aria-pressed="${cur === k}" class="${cur === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
-    return sheet(() => `${hd(`${esc(SMV.wname(c, w))} natijasi`)}${left ? `<div class="rj-warn"><span>${left} o'quvchining bali to'liq emas.${locked() ? "" : " Kelmagan bo'lsa «q»ni bosing."}</span></div>` : ""}${one1 ? `<small>Topshiriqlar bo'yicha ball hammada yo'q, varaqda faqat jami ball chiqadi.</small>` : ""}
+    return sheet(() => `${hd(`${esc(SMV.wname(c, w))} natijasi`)}${left ? `<div class="rj-warn"><span>${left} o'quvchining bali to'liq emas. Kelmagan bo'lsa «q»ni bosing.</span></div>` : ""}${one1 ? `<small>Topshiriqlar bo'yicha ball hammada yo'q, varaqda faqat jami ball chiqadi.</small>` : ""}
       <div class="rj-opt">${s2("bw", [["c", "Rangli"], ["bw", "Oq-qora"]], G.col)}${s2("zm", [["", "Sig'dirish"], ["1", "100%"]], zoom)}</div><div class="rj-pv exw" tabindex="0" aria-label="Varaq ko'rinishi"></div>
       <div class="rj-opt">${s2("fm", [["PDF", "PDF"], ["Excel", "Excel"]], fmtF)}</div><div class="rj-acts ${inTg() ? "one" : ""}">${inTg() ? "" : `<button type="button" class="btn" data-dl ${busy ? "disabled" : ""}>${I("download")} ${busy === "dl" ? "Tayyorlanmoqda…" : "Yuklab olish"}</button><button type="button" class="btn" data-pr ${busy ? "disabled" : ""}>${I("printer")} Chop etish</button>`}<button type="button" class="btn btn-primary" data-go2 ${busy ? "disabled" : ""}>${I("send-fill")} ${busy === "tg" ? "Yuborilmoqda…" : tgOn() || inTg() ? "Telegram'ga" : TGU.pend() ? "Telegram'ni qayta ochish" : "Telegram'ni ulash"}</button></div><small>${tgOn() || inTg() ? "Telegram'da o'z chatingizga boradi, u yerdan sinf guruhiga uzatasiz." : TGU.pend() ? "Telegram ochildi. Botda «Boshlash»ni bosing va shu yerga qayting, dastur o'zi ulanadi." : "Telegram bir marta ulanadi. Chop etish va yuklab olish uchun u kerak emas."}</small>`, (r, close, draw) => {
       P = EXP.build({spec: (x) => BEX.spec(x, X)}, o);

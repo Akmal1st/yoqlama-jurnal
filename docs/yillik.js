@@ -16,7 +16,7 @@ const YIL = (() => {
       const x = quarterResult(c, s, q, W[q - 1]);
       return {s, i, x, rec: {[`final:q${q}`]: x.grade || 0}, miss: W[q - 1].filter((w) => w.date <= t && !isNum((s.scores || {})[w.id]))};
     });
-    return {c, q, k: K(), R, works: W[q - 1], lock: !yr && ARX.lockedQ(q), end: !!qRange(q) && qRange(q)[1] < t};
+    return {c, q, k: K(), R, works: W[q - 1], end: !!qRange(q) && qRange(q)[1] < t};
   }
   const FX = {no: (A, x) => !val(x.s, A.k), lo: (A, x) => yr ? !x.y.ready : x.miss.length > 0, df: (A, x) => { const v = val(x.s, A.k), r = x.rec[A.k]; return !!v && !!r && v !== r; }};
   const fits = (A, x) => (!F || (FX[F] ? FX[F](A, x) : (val(x.s, A.k) || x.rec[A.k]) === +F)) && (!S.jq || normName(x.s.name).includes(normName(S.jq)));
@@ -36,10 +36,10 @@ const YIL = (() => {
     const L = A.R.filter((x) => fits(A, x)), ph = tel(), ex = A.c.has_exam;
     if (!L.length) return `<div class="card ck-emp"><b>Bunday o'quvchi yo'q</b></div>`;
     const tt = (x) => `<span class="yl-tt ${x.x.complete ? "" : "z"}">${fmtNum(x.x.total)}</span>`;
-    if (!yr && ph) return `<div class="yl-cd">${L.map((x) => `<button type="button" class="yl-w ${cur(x)}" data-p="${x.i}" ${A.lock ? "disabled" : ""}>${no(x)}<span class="yl-nm"><span>${nmH(x.s)}</span>${parts(A, x)}</span>${tt(x)}${chip(val(x.s, A.k), x.rec[A.k])}</button>`).join("")}</div>`;
+    if (!yr && ph) return `<div class="yl-cd">${L.map((x) => `<button type="button" class="yl-w ${cur(x)}" data-p="${x.i}">${no(x)}<span class="yl-nm"><span>${nmH(x.s)}</span>${parts(A, x)}</span>${tt(x)}${chip(val(x.s, A.k), x.rec[A.k])}</button>`).join("")}</div>`;
     if (!yr) return `<div class="yl-cd"><table class="yl-t"><thead><tr><th class="n">O'quvchi</th><th class="t-bsb">BSB<small>/${BSB_TOTAL}</small></th><th class="t-chsb">CHSB<small>/${CHSB_TOTAL}</small></th><th class="t-fb">FB<small>/${FB_TOTAL}</small></th><th class="tt">Jami<small>/100</small></th><th class="g4w">Baho<small>chorak</small></th></tr></thead><tbody>${L.map((x) => {
       const no1 = (t) => x.miss.some((w) => (w.type === "chsb") === t);   // shu turdagi ishdan balli yo'q
-      return `<tr class="yl-w" data-r="${x.i}"><td class="n"><div>${no(x)}<span class="yl-nm"><span>${nmH(x.s)}</span>${x.miss.length ? parts(A, x) : ""}</span></div></td><td class="${no1(false) ? "mis" : ""}">${no1(false) && !x.x.bsb ? "–" : fmtNum(x.x.bsb)}</td><td class="${no1(true) ? "mis" : ""}">${no1(true) && !x.x.chsb ? "–" : fmtNum(x.x.chsb)}</td><td>${x.x.n_fb >= fbMin() ? x.x.fb : `<span class="muted">${x.x.n_fb}/${fbMin()}</span>`}</td><td class="tt">${tt(x)}</td><td class="g4w"><span class="yl-gs" role="group" aria-label="${esc(x.s.name)}: chorak bahosi">${four((g) => `data-g="${x.i}|${g}"`, val(x.s, A.k), x.rec[A.k], A.lock)}</span></td></tr>`;
+      return `<tr class="yl-w" data-r="${x.i}"><td class="n"><div>${no(x)}<span class="yl-nm"><span>${nmH(x.s)}</span>${x.miss.length ? parts(A, x) : ""}</span></div></td><td class="${no1(false) ? "mis" : ""}">${no1(false) && !x.x.bsb ? "–" : fmtNum(x.x.bsb)}</td><td class="${no1(true) ? "mis" : ""}">${no1(true) && !x.x.chsb ? "–" : fmtNum(x.x.chsb)}</td><td>${x.x.n_fb >= fbMin() ? x.x.fb : `<span class="muted">${x.x.n_fb}/${fbMin()}</span>`}</td><td class="tt">${tt(x)}</td><td class="g4w"><span class="yl-gs" role="group" aria-label="${esc(x.s.name)}: chorak bahosi">${four((g) => `data-g="${x.i}|${g}"`, val(x.s, A.k), x.rec[A.k])}</span></td></tr>`;
     }).join("")}</tbody></table></div>`;
     const q4 = (x, k) => [val(x.s, `final:q${k}`), x.qr[k - 1]], ball = (v) => v === null || v === undefined ? "" : fmtNum(v);
     if (ph) return `<div class="yl-cd">${L.map((x) => { const tx = (l, g, r) => `<span>${l} ${g ? `<b>${g}</b>` : r ? `<i>${r}</i>` : "–"}</span>`, e = (x.s.scores || {}).exam;
@@ -63,10 +63,10 @@ const YIL = (() => {
   function body() {
     const A = data(), n = A.R.length;
     if (yr ? !started(1) : !started(A.q)) return `<div class="card ck-emp">${!yr && !qRange(A.q) ? `${A.q}-chorak sanalari belgilanmagan. «Sozlamalar → Dars kunlari va choraklar»da kiriting.` : yr ? "O'quv yili hali boshlanmagan" : `${A.q}-chorak hali boshlanmagan`}</div>${panel(A)}`;
-    const set = A.R.filter((x) => val(x.s, A.k)).length, rd = A.lock ? 0 : A.R.filter((x) => ready(A, x).length).length, cnt = (g) => A.R.filter((x) => (val(x.s, A.k) || x.rec[A.k]) === g).length;
+    const set = A.R.filter((x) => val(x.s, A.k)).length, rd = A.R.filter((x) => ready(A, x).length).length, cnt = (g) => A.R.filter((x) => (val(x.s, A.k) || x.rec[A.k]) === g).length;
     const gb = [5, 4, 3, 2].filter(cnt).map((g) => `<button type="button" class="g${g} ${F === String(g) ? "on" : ""}" style="flex:${cnt(g)}" data-f="${g}" aria-pressed="${F === String(g)}">«${g}» ${cnt(g)}</button>`).join("");
     const fl = [["no", "Baho qo'yilmagan"], ["lo", yr ? "Chorak yetishmaydi" : "Ball yetishmaydi"], ["df", "Tavsiyadan farqli"]].map(([k, l]) => [k, l, A.R.filter((x) => FX[k](A, x)).length]).filter(([k, , c]) => c || F === k);
-    return `${A.lock ? `<div class="ck-nt">${bi("lock-fill")} <span>${A.q}-chorak arxivda, baholar faqat ko'rinadi</span><button type="button" class="btn btn-sm" data-axopen="${A.q}">Vaqtincha ochish</button></div>` : ""}${yr ? ([1, 2, 3, 4].every(qRange) ? "" : `<div class="card warnbox">⚠ Hamma 4 chorak sanalari belgilanmagan, yillik ball hisoblanmaydi.</div>`) : CHK.warn(A)}
+    return `${yr ? ([1, 2, 3, 4].every(qRange) ? "" : `<div class="card warnbox">⚠ Hamma 4 chorak sanalari belgilanmagan, yillik ball hisoblanmaydi.</div>`) : CHK.warn(A)}
       <section class="card ck-sm"><span class="ck-st"><b>${set}/${n}</b> ${yr ? (A.c.has_exam ? "yakuniy" : "yillik") : "chorak"} bahosi qo'yilgan</span>${gb ? `<div class="ck-gb" role="group" aria-label="Baholar bo'yicha filtr">${gb}</div>` : yr ? `<span class="muted">${A.R.some((x) => x.y.ready) ? "Yakuniy baho imtihon bali kiritilgach chiqadi" : "Yillik baho to'rtala chorak ballari to'lgach chiqadi"}</span>` : ""}${rd ? `<button type="button" class="btn btn-primary ck-yr" data-all>Tavsiyani qo'yish: ${rd} ta</button>` : ""}${fl.length ? `<div class="ck-fl">${fl.map(([k, l, c]) => `<button type="button" data-f="${k}" class="${F === k ? "on" : ""}" aria-pressed="${F === k}">${l} ${c}</button>`).join("")}</div>` : ""}</section>${rows(A)}${panel(A)}`;
   }
 
@@ -89,7 +89,7 @@ const YIL = (() => {
     });
   }
   async function setAll() {
-    const A = data(); if (A.lock) return ARX.deny(A.q);
+    const A = data();
     const bt = []; let n = 0;
     for (const x of A.R) { const ks = ready(A, x); if (ks.length) n++; for (const k of ks) await putScore(A.c, x.s, k, x.rec[k], bt); }
     pushUndo(bt); draw(); toast(n ? `${n} ta o'quvchiga baho qo'yildi` : "Qo'yiladigan baho yo'q", n ? ["Qaytarish", undoLast] : null);

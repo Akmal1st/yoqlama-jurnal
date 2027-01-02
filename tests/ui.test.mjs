@@ -3233,7 +3233,7 @@ test("Sozlamalar → Dizayn: mavzular, tungi variant, rang, tugmalar joyi va qay
   } finally { await browser.close(); }
 });
 
-test("chorak arxivi: tugagan chorak qulflanadi, vaqtincha ochiladi, «Bugun» eslatmasi va arxiv sahifasi", async () => {
+test("chorak arxivi: tugagan chorak arxivlanadi, lekin qulflanmaydi, «Bugun» eslatmasi va arxiv sahifasi", async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
     for (const vp of [{width: 1440, height: 900}, {width: 390, height: 844}]) {
@@ -3251,50 +3251,43 @@ test("chorak arxivi: tugagan chorak qulflanadi, vaqtincha ochiladi, «Bugun» es
       const chk = vp.width > 820 ? ".bt-tbl" : ".bt-ready";
       assert.ok(await page.isVisible(chk)); assert.match(await page.textContent(chk), /\d+ \/ \d+/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "yonga chiqmaydi");
-      assert.equal(await page.evaluate(() => ARX.lockedQ(1)), false);
+      assert.equal(await page.evaluate(() => ARX.closed(1)), false);
       const fin = (v) => page.evaluate(async (v) => { const c = D.classes[0]; return !!(await putScore(c, c.students[0], "final:q1", v)); }, v);   // chorak bahosi: kundalik belgi faqat eMaktab'dan
       assert.equal(await fin(5), true, "muddat ichida o'zgartirish mumkin");
       // «Hozir arxivlash»
       await page.click("[data-axnow]"); await page.click(".modal [data-ok]");
-      assert.equal(await page.evaluate(() => ARX.lockedQ(1)), true);
-      assert.equal(await fin(4), false, "arxivda baho o'zgarmaydi");
-      assert.equal(await page.evaluate(() => D.classes[0].students[0].scores["final:q1"]), 5);
-      assert.equal(await page.evaluate(async () => { const c = D.classes[0]; return putScore(c, c.students[0], "final:q1", 2); }), false, "chorak bahosi ham qulf");
-      assert.equal(await page.evaluate(async () => { const c = D.classes[0]; return putScore(c, c.students[0], "final:q2", 5); }), true, "boshqa chorak ochiq");
-      // jurnal: «Yillik»da arxivdagi chorak bahosi o'chirilgan
+      assert.equal(await page.evaluate(() => ARX.closed(1)), true);
+      assert.equal(await page.evaluate(() => D.web.arx.q[1].snap[0].set), await page.evaluate(() => D.classes[0].students.filter((s) => isNum((s.scores || {})["final:q1"])).length));
+      // qulf yo'q (v299): chorak bahosi va mavzu arxivdan keyin ham tuzatiladi, arxiv natijasi va tarixi yangilanadi
+      assert.equal(await fin(3), true, "arxivdan keyin ham tuzatish mumkin");
+      assert.equal(await page.evaluate(async () => { const c = D.classes[0], i = c.students.findIndex((s) => !isNum((s.scores || {})["final:q1"])); const was = D.web.arx.q[1].snap[0].set; await putScore(c, c.students[i], "final:q1", 4); render(); return D.web.arx.q[1].snap[0].set - was; }), 1, "arxiv natijasi yangilanadi");
       await page.evaluate(() => { S.ci = 0; S.page = "journal"; S.jpage = "year"; S.sq = 1; render(); });
-      assert.ok(await page.evaluate(() => { const L = [...document.querySelectorAll(".yl-gs button, .yl-w[data-p]")]; return L.length > 0 && L.every((x) => x.disabled) && !document.querySelector("[data-all]"); }));
+      assert.ok(await page.evaluate(() => { const L = [...document.querySelectorAll(".yl-gs button, .yl-w[data-p]")]; return L.length > 0 && !L.some((x) => x.disabled); }));
       await page.evaluate(() => { S.jpage = "j"; V.mode = "month"; V.anchor = "2026-10-20"; render(); });
-      assert.ok(await page.locator(".cell.axl").count() > 0, "arxivdagi kataklar belgilangan");
-      // vaqtincha ochish → o'zgartirish → qulflash; tarixga yoziladi
-      await page.click("[data-axopen]"); await page.click(".modal [data-axd='0']"); await page.click(".modal [data-ok]");
-      assert.equal(await page.evaluate(() => ARX.lockedQ(1)), false);
-      assert.equal(await fin(3), true);
-      await page.click("[data-axrelock]");
-      assert.equal(await page.evaluate(() => ARX.lockedQ(1)), true);
+      assert.equal(await page.locator("[data-axopen], .ax-ban, .cell.axl").count(), 0, "jurnalda qulf belgisi yo'q");
       const log = await page.evaluate(() => D.web.arx.log.map((x) => x.x).join("\n"));
-      assert.match(log, /Qo'lda arxivlandi/); assert.match(log, /Vaqtincha ochildi/); assert.match(log, /5 → 3/); assert.match(log, /Yana qulflandi/);
+      assert.match(log, /Qo'lda arxivlandi/); assert.match(log, /5 → 3/);
       // arxiv sahifasi
       await page.evaluate(() => ARX.go(1)); await page.waitForSelector(".ax-qline");
       assert.equal(await page.locator(".ax-tbl tr, .ax-crow").count() > 0, true);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "yonga chiqmasin");
       // arxivdan butunlay chiqarish — avtomatik qayta qulflanmaydi
       await page.click("[data-axoff]"); await page.click(".modal [data-ok]");
-      assert.equal(await page.evaluate(() => { ARX.tick(); return ARX.lockedQ(1); }), false);
+      assert.equal(await page.evaluate(() => { ARX.tick(); return ARX.closed(1); }), false);
       assert.deepEqual(errors, []);
       await page.close();
     }
-    // 04.11: tuzatish muddati o'tgan — 1-chorak o'zi arxivlanadi; eMaktab importi arxiv sanalariga tegmaydi
+    // 04.11: tuzatish muddati o'tgan — 1-chorak o'zi arxivlanadi; eMaktab importi tuzatilgan bahoni baribir oladi
     const page = await browser.newPage({viewport: {width: 1440, height: 900}});
     await page.clock.setFixedTime(new Date(2026, 10, 4, 10, 0));
     await page.goto(APP);
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("[data-w=import]")]);
     await chooser.setFiles(FIXTURE); await page.waitForSelector(".bn-hd");
-    assert.equal(await page.evaluate(() => [ARX.lockedQ(1), D.web.arx.q[1].by].join()), "true,auto");
+    assert.equal(await page.evaluate(() => [ARX.closed(1), D.web.arx.q[1].by].join()), "true,auto");
     const r = await page.evaluate(() => { const c = D.classes[0], s = c.students[0], d = c.dates.find((x) => x < "2026-10-29" && s.marks[x]), old = s.marks[d];
       const rep = mergeImport({name: c.name, subject: c.subject, dates: [d], students: [{name: s.name, marks: {[d]: "2"}, scores: {}}], works: [], skipped: {}}, true);
-      return [rep.arx, s.marks[d] === old]; });
-    assert.deepEqual(r, [1, true]);
+      return [s.marks[d], old !== "2" ? rep.replaced : 1, ARX.closed(1)]; });
+    assert.deepEqual(r, ["2", 1, true]);
     await page.close();
   } finally { await browser.close(); }
 });
@@ -4760,9 +4753,10 @@ for (const [name, viewport, n] of [["kompyuter", {width: 1366, height: 800}, 36]
       await page.click("[data-sma=go1]"); await fit("CHSB panel"); for (const k of "ABCDABCDAA") await page.click(`#sop [data-sma=p][data-v=${k}]`);
       assert.deepEqual(await page.evaluate(() => { const t = D.classes[0].works[1].test; return [t.pts, t.key, t.ans.q0]; }), [[2.25, 2, 1, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5], "ABCDABCDAB", "ABCDABCDAA"]); assert.equal(await sc(0, 1), await page.evaluate(() => { const w = D.classes[0].works[1]; return testScore(w, w.test, w.test.ans.q0).score; }));
       await page.click(".so-pa [data-sma=x]"); await fit("CHSB jadvali");
-      // arxivdagi chorak: bitta qatorli belgi, katak bosilsa o'zgarmaydi
+      // arxivlangan chorak: qulf belgisi yo'q, katak odatdagidek ochiladi
       await page.clock.setFixedTime(new Date(2026, 11, 20, 10, 0)); await page.evaluate(() => { ARX.tick(); S.sq = 1; render(); });
-      if (await page.evaluate(() => ARX.lockedQ(1))) { assert.equal(await page.locator(".so-lock [data-axopen]").count(), 1); await page.click('[data-sma=c][data-v="1,0"]'); assert.equal(await page.locator(".so-c.cur").count(), 0); await fit("arxiv"); } else assert.fail("1-chorak arxivlanishi kerak");
+      assert.ok(await page.evaluate(() => ARX.closed(1)), "1-chorak arxivlanishi kerak"); assert.equal(await page.locator("[data-axopen]").count(), 0);
+      await page.click('[data-sma=c][data-v="1,0"]'); assert.equal(await page.locator(".so-c.cur").count(), 1); await page.keyboard.press("Escape"); await fit("arxiv");
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
@@ -5112,7 +5106,7 @@ test("Bugun: chorak tugagandan keyin — yopish, ta'til, yangi chorak (bugun-tat
           assert.match(await page.locator(".bt-vac h2").textContent(), /2-chorak 2 kundan keyin/);
           assert.ok(await page.locator(".bt-pi").count() >= 5);
           await page.waitForSelector(".bt-lock");
-          assert.equal(await page.locator(".bt-lock [data-axopen='1']").count(), 1);
+          assert.equal(await page.locator(".bt-lock [data-axpage='1']").count(), 1);
           if (tel) { await page.click("[data-btab=res]"); await page.waitForSelector(".ba-x"); }
           else assert.equal(await page.locator(".ba-x").count(), 1);
         } else {
@@ -5450,7 +5444,7 @@ test("Choraklar ajratilgan: oldingi chorak ma'lumoti yangi chorakka aralashmaydi
         D.settings.quarters[2] = ["2027-01-11", "2027-03-20"]; save(); ARX.tick(); render();
       }, N);
       assert.equal(await page.evaluate(() => D.classes[0].students.length), N);
-      assert.ok(await page.evaluate(() => ARX.lockedQ(1)), "1-chorak arxivlangan");
+      assert.ok(await page.evaluate(() => ARX.closed(1)), "1-chorak arxivlangan");
       // «Bugun»: arxivlangan 1-chorak natijasi, «1-ch» qiymatlari va «1-chorakda «2» olganlar» yangi chorakda ko'rinmaydi
       assert.equal(await page.evaluate(() => BTL.mode(todayIso())), null);
       if (N === 18) await page.click("[data-btab=cls]");
@@ -5472,11 +5466,11 @@ test("Choraklar ajratilgan: oldingi chorak ma'lumoti yangi chorakka aralashmaydi
       // ta'til (2-chorak tugagan, hali arxivlanmagan): ko'rinish va yangi ish — 2-chorak (avval 1-chorak edi)
       await page.clock.setFixedTime(new Date(2026, 11, 28, 10, 0));
       await page.evaluate(() => { S.sq = 0; ARX.tick(); render(); });
-      assert.deepEqual(await page.evaluate(() => [ARX.lockedQ(2), viewQuarter(), curQuarter(), workQuarter()]), [false, 2, 2, 2]);
+      assert.deepEqual(await page.evaluate(() => [ARX.closed(2), viewQuarter(), curQuarter(), workQuarter()]), [false, 2, 2, 2]);
       // arxivlangandan keyin: yangi BSB arxivlangan 2-chorakka emas, 3-chorak boshiga tushadi
       await page.clock.setFixedTime(new Date(2027, 0, 5, 10, 0));
       await page.evaluate(() => { S.sq = 0; ARX.tick(); render(); });
-      assert.deepEqual(await page.evaluate(() => [ARX.lockedQ(2), viewQuarter(), workQuarter()]), [true, 2, 3]);
+      assert.deepEqual(await page.evaluate(() => [ARX.closed(2), viewQuarter(), workQuarter()]), [true, 2, 3]);
       await page.evaluate(() => { S.ci = 0; S.page = "journal"; S.jpage = "sm"; S.sq = workQuarter(); render(); }); await page.click("[data-sma=new]");
       if (!await page.isVisible("#smd")) await page.click(".modal .so-ty [data-v=bsb]");
       assert.equal(await page.inputValue(".modal #smd"), "2027-01-11");
@@ -5546,7 +5540,7 @@ test("Ta'til: arxivlangan chorakdan keyin «joriy davr» — keyingi chorak, esk
         c.students[N - 1].marks["2026-11-02"] = "dq";   // oy boshidagi ta'til kuni ham hisobga kirmasin
         save(); render();
         const [lo, hi, q] = periodNow(), row = reportRows(c, lo, hi, q).rows[N - 1];
-        return {q, locked: ARX.lockedQ(1), absent: row.absent, why: row.why, risk: riskOverview().length};
+        return {q, locked: ARX.closed(1), absent: row.absent, why: row.why, risk: riskOverview().length};
       }, N);
       assert.equal(r.locked, true);
       assert.equal(r.q, 2, "joriy davr — 2-chorak");
@@ -6069,7 +6063,7 @@ test("Tahlil tuzatishlari (v233): o'rindiq o'rtacha bahosi, arxiv chorak KTR'dan
         const before = q1();
         D.web.arx.q[1] = {r: qRange(1), snap: []};
         k.plan.topics[2].h = 2; k.plan.topics.splice(1, 0, {t: "Qo'shimcha", h: 1, q: 1}); reflowPlan(k);
-        const lockedSame = q1() === before && ARX.lockedQ(1);
+        const lockedSame = q1() === before && ARX.closed(1);
         delete D.web.arx.q[1]; reflowPlan(k);
         const unlockedChanged = q1() !== before;
         return {front, weakest: c.students.find((s) => s.marks[d] === "2").name, avgShown, lockedSame, unlockedChanged};
@@ -6820,18 +6814,17 @@ test("parol va qulf yo'q: baho so'rovsiz almashadi va qaytadi, o'chirilgan to'lo
       await page.waitForFunction(() => D.classes.length === 0);
       assert.equal(await page.evaluate(async () => JSON.parse((await idbReq("snap", "readonly", (st) => st.get(todayIso() + "~"))).txt).classes.length), 2);
       await page.click(".toast .tact"); assert.equal(await page.evaluate(() => D.classes.length), 2);
-      // Sozlamalarda «Himoya» yo'q, qidiruv va arxiv oynasi parol so'ramaydi
+      // Sozlamalarda «Himoya» yo'q, qidiruv parol so'ramaydi
       await page.evaluate((ph) => { S.sec = ph ? -1 : 0; go("settings"); }, n === 36);
       assert.equal(await page.locator('[data-sec="4"]').count(), 0); assert.ok(!/Himoya/.test(await page.textContent("#main")));
       await page.evaluate(() => { S.sec = 4; render(); }); assert.ok(await page.locator('[data-sec="5"]').count());
-      await page.evaluate(() => { ARX.openDialog(1); }); assert.equal(await page.locator('.modal input[type="password"]').count(), 0);
       assert.deepEqual(errors, []);
       await page.close();
     }
   } finally { await browser.close(); }
 });
 
-test("Chorak arxivi ko'rigi (v297): olinmagan darslar, qayta ochilganda natija yangilanishi, KTR va ikki qurilma (36 va 18 o'quvchi)", async () => {
+test("Chorak arxivi ko'rigi (v297–v299): olinmagan darslar, tuzatilganda natija yangilanishi, KTR va ikki qurilma (36 va 18 o'quvchi)", async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
   try {
     for (const [n, vp] of [[18, {width: 1280, height: 860}], [36, {width: 390, height: 844}]]) {
@@ -6853,21 +6846,17 @@ test("Chorak arxivi ko'rigi (v297): olinmagan darslar, qayta ochilganda natija y
       assert.deepEqual(g, {stale: [[0, 2]], have: [], pick: 2});
       assert.match(await page.textContent(".bt-close"), /2 ta dars eMaktab'dan olinmagan/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "yonga chiqmasin");
-      // 2) arxivlangandan keyingi import: olinmagan darslar «olingan» bo'lib qolmaydi
+      // 2) arxivlangach ham olinmagan darslar ko'rinadi va yangilashda olinadi
       await page.clock.setFixedTime(new Date(2026, 10, 3, 10, 0));
-      const a = await page.evaluate(() => { render(); const c = D.classes[0], b = reportRows(c, ...qRange(1), 1).rows[0].att; const r = mergeImport(file(1), true); EPOCH++;
-        return {lock: ARX.lockedQ(1), arx: r.arx, known: emkKnown(c, "2026-10-27"), same: b === reportRows(c, ...qRange(1), 1).rows[0].att, mark: c.students[0].marks["2026-10-27"] || ""}; });
-      assert.deepEqual(a, {lock: true, arx: n, known: false, same: true, mark: ""});
-      await page.evaluate(() => { save(); ARX.go(1); });
-      assert.match(await page.textContent(".ax .ax-ban"), /2 ta dars eMaktab'dan olinmagan/);
-      // 3) vaqtincha ochib import qilish va chorak bahosini qo'yish: qulflangach arxiv natijasi ham yangilanadi (sahifa qayta ochilsa ham)
-      await page.click(".ax [data-axopen]"); await page.click(".modal [data-ok]");
+      assert.equal(await page.evaluate(() => { ARX.go(1); return ARX.closed(1); }), true);
+      assert.match(await page.textContent(".ax .ax-ban"), /2 ta dars eMaktab'dan olinmagan/); assert.equal(await page.locator(".ax-row [data-ekgo]").count(), 1);
+      // 3) import va chorak bahosi arxiv natijasini yangilaydi (sahifa darrov yopilsa ham); ketgan o'quvchining sinfi o'zgartirilmasa — eskicha
       const o = await page.evaluate(async () => { const c = D.classes[0], p = EMK1.pickQuarters([file(1), file(2)]).out.length; mergeImport(file(1), true);
-        for (const s of c.students) await putScore(c, s, "final:q1", 5); save(); return [p, D.web.arx.q[1].snap[0].set]; });
-      assert.deepEqual(o, [2, 0]);
-      await page.reload(); await page.waitForFunction(() => typeof D !== "undefined" && D && D.classes.length && ARX.lockedQ(1));
-      const z = await page.evaluate(() => { const e = D.web.arx.q[1]; return {set: e.snap[0].set, n: e.snap.length, att: e.snap[0].att, op: "op" in e, log: D.web.arx.log.slice(-1)[0].x}; });
-      assert.deepEqual({...z, log: /qulflandi/.test(z.log)}, {set: n, n: 1, att: 99, op: false, log: true});
+        for (const s of c.students) await putScore(c, s, "final:q1", 5); save(); return [p, emkMiss(c, 1), D.web.arx.q[1].snap[0].set]; });
+      assert.deepEqual(o, [2, 0, 0]);
+      await page.reload(); await page.waitForFunction(() => typeof D !== "undefined" && D && D.classes.length && ARX.closed(1) && !D.web.arx.q[1].up);
+      const z = await page.evaluate(() => { const e = D.web.arx.q[1]; D.classes[0].students_off.push(D.classes[0].students.pop()); render(); return {set: e.snap[0].set, n: e.snap.length, att: e.snap[0].att, left: D.web.arx.q[1].snap[0].n}; });
+      assert.deepEqual(z, {set: n, n: 1, att: 99, left: n});
       // 4) KTR boshlanish sanasi o'zgarsa yoki reja o'chirilsa, arxivdagi mavzular va summativ ishlar joyida qoladi
       const k = await page.evaluate(() => {
         const c = D.classes[0]; delete D.web.arx.q[1]; D.web.arx.auto = false; c.works = [];
@@ -6886,6 +6875,8 @@ test("Chorak arxivi ko'rigi (v297): olinmagan darslar, qayta ochilganda natija y
         const m3 = cp(th2); return [k1, k2, !!SINX.merge(mine, m3, cp(mine)).data.web.arx.q[1]];
       });
       assert.deepEqual(m, [true, false, false]);
+      assert.deepEqual(await page.evaluate(() => { const cp = (x) => JSON.parse(JSON.stringify(x)), a = cp(D), b = cp(D); const row = (set) => [{cls: "7-A · Algebra", n: 1, set}];
+        a.web.arx.q[1].snap = row(1); b.web.arx.q[1].snap = row(0); return SINX.merge(null, a, b).data.web.arx.q[1].up; }), ["7-A · Algebra"]);
       assert.deepEqual(errors, []);
       await page.close();
     }

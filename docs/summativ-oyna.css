@@ -18,10 +18,9 @@
 :is(.so,.so-p) .so-ib{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--base);display:grid;place-items:center;flex:none;font-size:16px}:is(.so,.so-p) .so-ib:disabled{opacity:.35;cursor:default}
 :is(.so,.so-p,.sod,.ly) .so-b{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--base);font-weight:700;white-space:nowrap}
 :is(.so,.so-p,.sod,.ly) .so-b.p{background:var(--acc);color:var(--acc-fg);border-color:transparent}:is(.so,.so-p,.sod) .so-b.s{min-height:34px;padding:0 12px;font-size:14px}
-.so-lock,.so-tip{display:flex;gap:4px 10px;align-items:center;border-radius:10px;padding:5px 6px 5px 14px;font-weight:600;flex-wrap:wrap}
-.so-lock{background:var(--soft)}.so-tip{background:var(--wb);color:var(--wt)}
-.so-lock .so-b,.so .so-tip .so-b{min-height:34px;padding:0 12px;font-size:14px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;font-weight:700}
-.so-lock .so-b{border-color:var(--line);background:var(--base)}
+.so-tip{display:flex;gap:4px 10px;align-items:center;border-radius:10px;padding:5px 6px 5px 14px;font-weight:600;flex-wrap:wrap}
+.so-tip{background:var(--wb);color:var(--wt)}
+.so .so-tip .so-b{min-height:34px;padding:0 12px;font-size:14px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;font-weight:700}
 /* jadval va ball paneli yonma-yon */
 .so-bd{display:grid;gap:14px;align-items:start;grid-template-columns:minmax(0,1fr)}.so-bd.two{grid-template-columns:minmax(0,1fr) 350px}
 .so-bd.two .so-sm{position:sticky;top:10px}
@@ -104,7 +103,7 @@ body.so-open .toast{bottom:auto;top:64px}
   .sm-page .jtabs{gap:2px 14px;flex-wrap:wrap;overflow:visible}
   .so-ws{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.4em,1fr));gap:6px}.so-wk .bi-pencil{display:none}
   .so-r1 .so-wk{min-height:46px;padding:4px 6px 4px 8px;gap:6px}.so-wk b{font-size:14px;white-space:normal}.so-wk small{white-space:normal}.so-wk .so-dot{width:8px;height:8px}.so-r1 .so-new{min-height:46px;padding:0 6px}
-  .so-tip,.so-lock{font-size:14px}
+  .so-tip{font-size:14px}
   .so-bd{gap:8px}.so .so-c{min-width:0;height:34px}.so-rs .so-df{display:inline-block;width:9px;height:9px;padding:0;border-radius:50%;background:var(--wt);font-size:0}
   .so-tg{grid-template-columns:minmax(0,1fr)}.so-fnd{font-size:19px}
   .so .so-tq>button{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 3em 1.1em}

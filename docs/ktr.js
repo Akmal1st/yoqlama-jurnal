@@ -372,7 +372,7 @@ const KTR = (() => {
 
   /* ───────── o'zgartirish ───────── */
   function ensure(c) { if (!c.plan || typeof c.plan !== "object") c.plan = {on: true, topics: []}; if (!Array.isArray(c.plan.topics)) c.plan.topics = []; return c.plan; }
-  function clearAuto(c) { for (const [d, les] of Object.entries(c.lessons)) if (les.auto && !ARX.dateLocked(d, c)) { if (ownHw(les)) c.lessons[d] = {topic: "", hw: les.hw}; else delete c.lessons[d]; } }
+  function clearAuto(c) { for (const [d, les] of Object.entries(c.lessons)) if (les.auto && !ARX.dateClosed(d, c)) { if (ownHw(les)) c.lessons[d] = {topic: "", hw: les.hw}; else delete c.lessons[d]; } }
   function commit(c, msg, act) {
     const p = ensure(c);
     if (p.on && p.topics.length) reflowPlan(c); else clearAuto(c);
@@ -489,9 +489,8 @@ const KTR = (() => {
       case "minus": if (x && x.h > 1) { x.h--; commit(c, `«${x.t}» — ${x.h} soat`); } return;
       case "onauto": ensure(c).on = true; commit(c, "Mavzular dars kunlariga taqsimlandi"); return;
       case "addrev": { const T = ensure(c).topics, q = +v; let li = -1; T.forEach((y, j) => { if ((y.q || 0) === q) li = j; }); const last = T[li], at = last && /xatolar ustida|^\s*chsb/i.test(last.t) ? li : li + 1; T.splice(Math.max(0, at), 0, {t: "Takrorlash", h: 1, q: q || null}); commit(c, "Takrorlash darsi qo'shildi"); return; }
-      case "unoff": if (ARX.dateLocked(v, c)) return ARX.deny(quarterOf(v)); c.extra_x = c.extra_x.filter((d) => d !== v); commit(c, `${fD(v)} yana dars kuni`); return;
+      case "unoff": c.extra_x = c.extra_x.filter((d) => d !== v); commit(c, `${fD(v)} yana dars kuni`); return;
       case "off": {
-        if (ARX.dateLocked(v, c)) return ARX.deny(quarterOf(v));
         if (hasMarks(c, v)) { toast("Bu kunda baholar bor — avval ularni tozalang"); return; }
         c.held = c.held.filter((d) => d !== v); if (!c.extra_x.includes(v)) c.extra_x.push(v);
         commit(c, `${fD(v)}: dars bo'lmadi — mavzular surildi`, ["Qaytarish", () => { c.extra_x = c.extra_x.filter((d) => d !== v); commit(c); }]); return;
