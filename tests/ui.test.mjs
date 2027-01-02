@@ -6776,4 +6776,65 @@ test("parol va qulf yo'q: baho so'rovsiz almashadi va qaytadi, o'chirilgan to'lo
   } finally { await browser.close(); }
 });
 
+test("Chorak arxivi ko'rigi (v297): olinmagan darslar, qayta ochilganda natija yangilanishi, KTR va ikki qurilma (36 va 18 o'quvchi)", async () => {
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
+  try {
+    for (const [n, vp] of [[18, {width: 1280, height: 860}], [36, {width: 390, height: 844}]]) {
+      const page = await browser.newPage({viewport: vp});
+      const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+      await page.clock.setFixedTime(new Date(2026, 9, 31, 10, 0));   // 1-chorak 29.10 da tugagan, 02.11 da arxivlanadi
+      await page.goto(APP);
+      await page.evaluate((n) => {
+        D = migrate(normalize({version: 2, settings: {quarters: [["2026-09-02", "2026-10-29"], ["2026-11-05", "2026-12-27"], null, null]}, changelog: [],
+          classes: [{name: "7-A", subject: "Algebra", weekdays: [0, 1, 2], dates: ["2026-10-19", "2026-10-20", "2026-10-26", "2026-10-27", "2026-11-09", "2026-11-10"],
+            works: [{id: "w1", type: "bsb", date: "2026-10-20", max: 20, title: ""}],
+            students: Array.from({length: n}, (_, i) => ({name: `O'quvchi ${i + 1}`, marks: {"2026-10-19": "8", "2026-10-20": "7"}, scores: {}}))}]}));
+        save(); go("today");
+        window.file = (q) => ({name: "7-A", subject: "Algebra", dates: q === 1 ? ["2026-10-19", "2026-10-20", "2026-10-26", "2026-10-27"] : ["2026-11-09", "2026-11-10"], works: [], skipped: {}, quarter: null,
+          students: D.classes[0].students.map((s, i) => ({name: s.name, marks: q === 1 ? {"2026-10-19": "8", "2026-10-20": "7", "2026-10-27": i ? "9" : "s"} : {}, scores: {}}))});
+      }, n);
+      // 1) arxivlashdan oldin: eMaktab'dan olinmagan 2 dars ko'rinadi, import ularni tashlab ketmaydi
+      const g = await page.evaluate(() => ({stale: emkStale().map((x) => [x.ci, x.n]), have: EMK1.have()[0].q, pick: EMK1.pickQuarters([file(1), file(2)]).out.length}));
+      assert.deepEqual(g, {stale: [[0, 2]], have: [], pick: 2});
+      assert.match(await page.textContent(".bt-close"), /2 ta dars eMaktab'dan olinmagan/);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "yonga chiqmasin");
+      // 2) arxivlangandan keyingi import: olinmagan darslar «olingan» bo'lib qolmaydi
+      await page.clock.setFixedTime(new Date(2026, 10, 3, 10, 0));
+      const a = await page.evaluate(() => { render(); const c = D.classes[0], b = reportRows(c, ...qRange(1), 1).rows[0].att; const r = mergeImport(file(1), true); EPOCH++;
+        return {lock: ARX.lockedQ(1), arx: r.arx, known: emkKnown(c, "2026-10-27"), same: b === reportRows(c, ...qRange(1), 1).rows[0].att, mark: c.students[0].marks["2026-10-27"] || ""}; });
+      assert.deepEqual(a, {lock: true, arx: n, known: false, same: true, mark: ""});
+      await page.evaluate(() => { save(); ARX.go(1); });
+      assert.match(await page.textContent(".ax .ax-ban"), /2 ta dars eMaktab'dan olinmagan/);
+      // 3) vaqtincha ochib import qilish va chorak bahosini qo'yish: qulflangach arxiv natijasi ham yangilanadi (sahifa qayta ochilsa ham)
+      await page.click(".ax [data-axopen]"); await page.click(".modal [data-ok]");
+      const o = await page.evaluate(async () => { const c = D.classes[0], p = EMK1.pickQuarters([file(1), file(2)]).out.length; mergeImport(file(1), true);
+        for (const s of c.students) await putScore(c, s, "final:q1", 5); save(); return [p, D.web.arx.q[1].snap[0].set]; });
+      assert.deepEqual(o, [2, 0]);
+      await page.reload(); await page.waitForFunction(() => typeof D !== "undefined" && D && D.classes.length && ARX.lockedQ(1));
+      const z = await page.evaluate(() => { const e = D.web.arx.q[1]; return {set: e.snap[0].set, n: e.snap.length, att: e.snap[0].att, op: "op" in e, log: D.web.arx.log.slice(-1)[0].x}; });
+      assert.deepEqual({...z, log: /qulflandi/.test(z.log)}, {set: n, n: 1, att: 99, op: false, log: true});
+      // 4) KTR boshlanish sanasi o'zgarsa yoki reja o'chirilsa, arxivdagi mavzular va summativ ishlar joyida qoladi
+      const k = await page.evaluate(() => {
+        const c = D.classes[0]; delete D.web.arx.q[1]; D.web.arx.auto = false; c.works = [];
+        c.plan = {on: true, start: "2026-09-02", topics: [{t: "Kasrlar", h: 1, q: 1}, {t: "1-BSB (20 ball)", h: 1, q: 1}, {t: "Nisbat", h: 1, q: 1}, {t: "Foiz", h: 1, q: 2}]}; reflowPlan(c);
+        const snap = () => JSON.stringify([Object.entries(c.lessons).filter(([d]) => d <= "2026-10-29").map(([d, l]) => [d, l.topic]).sort(), c.works.filter((w) => w.date <= "2026-10-29").map((w) => [w.id, w.date, w.max])]);
+        const b = snap(), had = c.works.length; ARX.cfg().q[1] = {r: qRange(1), at: "2026-11-02 10:00", by: "hand", snap: []};
+        c.plan.topics = [{t: "Yangi mavzu", h: 1, q: 2}]; reflowPlan(c); const x = snap() === b;
+        c.plan.on = false; KTR.commit(c); return {had, x, off: snap() === b, q2: !!c.lessons["2026-11-09"]};
+      });
+      assert.deepEqual(k, {had: 1, x: true, off: true, q2: false});
+      // 5) ikki qurilma: faqat shu qurilmada arxivlangan chorak birlashtirishda yo'qolmaydi; u yerda arxivdan chiqarilgani qaytib kelmaydi
+      const m = await page.evaluate(() => {
+        const cp = (x) => JSON.parse(JSON.stringify(x)), mine = cp(D), theirs = cp(D), base = cp(D); delete theirs.web.arx.q[1]; delete base.web.arx.q[1];
+        const k1 = !!SINX.merge(base, mine, theirs).data.web.arx.q[1];
+        const th2 = cp(theirs); th2.web.arx.off = [qRange(1).join("|")]; const k2 = !!SINX.merge(mine, mine, th2).data.web.arx.q[1];
+        const m3 = cp(th2); return [k1, k2, !!SINX.merge(mine, m3, cp(mine)).data.web.arx.q[1]];
+      });
+      assert.deepEqual(m, [true, false, false]);
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
 distribute();

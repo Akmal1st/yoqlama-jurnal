@@ -39,7 +39,7 @@
 <link rel="stylesheet" href="orindiq.css?v=256">
 <link rel="stylesheet" href="ktr.css?v=230">
 <link rel="stylesheet" href="kunlik.css?v=213">
-<link rel="stylesheet" href="arxiv.css?v=213">
+<link rel="stylesheet" href="arxiv.css?v=297">
 <link rel="stylesheet" href="arxiv-tekshir.css?v=213">
 <link rel="stylesheet" href="ikon.css?v=213">
 <link rel="stylesheet" href="emk-bir.css?v=255">
@@ -88,7 +88,7 @@
 <script src="bsb-eksport.js?v=287"></script>
 <script src="bsb-exp.js?v=285"></script>
 <script src="bugun-arxiv.js?v=213"></script>
-<script src="bugun-tatil.js?v=290"></script>
+<script src="bugun-tatil.js?v=297"></script>
 <script src="bugun.js?v=290"></script>
 <script src="funksiyalar.js?v=290"></script>
 <script src="sozlamalar.js?v=296"></script>
@@ -97,13 +97,13 @@
 <script src="kriterial-chop.js?v=287"></script>
 <script src="baholash.js?v=287"></script>
 <script src="orindiq.js?v=290"></script>
-<script src="ktr.js?v=287"></script>
+<script src="ktr.js?v=297"></script>
 <script src="kunlik.js?v=290"></script>
 <script src="pdf-tg.js?v=274"></script>
 <script src="miniapp.js?v=292"></script>
 <script src="tg-umumiy.js?v=277"></script>
-<script src="arxiv.js?v=296"></script>
-<script src="emk-bir.js?v=296"></script>
+<script src="arxiv.js?v=297"></script>
+<script src="emk-bir.js?v=297"></script>
 <script src="emk-server.js?v=291"></script>
 <script src="ota-emk.js?v=291"></script>
 <script src="boshlash.js?v=213"></script>
@@ -114,9 +114,9 @@
 <script src="yillik.js?v=289"></script>
 <script src="loyiha.js?v=289"></script>
 <script src="rejim.js?v=296"></script>
-<script src="yangilik.js?v=296"></script>
+<script src="yangilik.js?v=297"></script>
 <script src="saqlash.js?v=216"></script>
-<script src="sinx.js?v=290"></script>
+<script src="sinx.js?v=297"></script>
 <script src="telegram.js?v=277"></script>
 <script>
 "use strict";
@@ -654,10 +654,15 @@ function emkUpto(c, q = quarterOf(todayIso())) {
 }
 const emkKnown = (c, d) => d <= emkUpto(c, quarterOf(d));
 // eMaktab'dan hali olinmagan darslari bor sinflar (shu chorak, kechagacha): [{c, ci, n}]
+// chorak tugagach ham, arxivlanguncha: oxirgi darslar olinmay qolsa, arxiv ularsiz yopilardi (v297)
+function emkMiss(c, q) {
+  const r = qRange(q), t = todayIso(); if (!r || isGrp(c)) return 0;
+  return c.dates.filter((d) => r[0] <= d && d <= r[1] && d < t && !emkKnown(c, d) && !isNoLesson(c, d)).length;
+}
 function emkStale() {
-  const t = todayIso(), q = quarterOf(t); if (!q) return [];
-  const lo = qRange(q)[0];
-  return D.classes.map((c, ci) => ({c, ci, n: isGrp(c) ? 0 : c.dates.filter((d) => lo <= d && d < t && !emkKnown(c, d) && !isNoLesson(c, d)).length})).filter((x) => x.n);
+  const t = todayIso(), cq = quarterOf(t), past = cq ? ARX.pending() : [4, 3, 2, 1].find((k) => qRange(k) && qRange(k)[1] < t);
+  const qs = [...new Set([cq, past && !ARX.lockedQ(past) ? past : null])].filter(Boolean);
+  return D.classes.map((c, ci) => ({c, ci, n: qs.reduce((a, q) => a + emkMiss(c, q), 0)})).filter((x) => x.n);
 }
 function reportRows(c, lo, hi, q = null) { return memo(c, `rr|${lo}|${hi}|${q}|${todayIso()}`, () => reportRows0(c, lo, hi, q)); }
 function reportRows0(c, lo, hi, q) {
@@ -1113,7 +1118,7 @@ function reflowPlan(c, start) {
   // arxivlangan (qulflangan) chorak darslariga tegilmaydi: taqsimlash undan keyingi kundan boshlanadi
   if (typeof ARX !== "undefined") for (const q of [1, 2, 3, 4]) { const r = qRange(q); if (r && ARX.dateLocked(r[0], c) && lo <= r[1]) lo = iso(addDays(pdate(r[1]), 1)); }
   const lessons = c.lessons, slots = planSlots(plan);
-  for (const [d, les] of Object.entries(lessons)) if (les.auto && (d >= lo || !c.dates.includes(d) || isNoLesson(c, d))) { if (ownHw(les)) lessons[d] = {topic: "", hw: les.hw}; else delete lessons[d]; }
+  for (const [d, les] of Object.entries(lessons)) if (les.auto && !ARX.dateLocked(d, c) && (d >= lo || !c.dates.includes(d) || isNoLesson(c, d))) { if (ownHw(les)) lessons[d] = {topic: "", hw: les.hw}; else delete lessons[d]; }
   const taken = new Set();
   for (const d of Object.keys(lessons).sort()) {
     const les = lessons[d]; if (!les.auto) continue;
@@ -1164,13 +1169,13 @@ function syncWorkAnalyses(c) {
 }
 function planWorks(c, slots) {
   if (!ktrWorksOn()) return;
-  const wanted = {};
+  const wanted = {}, lk = (d) => ARX.dateLocked(d, c);   // arxivdagi chorak ishlari ko'chmaydi, o'chmaydi, yangisi ochilmaydi
   for (const [d, les] of Object.entries(c.lessons)) {
-    if (!les.auto || !c.dates.includes(d) || les.si === undefined || les.si >= slots.length) continue;
+    if (lk(d) || !les.auto || !c.dates.includes(d) || les.si === undefined || les.si >= slots.length) continue;
     const w = workOfTopic(slots[les.si].text); if (w && !workGone(c, w[0], d)) wanted[les.si] = [d, w[0], w[1] ?? (w[0] === "bsb" ? 25 : CHSB_TOTAL), slots[les.si].text];
   }
   const scored = (w) => c.students.some((s) => (s.scores || {})[w.id] !== undefined && (s.scores || {})[w.id] !== "");
-  const mine = {}; for (const w of c.works) if (w.ktr !== undefined && w.ktr !== null) mine[w.ktr] = w;
+  const mine = {}; for (const w of c.works) if (w.ktr !== undefined && w.ktr !== null && !lk(w.date)) mine[w.ktr] = w;
   for (const [si, [d, typ, mx, title]] of Object.entries(wanted)) {
     const w = mine[si];
     if (!w) { const nw = {id: newWorkId(c), type: typ, date: d, max: mx, title, ktr: +si}; c.works.push(nw); workAnalysis(c, nw); }
@@ -1280,14 +1285,14 @@ function mergeImport(imp, replace) {
   let [c, adopt] = findClass(imp.name, imp.subject); const created = !c;
   if (created) c = normalize({classes: [{name: imp.name, subject: imp.subject || ""}]}).classes[0];
   if (adopt) { const old = label(c); c.subject = imp.subject; (D.changelog || []).forEach((e) => { if (e.cls === old) e.cls = label(c); }); }
-  const rep = {name: label(c), created, new_dates: imp.dates.filter((d) => !c.dates.includes(d)), new_students: [], matched: 0, filled: 0, replaced: 0, removed: 0, kept: 0, same: 0, new_works: 0, s_filled: 0, s_kept: 0, skipped: imp.skipped};
+  const rep = {name: label(c), created, new_dates: imp.dates.filter((d) => !c.dates.includes(d) && !ARX.dateLocked(d, c)), new_students: [], matched: 0, filled: 0, replaced: 0, removed: 0, kept: 0, same: 0, new_works: 0, s_filled: 0, s_kept: 0, skipped: imp.skipped};
   const lo = imp.dates[0], hi = imp.dates[imp.dates.length - 1];
   const dropFp = (cs, d) => { if (cs.fp && cs.fp[d]) delete cs.fp[d]; if (cs.fk && cs.fk[d]) delete cs.fk[d]; };
-  c.dates = [...new Set([...c.dates, ...imp.dates])].sort();
+  c.dates = [...new Set([...c.dates, ...rep.new_dates])].sort();
   const idx = {}; c.students.forEach((s) => idx[normName(s.name)] = s); c.students_off.forEach((s) => idx[normName(s.name)] = idx[normName(s.name)] || s);
   // import qamragan oxirgi dars, har chorakda. Bugungisi: belgi bo'lsa yoki dars tugagach olingan bo'lsa ma'lum (hamma kelgan kunda belgi bo'lmaydi)
   if (replace) { const t = todayIso(), m = c.emk_to = Object.assign({}, c.emk_to);
-    for (const d of imp.dates) { const q = quarterOf(d) || 0; if ((d < t || d === t && lessonOver(c)) && d > (m[q] || "")) m[q] = d; } }
+    for (const d of imp.dates) { const q = quarterOf(d) || 0; if (!ARX.dateLocked(d, c) && (d < t || d === t && lessonOver(c)) && d > (m[q] || "")) m[q] = d; } }   // arxivga yozilmagan dars «olingan» deb sanalmaydi
   let prev = null; const touched = new Set(), pairs = [], inFile = new Set();
   for (const st of imp.students) {
     const key = normName(st.name); inFile.add(key); let cs = idx[key];
@@ -1313,6 +1318,7 @@ function mergeImport(imp, replace) {
   for (const w of imp.works || []) {
     let ex = c.works.find((x) => x.type === w.type && x.date === w.date);
     if (!ex && workGone(c, w.type, w.date)) continue;   // foydalanuvchi o'chirgan ish qayta qo'shilmaydi
+    if (!ex && ARX.dateLocked(w.date, c)) { rep.arx = (rep.arx || 0) + 1; continue; }   // arxivdagi chorakka yangi ish ham qo'shilmaydi
     if (!ex) { ex = {id: newWorkId(c), type: w.type, date: w.date, max: w.max, title: w.title || ""}; c.works.push(ex); workAnalysis(c, ex); rep.new_works++; }
     wmap[`${w.type}|${w.date}`] = ex;
   }
@@ -3538,7 +3544,7 @@ function rollover() {
         students: x.c.students.map((s) => ({name: s.name, marks: {}}))}]}).classes[0]);
       D.classes = D.classes.filter((c) => !rolled.has(c)).concat(created).sort((a, b) => a.name.localeCompare(b.name, "uz", {numeric: true}) || a.subject.localeCompare(b.subject));
       if (resetQ) D.settings.quarters = [null, null, null, null];
-      if (D.web.arx) { D.web.arx.q = {}; D.web.arx.off = []; D.web.arx.log = []; }   // yangi o'quv yili — chorak arxivi noldan
+      if (D.web.arx && resetQ) { D.web.arx.q = {}; D.web.arx.off = []; D.web.arx.log = []; }   // yangi o'quv yili — chorak arxivi noldan (choraklar o'zgarmasa, arxiv ham qoladi)
       D.web.gen = []; UNDO.length = 0;
       (D.changelog = D.changelog || []).push({t: nowLocal(), cls: "(o'quv yili)", student: "(yangi yilga o'tkazish)", date: "", old: lbl, new: `${items.length} jurnal → ${created.length} yangi`, kind: "rollover"});
       save(); S.ci = 0; S.sec = resetQ ? 1 : 5; go("settings"); toast(`Arxiv yuklab olindi. ${created.length} ta yangi jurnal ochildi${resetQ ? " — endi choraklarni kiriting" : ""}`);

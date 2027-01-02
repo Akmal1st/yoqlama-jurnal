@@ -2,7 +2,7 @@
    Chorak tugagach «tuzatish muddati» (standart 3 kun) o'tsa, chorak o'zi arxivlanadi: o'sha chorak sanalaridagi kundalik baho va
    yo'qlama, mezon ballari, BSB/CHSB ballari, chorak bahosi, mavzu/uy vazifasi o'zgarmaydi, eMaktab importi ham ularga tegmaydi.
    Xato bo'lsa — «Vaqtincha ochish» (sabab, muddat); muddat tugagach o'zi qulflanadi, o'zgarishlar arxiv tarixiga yoziladi.
-   Ma'lumot: D.web.arx = {auto, grace (0|3|7), q: {1: {r: [boshi, oxiri], at, by: "auto"|"hand", snap: [...]}}, log: [{t, q, x}], off: ["boshi|oxiri"]}.
+   Ma'lumot: D.web.arx = {auto, grace (0|3|7), q: {1: {r: [boshi, oxiri], at, by: "auto"|"hand", snap: [...], op: vaqtincha ochilgan paytdagi holat}}, log: [{t, q, x}], off: ["boshi|oxiri"]}.
    Arxiv yozuvi chorak sanalariga bog'langan (r): sanalar o'zgarsa yoki yangi o'quv yili kiritilsa — eski yozuv amal qilmaydi.
    Vaqtincha ochish faqat xotirada (sahifa qayta ochilsa — yana qulf). Asosiy skriptdan oldin ulanadi. */
 const ARX = (() => {
@@ -19,7 +19,7 @@ const ARX = (() => {
     if (!GRACE.includes(a.grace)) a.grace = 3;
     delete a.ask;   // parol olib tashlangan (v296)
     if (!a.q || typeof a.q !== "object" || Array.isArray(a.q)) a.q = {};
-    for (const k of Object.keys(a.q)) { const e = a.q[k]; if (!/^[1-4]$/.test(k) || !e || !Array.isArray(e.r) || e.r.length !== 2 || !e.r.every((x) => /^\d{4}-\d\d-\d\d$/.test(String(x)))) delete a.q[k]; else if (!Array.isArray(e.snap)) e.snap = []; }
+    for (const k of Object.keys(a.q)) { const e = a.q[k]; if (!/^[1-4]$/.test(k) || !e || !Array.isArray(e.r) || e.r.length !== 2 || !e.r.every((x) => /^\d{4}-\d\d-\d\d$/.test(String(x)))) delete a.q[k]; else { if (!Array.isArray(e.snap)) e.snap = []; if (!Array.isArray(e.op)) delete e.op; } }
     if (!Array.isArray(a.log)) a.log = []; a.log = a.log.filter((x) => x && typeof x === "object").slice(-300);
     if (!Array.isArray(a.off)) a.off = []; a.off = a.off.filter((x) => typeof x === "string");
     return a;
@@ -62,6 +62,18 @@ const ARX = (() => {
         q: ql ? Math.round(ql.q) : null, u: ql ? Math.round(ql.u) : null, set};
     });
   }
+  /* Vaqtincha ochilganda o'zgargan sinflarning arxiv natijasi ham yangilanadi (v297); o'zgarmagani arxivlangan paytdagidek qoladi.
+     op — ochilgan paytdagi holat: yozuvda ham saqlanadi, sahifa qayta ochilsa yoki yopilsa ham yo'qolmaydi. */
+  function rows(q) {
+    const e = entry(q); if (!e) return stats(q);
+    const op = Array.isArray(e.op) ? e.op : OPEN && OPEN.q === q ? OPEN.op : null; if (!op) return e.snap || [];
+    const was = new Map(op.map((x) => [x.cls, JSON.stringify(x)])), ch = new Map(stats(q).filter((x) => was.get(x.cls) !== JSON.stringify(x)).map((x) => [x.cls, x]));
+    const L = (e.snap || []).map((x) => { const y = ch.get(x.cls) || x; ch.delete(x.cls); return y; });
+    return L.concat([...ch.values()]);
+  }
+  function shut(q, x) { const e = entry(q); if (e) { e.snap = rows(q); delete e.op; } if (OPEN && OPEN.q === q) { OPEN = null; clearTimeout(openT); } addLog(q, x); }
+  const miss = (q) => D.classes.reduce((a, c) => a + emkMiss(c, q), 0);   // eMaktab'dan olinmagan darslar
+  const missTxt = (q) => { const k = miss(q); return k ? `${k} ta dars eMaktab'dan olinmagan` : ""; };
   function archive(q, by) {
     const a = cfg(), r = qRange(q); if (!r) return;
     a.q[q] = {r: r.slice(), at: stamp(), by, snap: stats(q)};
@@ -73,11 +85,12 @@ const ARX = (() => {
   function tick() {
     if (typeof D === "undefined" || !D || !D.web) return;
     const t = todayIso(); let ch = false; const done = [];
-    if (OPEN && Date.now() >= OPEN.until) { addLog(OPEN.q, "Yana qulflandi (muddat tugadi)"); OPEN = null; ch = true; }
+    if (OPEN && Date.now() >= OPEN.until) { shut(OPEN.q, "Yana qulflandi (muddat tugadi)"); ch = true; }
+    for (let q = 1; q <= 4; q++) { const e = entry(q); if (e && e.op && !isOpen(q)) { shut(q, "Yana qulflandi (sahifa qayta ochildi)"); ch = true; } }
     const a0 = raw();
     for (let q = 1; q <= 4; q++) {
       const r = qRange(q), e = a0 && a0.q && a0.q[q];
-      if (e && (!r || !Array.isArray(e.r) || key(e.r) !== key(r))) { delete a0.q[q]; ch = true; }
+      if (e && (!r || !Array.isArray(e.r) || key(e.r) !== key(r))) { delete a0.q[q]; addLog(q, "Chorak sanalari o'zgardi: eski arxiv bekor bo'ldi"); ch = true; }
       if (!r || entry(q) || !autoOn() || r[1] >= t || t < due(q) || (a0 && Array.isArray(a0.off) && a0.off.includes(key(r)))) continue;
       if (!D.classes.some((c) => !isGrp(c))) continue;
       archive(q, "auto"); done.push(q); ch = true;
@@ -91,7 +104,7 @@ const ARX = (() => {
     let why = 0, dur = 1;
     const opts = (L, cur, at) => L.map((x, i) => `<button type="button" class="${i === cur ? "on" : ""}" data-${at}="${i}">${Array.isArray(x) ? x[1] : x}</button>`).join("");
     modal(`<div class="ax-dlg"><h2>🔓 ${q}-chorakni vaqtincha ochish</h2>
-      <p class="muted">Arxivlangan chorak baholarini o'zgartirishga ruxsat beriladi. Muddat tugagach o'zi yana qulflanadi.</p>
+      <p class="muted">Chorak bahosi va BSB/CHSB ballarini shu yerda o'zgartirasiz. Kundalik baho va yo'qlama uchun ochgach «eMaktab'dan yangilash»ni bosing. Muddat tugagach o'zi yana qulflanadi.</p>
       <div class="ax-fld"><b>Sabab</b><div class="ax-opts" id="axw">${opts(WHY, why, "axw")}</div></div>
       <div class="ax-fld"><b>Qancha vaqtga</b><div class="ax-opts" id="axd">${opts(DUR, dur, "axd")}</div></div>
       <p class="muted ax-sm">✎ Har bir o'zgarish «O'zgarishlar tarixi»ga va chorak arxiviga yoziladi.</p>
@@ -101,7 +114,10 @@ const ARX = (() => {
       $("[data-x]", m).onclick = () => close();
       $("[data-ok]", m).onclick = async () => {
         const n = new Date(), mins = DUR[dur][0], end = new Date(n); end.setHours(23, 59, 59, 0);
-        OPEN = {q, until: mins ? n.getTime() + mins * 60000 : end.getTime(), why: WHY[why]};
+        if (OPEN && OPEN.q !== q) shut(OPEN.q, "Yana qulflandi (boshqa chorak ochildi)");
+        const e = entry(q); if (!e) { close(); return render(); }
+        if (!e.op) e.op = stats(q);
+        OPEN = {q, op: e.op, until: mins ? n.getTime() + mins * 60000 : end.getTime(), why: WHY[why]};
         addLog(q, `Vaqtincha ochildi · ${WHY[why].toLowerCase()} · ${DUR[dur][1].toLowerCase()}`); save();
         clearTimeout(openT); openT = setTimeout(() => { tick(); render(); }, OPEN.until - Date.now() + 500);
         close(); render(); toast(`🔓 ${q}-chorak ${untilTxt()} gacha ochildi`);
@@ -109,7 +125,7 @@ const ARX = (() => {
     });
   }
   const untilTxt = () => { if (!OPEN) return ""; const d = new Date(OPEN.until); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-  function relock() { if (!OPEN) return; const q = OPEN.q; OPEN = null; clearTimeout(openT); addLog(q, "Yana qulflandi"); save(); render(); toast(`🔒 ${q}-chorak yana qulflandi`); }
+  function relock() { if (!OPEN) return; const q = OPEN.q; shut(q, "Yana qulflandi"); save(); render(); toast(`🔒 ${q}-chorak yana qulflandi`); }
 
   /* ───────── jurnaldagi banner ───────── */
   function banner(c, dates) {
@@ -161,7 +177,7 @@ const ARX = (() => {
     const q = pending(); if (!q) return "";
     const r = qRange(q), left = days(todayIso(), due(q)), G = gaps(q), bad = G.filter((g) => g.noF || g.noS), ok = G.filter((g) => !g.noF && !g.noS);
     return `<section class="card ax-today"><div class="ax-ban ax-w"><span class="ax-ic">🗓</span><div class="ax-tx"><b>${q}-chorak ${fmt(r[1]).slice(0, 5)} da tugadi</b>
-        <small>${fmt(due(q)).slice(0, 5)} kuni avtomatik arxivlanadi: shundan keyin ${q}-chorak baholari va yo'qlamasini o'zgartirib bo'lmaydi.</small>
+        <small>${fmt(due(q)).slice(0, 5)} kuni avtomatik arxivlanadi: shundan keyin ${q}-chorak baholari va yo'qlamasini o'zgartirib bo'lmaydi.${missTxt(q) ? ` <b class="ax-ms">${missTxt(q)}, avval yangilang.</b>` : ""}</small>
         <div class="ax-acts"><button class="btn btn-sm btn-primary" data-axnow="${q}">🗄 Hozir arxivlash</button><button class="btn btn-sm" data-axpage="${q}">Batafsil</button></div></div>
         <div class="ax-cd"><b>${left}</b><small>kun</small></div></div>
       <div class="ax-chk"><div class="ax-chh"><b>Arxivlashdan oldin tekshiring</b>${bad.length ? `<span class="ax-chip warn">${bad.length} ta sinfda kamchilik</span>` : `<span class="ax-chip ok">✓ Tayyor</span>`}</div>
@@ -205,17 +221,17 @@ const ARX = (() => {
     let top, body = "";
     if (!r) top = `<div class="card ax-pad muted">${cur}-chorak sanalari belgilanmagan. «Sozlamalar → Dars kunlari va choraklar»da kiriting.</div>`;
     else if (e) {
-      const miss = e.snap.filter((x) => x.set < x.n);
+      const L = rows(cur), noF = L.filter((x) => x.set < x.n), mt = missTxt(cur);
       top = `<div class="ax-ban ${isOpen(cur) ? "ax-o" : ""}"><span class="ax-ic">${isOpen(cur) ? "🔓" : "🗄"}</span><div class="ax-tx"><b>${cur}-chorak · ${shortT(e.at).slice(0, 5)} da arxivlangan${isOpen(cur) ? ` · ${untilTxt()} gacha ochiq` : ""}</b>
-        <small>Natijalar arxivlangan paytdagidek saqlangan.${miss.length ? ` ${miss.map((x) => `${esc(x.cls)} da ${x.n - x.set} ta`).join(", ")} chorak bahosi qo'yilmay qolgan.` : ""}</small></div></div>`;
-      body = summary(e.snap, cur, tel) + `<div class="ax-row">
+        <small>Natijalar arxivlangan paytdagidek saqlangan.${mt ? ` <b class="ax-ms">${mt}: chorakni vaqtincha oching va «eMaktab'dan yangilash»ni bosing.</b>` : ""}${noF.length ? ` ${noF.map((x) => `${esc(x.cls)} da ${x.n - x.set} ta`).join(", ")} chorak bahosi qo'yilmay qolgan.` : ""}</small></div></div>`;
+      body = summary(L, cur, tel) + `<div class="ax-row">
         <button class="btn" data-axj="${cur}">📖 Jurnalda ko'rish</button><button class="btn" data-axpdf="${cur}">✈ PDF → Telegram</button><button class="btn" data-axjson>💾 Zaxira nusxa</button>
         ${isOpen(cur) ? `<button class="btn btn-primary" data-axrelock>🔒 Hozir qulflash</button>` : `<button class="btn" data-axopen="${cur}">🔓 Vaqtincha ochish</button>`}</div>`;
     } else {
       const txt = {now: `${fmt(r[1])} da tugaydi. ${autoOn() ? `${a.grace ? `${a.grace} kunlik tuzatish muddatidan keyin (${fmt(due(cur))})` : `Ertasi kuni (${fmt(due(cur))})`} avtomatik arxivlanadi.` : "Avtomatik arxivlash o'chiq."}`,
         wait: `${fmt(r[1])} da tugadi. ${fmt(due(cur))} kuni avtomatik arxivlanadi — kamchiliklarni hozir to'g'rilang.`, ended: `${fmt(r[1])} da tugagan, lekin arxivlanmagan — baholarni o'zgartirish mumkin.`,
         next: `${fmt(r[0])} da boshlanadi.`, fut: `${fmt(r[0])} da boshlanadi.`}[k] || "";
-      top = `<div class="card ax-pad"><b>${cur}-chorak</b><p class="muted ax-sm" style="margin:6px 0 0">${txt}</p>${k === "wait" || k === "ended" ? `<div class="ax-row" style="margin-top:10px"><button class="btn btn-primary" data-axnow="${cur}">🗄 Hozir arxivlash</button></div>` : ""}</div>`;
+      top = `<div class="card ax-pad"><b>${cur}-chorak</b><p class="muted ax-sm" style="margin:6px 0 0">${txt}${(k === "wait" || k === "ended") && missTxt(cur) ? ` <b class="ax-ms">${missTxt(cur)}, avval yangilang.</b>` : ""}</p>${k === "wait" || k === "ended" ? `<div class="ax-row" style="margin-top:10px"><button class="btn btn-primary" data-axnow="${cur}">🗄 Hozir arxivlash</button></div>` : ""}</div>`;
       if (k === "wait" || k === "ended" || k === "now") body = `<h2 class="ax-h2">${k === "now" ? "Hozirgi holat" : "Natijalar (hozirgi)"}</h2>` + summary(stats(cur), cur, tel);
     }
     const yr = (() => { const r1 = qRange(1) || qRange(2), y = r1 ? +r1[0].slice(0, 4) : null; return y ? `${y}–${y + 1} o'quv yili · ` : ""; })();
@@ -228,7 +244,7 @@ const ARX = (() => {
 
   /* ───────── PDF ───────── */
   function pdfHtml(q) {
-    const e = entry(q), r = qRange(q), L = e ? e.snap : stats(q), td = "padding:7px 9px;border-bottom:1px solid #e3e7ee;text-align:right";
+    const e = entry(q), r = qRange(q), L = rows(q), td = "padding:7px 9px;border-bottom:1px solid #e3e7ee;text-align:right";
     return `<div class="bx-pg"><div style="font-size:18pt;font-weight:800;margin-bottom:4px">${q}-chorak natijalari</div>
       <div style="color:#667085;margin-bottom:16px">${fmt(r[0])} – ${fmt(r[1])}${e ? ` · ${shortT(e.at)} da arxivlangan` : ""}</div>
       <table style="width:100%;border-collapse:collapse;font-size:10.5pt"><tr>${["Sinf", "O'quvchi", "O'rtacha", "Sifat", "O'zlashtirish", "Davomat", "Chorak baholari"].map((x, i) => `<th style="${td};font-weight:700;color:#667085;${i ? "" : "text-align:left"}">${x}</th>`).join("")}</tr>
@@ -247,7 +263,7 @@ const ARX = (() => {
     if (d.axq) { S.axq = +d.axq; return render(); }
     if (d.axnow) {
       const q = +d.axnow;
-      if (!await confirmBox(`${q}-chorakni arxivlash`, `${q}-chorak hozir arxivlanadi va baholari qulflanadi. Kerak bo'lsa keyin «Vaqtincha ochish» mumkin.`, "Arxivlash")) return;
+      if (!await confirmBox(`${q}-chorakni arxivlash`, `${missTxt(q) ? `Diqqat: ${missTxt(q)}. ` : ""}${q}-chorak hozir arxivlanadi va baholari qulflanadi. Kerak bo'lsa keyin «Vaqtincha ochish» mumkin.`, "Arxivlash")) return;
       archive(q, "hand"); save(); render(); toast(`🗄 ${q}-chorak arxivlandi`); return;
     }
     if (d.axfix) { const [ci, q] = d.axfix.split("|").map(Number); S.ci = ci; S.jpage = "year"; YIL.quarter(); S.sq = q; return go("journal"); }
@@ -271,5 +287,5 @@ const ARX = (() => {
     if (d.axgr !== undefined) { cfg().grace = GRACE[+d.axgr] ?? 3; save(); tick(); return render(); }
   });
 
-  return {cfg, tick, entry, pending, gaps, lockedQ, dateLocked, scoreQ, scoreLocked, deny, note, noteScore, banner, decorate, todayCard, page, openDialog, isOpen, untilTxt, due, status, GRACE, go: go2};
+  return {cfg, tick, entry, missTxt, pending, gaps, lockedQ, dateLocked, scoreQ, scoreLocked, deny, note, noteScore, banner, decorate, todayCard, page, openDialog, isOpen, untilTxt, due, status, GRACE, go: go2};
 })();

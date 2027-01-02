@@ -372,7 +372,7 @@ const KTR = (() => {
 
   /* ───────── o'zgartirish ───────── */
   function ensure(c) { if (!c.plan || typeof c.plan !== "object") c.plan = {on: true, topics: []}; if (!Array.isArray(c.plan.topics)) c.plan.topics = []; return c.plan; }
-  function clearAuto(c) { for (const [d, les] of Object.entries(c.lessons)) if (les.auto) { if (ownHw(les)) c.lessons[d] = {topic: "", hw: les.hw}; else delete c.lessons[d]; } }
+  function clearAuto(c) { for (const [d, les] of Object.entries(c.lessons)) if (les.auto && !ARX.dateLocked(d, c)) { if (ownHw(les)) c.lessons[d] = {topic: "", hw: les.hw}; else delete c.lessons[d]; } }
   function commit(c, msg, act) {
     const p = ensure(c);
     if (p.on && p.topics.length) reflowPlan(c); else clearAuto(c);
@@ -545,5 +545,5 @@ const KTR = (() => {
     });
   }
   function open(ci) { if (ci !== undefined) S.ci = ci; S.page = "journal"; S.jpage = "ktr"; render(); window.scrollTo(0, 0); }
-  return {page: (m) => { bind(m); page(m); }, open, model, xRows, xBook, fromLessonRows, weekText, docPages, state: st};
+  return {page: (m) => { bind(m); page(m); }, open, model, commit, xRows, xBook, fromLessonRows, weekText, docPages, state: st};
 })();
