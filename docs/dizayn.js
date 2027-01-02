@@ -121,7 +121,6 @@ const DZN = (() => {
   const hist = [];   // «↶ Qaytarish» uchun (shu ochilishda, 30 qadam)
   const swatch = (k, x, z) => { const v = variant(z, x)[0], on = z.theme === k;
     return `<button class="ts ${on ? "on" : ""}" data-dz-theme="${k}" role="radio" aria-checked="${on}" title="${esc(x[1])}"><span class="tsc" style="--b:${v.base};--w:${v.win};--a:${v.acc};--t:${v.text};--l:${v.line}">${on ? '<i class="tsk">✓</i>' : ""}</span><b>${x[0]}</b>${k === LOOK.theme ? '<span class="std" title="Standart"></span>' : ""}</button>`; };
-  const opt = (g, k, on, inner, std) => `<button class="dzo ${on ? "on" : ""}" data-dz-${g}="${k}" aria-pressed="${on}">${inner}${std ? '<span class="std" title="Standart"></span>' : ""}</button>`;
   const grp = (title, hint, html, cls = "") => `<div class="sgroup dzg ${cls}"><div class="dzh"><h3 class="sgt">${title}</h3>${hint ? `<span>${hint}</span>` : ""}</div>${html}</div>`;
   const ICO = (k) => (typeof ICONS !== "undefined" && ICONS[k]) || "";
 

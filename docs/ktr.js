@@ -277,7 +277,7 @@ const KTR = (() => {
     modal(inner(), (mm, close) => {
       const bind = () => {
         mm.querySelectorAll("[data-xq]").forEach((b) => b.onclick = () => { q = +b.dataset.xq; $(".card", mm).innerHTML = inner(); bind(); });
-        $("[data-x]", mm).onclick = () => close();
+        mm.querySelectorAll("[data-x]").forEach((b) => b.onclick = () => close());
         $("[data-ok]", mm).onclick = async (e) => {
           const btn = e.currentTarget; btn.disabled = true;
           try {
@@ -351,7 +351,7 @@ const KTR = (() => {
     modal(inner(), (mm, close) => {
       const bind = () => {
         mm.querySelectorAll("[data-xq]").forEach((b) => b.onclick = () => { q = +b.dataset.xq; $(".card", mm).innerHTML = inner(); bind(); });
-        $("[data-x]", mm).onclick = () => close();
+        mm.querySelectorAll("[data-x]").forEach((b) => b.onclick = () => close());
         $("[data-ok]", mm).onclick = () => {
           const p = ensure(c), ins = T.map((x) => Object.assign({}, x, {q}));
           // choraksiz eski reja bo'lsa — hammasi shu chorakka o'tkaziladi (aralash bo'lmasin)
@@ -403,7 +403,7 @@ const KTR = (() => {
           x.t = v ? `${v}${v === "BSB" ? ` №${p.topics.filter((y) => kind(y.t) === "bsb").length + (kind(x.t) === "bsb" ? 0 : 1)} (25 ball)` : " (40 ball)"}${rest ? " " + rest : ""}` : rest;
           $(".card", mm).innerHTML = inner(); bind();
         });
-        $("[data-x]", mm).onclick = () => close();
+        mm.querySelectorAll("[data-x]").forEach((b) => b.onclick = () => close());
         $("[data-ok]", mm).onclick = () => {
           read(mm); x.t = x.t.replace(/\s+/g, " ").replace(/\|/g, "/").trim(); if (!x.t) { toast("Mavzu nomini yozing"); return; }
           const o = {t: x.t, h: x.h, q: hasQ ? x.q : null}; if (x.hw && x.hw.replace(/[;\s]/g, "")) o.hw = x.hw;
@@ -441,7 +441,7 @@ const KTR = (() => {
         mm.querySelectorAll("[data-pick]").forEach((b) => b.onclick = () => { start = b.dataset.pick; if (!b.closest(".kt-mcal")) cal = false; re(); });
         const co = $("[data-calo]", mm); if (co) co.onclick = () => { cal = !cal; re(); };
         mm.querySelectorAll("[data-cm]").forEach((b) => b.onclick = () => { const d = new Date(+cm.slice(0, 4), +cm.slice(5, 7) - 1 + +b.dataset.cm, 1); cm = iso(d).slice(0, 7); re(); });
-        $("[data-x]", mm).onclick = () => close();
+        mm.querySelectorAll("[data-x]").forEach((b) => b.onclick = () => close());
         $("[data-ok]", mm).onclick = () => {
           const old = ISO_D.test(String(p.start)) ? p.start : "";
           p.on = $("#kt-on", mm).checked; if (start) p.start = start; else delete p.start;

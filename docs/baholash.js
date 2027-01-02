@@ -76,7 +76,6 @@ const BHL = (() => {
     const p = MZN.parts(s, d); if (p[0] != null || p[1] != null) return {m: "ball", d: p[0], u: p[1]};
     const gs = gradesOf(s.marks[d] || ""); return gs.length ? {m: "tez", v: gs[0]} : null;
   }
-  const twoOn = (c, d, s) => ltOf(c, d).two || !!slot2(s, d);
 
   // bitta slotni yozish: jurnal belgisi (putMark — qulf, arxiv, ↶) + qismlar; q — bir nechtasini bitta ↶ qilib yig'ish uchun
   function write(c, si, d, slot, x, q) {

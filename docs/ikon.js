@@ -26,9 +26,7 @@ const IKON = (() => {
   const SKIP = new Set(["TEXTAREA", "INPUT", "SELECT", "OPTION", "SCRIPT", "STYLE", "TITLE", "CANVAS", "svg"]);
   let on = true;
   try { on = localStorage.getItem("yoqlama_emoji") !== "1"; } catch (e) {}
-  const html = (ch, m = ch) => `<span class="bi bi-${M[ch]}${COL[ch] ? " " + COL[ch] : ""}" aria-hidden="true"><span class="bi-t">${m}</span></span>`;
   // matndagi emojilarni ikonka HTML'iga almashtiradi (matn esc qilingan bo'lishi kerak)
-  const str = (s) => String(s).replace(RE, (m, ch) => html(ch, m));
   const strip = (s) => String(s).replace(RE, "").replace(/^\s+/, "");
   function skip(el) {
     for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
@@ -78,5 +76,5 @@ const IKON = (() => {
   if (typeof document !== "undefined" && document.addEventListener) {
     if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
   }
-  return {map: M, str, strip, scan, get on() { return on; }};
+  return {map: M, strip, scan, get on() { return on; }};
 })();

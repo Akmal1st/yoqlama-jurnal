@@ -14,7 +14,6 @@ const HEX = (() => {
   const K = (items) => ({k: "kpi", h: 58, items});
   const R = (h, ...cells) => ({k: "row", h, cells: cells.filter(Boolean)});
   const SEC = (t) => ({k: "sec", h: 20, t});
-  const bDist = (arr) => [["86–100%", (p) => p >= 86, "c5"], ["66–85%", (p) => p >= 66 && p < 86, "c4"], ["30–65%", (p) => p >= 30 && p < 66, "c3"], ["30% dan past", (p) => p < 30, "c2"]].map(([t, f, c]) => [t, arr.filter(f).length, c]);
   const CODES = {s: "S", dq: "DQ", k: "K", kq: "KQ", ch: "CH"};
   const absChips = (r) => [["s", "S", "r"], ["dq", "DQ", "b"], ["k", "K", "k"]].filter(([k]) => r[k]).map(([k, m, cl]) => [`${m} ${r[k]}`, cl]);
   const whyTags = (r) => r.why.map((t, i) => { const [x, c] = HSB.why1(t, r.kinds[i]); return [x, c === "r" ? "r" : "y"]; });
