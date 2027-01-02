@@ -103,7 +103,6 @@ const SMV = (() => {
       if (!await confirmBox("O'chirish", `${fmt(a.date)} dagi tahlil o'chirilsinmi?`, "O'chirish")) return;
       c.analyses = c.analyses.filter((x) => x.id !== a.id); S.smw = null; save(); render(); return;
     }
-    if (ARX.dateLocked(w.date)) { ARX.deny(quarterOf(w.date)); return; }
     if (!await confirmBox("Ishni o'chirish", `${esc(wname(c, w))} (${fmt(w.date)}) o'chirilsinmi? Kiritilgan ballar va «Chorak» sahifasidagi ustun ham o'chadi.`, "O'chirish")) return;
     const an = w.type !== "chsb" && anOf(c, w);
     removeWork(c, w);
@@ -125,9 +124,8 @@ const SMV = (() => {
     if (tot > 0 && Math.abs(tot - w.max) > 1e-9) {
       // ish maksimali topshiriqlar yig'indisiga teng bo'ladi (agar boshqa ballar undan oshmasa)
       const over = c.students.some((s) => { const r = baRow(B, s.name), v = (s.scores || {})[w.id]; return !(r.pts || []).some((p) => p != null) && isNum(v) && v > tot; });
-      if (!over && !ARX.dateLocked(w.date)) w.max = tot;
+      if (!over) { w.max = tot; ARX.touch(c, w.date); }
     }
-    if (ARX.scoreLocked(c, w.id)) { save(); return; }
     const scale = tot > 0 && Math.abs(w.max - tot) > 1e-9, batch = [];
     for (const s of c.students) {
       if (only && !only.has(s.name)) continue;
@@ -142,7 +140,7 @@ const SMV = (() => {
   // ✓ olib tashlanganda — «Umumiy»dagi ball ham o'chadi
   async function absent(c, B, s, isIn) {
     const w = B.wid && c.works.find((x) => x.id === B.wid);
-    if (!w || isIn || ARX.scoreLocked(c, w.id)) return;
+    if (!w || isIn) return;
     if (((s.scores || {})[w.id] ?? "") !== "") await putScore(c, s, w.id, "");
   }
 
@@ -150,7 +148,7 @@ const SMV = (() => {
   function page(m) {
     const c = D.classes[S.ci], {t, w, a} = cur(c);
     // Loyiha ishi — rasmiy mezonlar bo'yicha (loyiha.js, tasdiqlangan maket v9, 2026-11-08)
-    if (t === "loyiha" && w) { LYH.page(m); return ARX.decorate(m, c); }
+    if (t === "loyiha" && w) { return LYH.page(m); }
     if (!(t === "chsb" && w) && (w || a)) { const B = bFor(c, w, a); S.bas = S.bas || {}; S.bas[label(c)] = B; if (B.dirty) autosave(c, B); }
     SMO.page(m);
   }

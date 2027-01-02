@@ -39,7 +39,7 @@
 <link rel="stylesheet" href="orindiq.css?v=256">
 <link rel="stylesheet" href="ktr.css?v=230">
 <link rel="stylesheet" href="kunlik.css?v=213">
-<link rel="stylesheet" href="arxiv.css?v=297">
+<link rel="stylesheet" href="arxiv.css?v=298">
 <link rel="stylesheet" href="arxiv-tekshir.css?v=213">
 <link rel="stylesheet" href="ikon.css?v=213">
 <link rel="stylesheet" href="emk-bir.css?v=255">
@@ -47,7 +47,7 @@
 <link rel="stylesheet" href="alifbo.css?v=213">
 <link rel="stylesheet" href="taxminiy.css?v=287">
 <link rel="stylesheet" href="summativ.css?v=282">
-<link rel="stylesheet" href="summativ-oyna.css?v=289">
+<link rel="stylesheet" href="summativ-oyna.css?v=298">
 <link rel="stylesheet" href="chorak.css?v=289">
 <link rel="stylesheet" href="yillik.css?v=289">
 <link rel="stylesheet" href="loyiha.css?v=205">
@@ -87,36 +87,36 @@
 <script src="davomat.js?v=290"></script>
 <script src="bsb-eksport.js?v=287"></script>
 <script src="bsb-exp.js?v=285"></script>
-<script src="bugun-arxiv.js?v=213"></script>
-<script src="bugun-tatil.js?v=297"></script>
-<script src="bugun.js?v=290"></script>
+<script src="bugun-arxiv.js?v=298"></script>
+<script src="bugun-tatil.js?v=298"></script>
+<script src="bugun.js?v=298"></script>
 <script src="funksiyalar.js?v=290"></script>
-<script src="sozlamalar.js?v=296"></script>
+<script src="sozlamalar.js?v=298"></script>
 <script src="mezon.js?v=287"></script>
 <script src="kriterial.js?v=287"></script>
 <script src="kriterial-chop.js?v=287"></script>
 <script src="baholash.js?v=287"></script>
 <script src="orindiq.js?v=290"></script>
-<script src="ktr.js?v=297"></script>
+<script src="ktr.js?v=298"></script>
 <script src="kunlik.js?v=290"></script>
 <script src="pdf-tg.js?v=274"></script>
 <script src="miniapp.js?v=292"></script>
 <script src="tg-umumiy.js?v=277"></script>
-<script src="arxiv.js?v=297"></script>
-<script src="emk-bir.js?v=297"></script>
+<script src="arxiv.js?v=298"></script>
+<script src="emk-bir.js?v=298"></script>
 <script src="emk-server.js?v=291"></script>
 <script src="ota-emk.js?v=291"></script>
 <script src="boshlash.js?v=213"></script>
-<script src="taxminiy.js?v=287"></script>
-<script src="summativ.js?v=296"></script>
-<script src="summativ-oyna.js?v=289"></script>
-<script src="chorak.js?v=290"></script>
-<script src="yillik.js?v=289"></script>
-<script src="loyiha.js?v=289"></script>
-<script src="rejim.js?v=296"></script>
-<script src="yangilik.js?v=297"></script>
+<script src="taxminiy.js?v=298"></script>
+<script src="summativ.js?v=298"></script>
+<script src="summativ-oyna.js?v=298"></script>
+<script src="chorak.js?v=298"></script>
+<script src="yillik.js?v=298"></script>
+<script src="loyiha.js?v=298"></script>
+<script src="rejim.js?v=298"></script>
+<script src="yangilik.js?v=298"></script>
 <script src="saqlash.js?v=216"></script>
-<script src="sinx.js?v=297"></script>
+<script src="sinx.js?v=298"></script>
 <script src="telegram.js?v=277"></script>
 <script>
 "use strict";
@@ -542,7 +542,7 @@ function workQuarter(t = todayIso()) {
   const q = quarterOf(t); if (q) return q;
   const qs = [1, 2, 3, 4].filter(qRange); if (!qs.length) return 1;
   const past = qs.filter((k) => qRange(k)[1] < t).pop(), next = qs.find((k) => qRange(k)[0] > t);
-  const locked = (k) => typeof ARX !== "undefined" && ARX.lockedQ(k);
+  const locked = (k) => typeof ARX !== "undefined" && ARX.closed(k);
   return past && !locked(past) ? past : next || past;
 }
 // metod kuni olib tashlangan (2026-10-25, settings.method_weekday doim null): darssiz kun faqat qo'lda belgilangan
@@ -661,7 +661,7 @@ function emkMiss(c, q) {
 }
 function emkStale() {
   const t = todayIso(), cq = quarterOf(t), past = cq ? ARX.pending() : [4, 3, 2, 1].find((k) => qRange(k) && qRange(k)[1] < t);
-  const qs = [...new Set([cq, past && !ARX.lockedQ(past) ? past : null])].filter(Boolean);
+  const qs = [...new Set([cq, past && !ARX.closed(past) ? past : null])].filter(Boolean);
   return D.classes.map((c, ci) => ({c, ci, n: qs.reduce((a, q) => a + emkMiss(c, q), 0)})).filter((x) => x.n);
 }
 function reportRows(c, lo, hi, q = null) { return memo(c, `rr|${lo}|${hi}|${q}|${todayIso()}`, () => reportRows0(c, lo, hi, q)); }
@@ -1115,15 +1115,15 @@ function reflowPlan(c, start) {
   const plan = c.plan; if (!plan || !plan.on || !plan.topics || !plan.topics.length) return null;
   // boshlanish sanasi: o'qituvchi belgilagan (plan.start), bo'lmasa — bugundan
   let lo = start || (ISO_D.test(String(plan.start)) ? plan.start : "") || todayIso();
-  // arxivlangan (qulflangan) chorak darslariga tegilmaydi: taqsimlash undan keyingi kundan boshlanadi
-  if (typeof ARX !== "undefined") for (const q of [1, 2, 3, 4]) { const r = qRange(q); if (r && ARX.dateLocked(r[0], c) && lo <= r[1]) lo = iso(addDays(pdate(r[1]), 1)); }
+  // arxivlangan chorak darslariga tegilmaydi: taqsimlash undan keyingi kundan boshlanadi
+  if (typeof ARX !== "undefined") for (const q of [1, 2, 3, 4]) { const r = qRange(q); if (r && ARX.dateClosed(r[0], c) && lo <= r[1]) lo = iso(addDays(pdate(r[1]), 1)); }
   const lessons = c.lessons, slots = planSlots(plan);
-  for (const [d, les] of Object.entries(lessons)) if (les.auto && !ARX.dateLocked(d, c) && (d >= lo || !c.dates.includes(d) || isNoLesson(c, d))) { if (ownHw(les)) lessons[d] = {topic: "", hw: les.hw}; else delete lessons[d]; }
+  for (const [d, les] of Object.entries(lessons)) if (les.auto && !ARX.dateClosed(d, c) && (d >= lo || !c.dates.includes(d) || isNoLesson(c, d))) { if (ownHw(les)) lessons[d] = {topic: "", hw: les.hw}; else delete lessons[d]; }
   const taken = new Set();
   for (const d of Object.keys(lessons).sort()) {
     const les = lessons[d]; if (!les.auto) continue;
     const idx = slots.findIndex((sl, i) => !taken.has(i) && sl.text === les.topic);
-    if (idx < 0) { if (typeof ARX === "undefined" || !ARX.dateLocked(d, c)) { delete les.auto; delete les.si; } } else { taken.add(idx); les.si = idx; }
+    if (idx < 0) { if (typeof ARX === "undefined" || !ARX.dateClosed(d, c)) { delete les.auto; delete les.si; } } else { taken.add(idx); les.si = idx; }
   }
   const free = c.dates.slice().sort().filter((d) => d >= lo && !isNoLesson(c, d) && !(lessons[d] || {}).topic);
   const used = new Set(), left = [], order = []; let assigned = 0;
@@ -1143,7 +1143,7 @@ const workKey = (type, date) => `${type}|${date}`;
 const workGone = (c, type, date) => (c.wdel || []).includes(workKey(type, date));
 function forgetWork(c, type, date) { const k = workKey(type, date); c.wdel = c.wdel || []; if (!c.wdel.includes(k)) c.wdel.push(k); }
 function reviveWork(c, type, date) { if (!c.wdel) return; c.wdel = c.wdel.filter((k) => k !== workKey(type, date)); if (!c.wdel.length) delete c.wdel; }
-function removeWork(c, w) { forgetWork(c, w.type, w.date); c.works.splice(c.works.indexOf(w), 1); c.students.forEach((s) => { if (s.scores) delete s.scores[w.id]; }); syncWorkAnalyses(c); }
+function removeWork(c, w) { ARX.touch(c, w.date); forgetWork(c, w.type, w.date); c.works.splice(c.works.indexOf(w), 1); c.students.forEach((s) => { if (s.scores) delete s.scores[w.id]; }); syncWorkAnalyses(c); }
 /* BSB/CHSB ustuni ochilganda «BSB tahlili»da shu sana uchun bo'sh tahlil ham ochiladi (a.w — ish id si).
    Ball kiritilmagan (bo'sh) bog'langan tahlil ish sanasi/nomiga ergashadi, ish o'chirilsa — o'chadi; ball kiritilgani tegilmaydi. */
 const anEmpty = (a) => !Object.values(a.rows || {}).some((r) => r && (r.pts || []).some((p) => p !== null && p !== undefined && p !== ""));
@@ -1169,7 +1169,7 @@ function syncWorkAnalyses(c) {
 }
 function planWorks(c, slots) {
   if (!ktrWorksOn()) return;
-  const wanted = {}, lk = (d) => ARX.dateLocked(d, c);   // arxivdagi chorak ishlari ko'chmaydi, o'chmaydi, yangisi ochilmaydi
+  const wanted = {}, lk = (d) => ARX.dateClosed(d, c);   // arxivlangan chorak ishlari rejadan ko'chmaydi, o'chmaydi, yangisi ochilmaydi
   for (const [d, les] of Object.entries(c.lessons)) {
     if (lk(d) || !les.auto || !c.dates.includes(d) || les.si === undefined || les.si >= slots.length) continue;
     const w = workOfTopic(slots[les.si].text); if (w && !workGone(c, w[0], d)) wanted[les.si] = [d, w[0], w[1] ?? (w[0] === "bsb" ? 25 : CHSB_TOTAL), slots[les.si].text];
@@ -1285,14 +1285,14 @@ function mergeImport(imp, replace) {
   let [c, adopt] = findClass(imp.name, imp.subject); const created = !c;
   if (created) c = normalize({classes: [{name: imp.name, subject: imp.subject || ""}]}).classes[0];
   if (adopt) { const old = label(c); c.subject = imp.subject; (D.changelog || []).forEach((e) => { if (e.cls === old) e.cls = label(c); }); }
-  const rep = {name: label(c), created, new_dates: imp.dates.filter((d) => !c.dates.includes(d) && !ARX.dateLocked(d, c)), new_students: [], matched: 0, filled: 0, replaced: 0, removed: 0, kept: 0, same: 0, new_works: 0, s_filled: 0, s_kept: 0, skipped: imp.skipped};
+  const rep = {name: label(c), created, new_dates: imp.dates.filter((d) => !c.dates.includes(d)), new_students: [], matched: 0, filled: 0, replaced: 0, removed: 0, kept: 0, same: 0, new_works: 0, s_filled: 0, s_kept: 0, skipped: imp.skipped};
   const lo = imp.dates[0], hi = imp.dates[imp.dates.length - 1];
   const dropFp = (cs, d) => { if (cs.fp && cs.fp[d]) delete cs.fp[d]; if (cs.fk && cs.fk[d]) delete cs.fk[d]; };
   c.dates = [...new Set([...c.dates, ...rep.new_dates])].sort();
   const idx = {}; c.students.forEach((s) => idx[normName(s.name)] = s); c.students_off.forEach((s) => idx[normName(s.name)] = idx[normName(s.name)] || s);
   // import qamragan oxirgi dars, har chorakda. Bugungisi: belgi bo'lsa yoki dars tugagach olingan bo'lsa ma'lum (hamma kelgan kunda belgi bo'lmaydi)
   if (replace) { const t = todayIso(), m = c.emk_to = Object.assign({}, c.emk_to);
-    for (const d of imp.dates) { const q = quarterOf(d) || 0; if (!ARX.dateLocked(d, c) && (d < t || d === t && lessonOver(c)) && d > (m[q] || "")) m[q] = d; } }   // arxivga yozilmagan dars «olingan» deb sanalmaydi
+    for (const d of imp.dates) { const q = quarterOf(d) || 0; if ((d < t || d === t && lessonOver(c)) && d > (m[q] || "")) m[q] = d; } }
   let prev = null; const touched = new Set(), pairs = [], inFile = new Set();
   for (const st of imp.students) {
     const key = normName(st.name); inFile.add(key); let cs = idx[key];
@@ -1302,12 +1302,10 @@ function mergeImport(imp, replace) {
     if (c.students.includes(cs)) prev = cs; pairs.push([st, cs]);
     if (replace && lo) for (const d of Object.keys(cs.marks)) {
       if (d < lo || d > hi || st.marks[d] !== undefined) continue;
-      if (ARX.dateLocked(d, c)) { rep.arx = (rep.arx || 0) + 1; continue; }   // arxivdagi chorak o'zgarmaydi (arxiv.js)
       log(c, cs, d, cs.marks[d], ""); delete cs.marks[d]; dropFp(cs, d); rep.removed++;
     }
     for (const [d, m] of Object.entries(st.marks)) {
       const cur = cs.marks[d];
-      if (cur !== m && ARX.dateLocked(d, c)) { rep.arx = (rep.arx || 0) + 1; continue; }
       if (cur === m) rep.same++;
       else if (cur === undefined) { cs.marks[d] = m; dropFp(cs, d); rep.filled++; touched.add(d); }
       else if (replace) { log(c, cs, d, cur, m); cs.marks[d] = m; dropFp(cs, d); rep.replaced++; touched.add(d); }
@@ -1318,7 +1316,6 @@ function mergeImport(imp, replace) {
   for (const w of imp.works || []) {
     let ex = c.works.find((x) => x.type === w.type && x.date === w.date);
     if (!ex && workGone(c, w.type, w.date)) continue;   // foydalanuvchi o'chirgan ish qayta qo'shilmaydi
-    if (!ex && ARX.dateLocked(w.date, c)) { rep.arx = (rep.arx || 0) + 1; continue; }   // arxivdagi chorakka yangi ish ham qo'shilmaydi
     if (!ex) { ex = {id: newWorkId(c), type: w.type, date: w.date, max: w.max, title: w.title || ""}; c.works.push(ex); workAnalysis(c, ex); rep.new_works++; }
     wmap[`${w.type}|${w.date}`] = ex;
   }
@@ -1327,12 +1324,12 @@ function mergeImport(imp, replace) {
     for (const [k, v] of Object.entries(st.scores || {})) {
       const ex = wmap[k]; if (!ex || (isNum(v) && v > ex.max)) continue;
       const cur = sc[ex.id] ?? "";
-      if (cur !== v && cur === "" && ARX.dateLocked(ex.date, c)) { rep.arx = (rep.arx || 0) + 1; continue; }
       if (cur === v) continue; if (cur === "") { sc[ex.id] = v; rep.s_filled++; } else rep.s_kept++;   // BSB/CHSB: jurnaldagi ball saqlanadi
     }
   }
   const qd = imp.quarter; if (qd && !D.settings.quarters[qd.q - 1]) { D.settings.quarters[qd.q - 1] = [qd.start, qd.end]; rep.quarter_new = qd.q; }
   rep.absent = c.students.filter((x) => !inFile.has(normName(x.name))).map((x) => x.name);
+  if (rep.filled + rep.replaced + rep.removed + rep.s_filled + rep.new_dates.length + rep.new_works) ARX.touch(c, ...imp.dates, ...(imp.works || []).map((w) => w.date));   // arxivlangan chorak natijasi ham yangilanadi
   for (const d of touched) c.extra_x = c.extra_x.filter((x) => x !== d);
   if (created) { D.classes.push(c); D.classes.sort((a, b) => a.name.localeCompare(b.name, "uz", {numeric: true}) || a.subject.localeCompare(b.subject)); }
   if (!c.weekdays || !c.weekdays.length) { const seen = [...new Set(Object.values(c.students).flatMap((s) => Object.keys(s.marks)).map(pyWd))].filter((x) => x < 6).sort(); if (seen.length) c.weekdays = seen; }
@@ -1363,13 +1360,11 @@ function log(c, s, date, old, nw) {
   if (lg.length > LOG_MAX) lg.splice(0, lg.length - LOG_MAX);
 }
 function canEdit(d) {
-  if (ARX.dateLocked(d)) return false;   // arxivdagi chorak (arxiv.js)
   return d === todayIso();
 }
 const EMK_ONLY = "Baho va yo'qlama faqat emaktab.uz'da o'zgartiriladi. Keyin «🔄 eMaktab'dan yangilash»ni bosing";
 function putMark(c, si, date, nw, quiet) {
   if (!isGrp(c)) { if (!quiet || quiet === "batch") toast(EMK_ONLY); return false; }   // sinf jurnali: faqat ko'rish
-  if (ARX.dateLocked(date, c)) { if (!quiet || quiet === "batch") ARX.deny(quarterOf(date)); return false; }
   if (!canEdit(date)) { if (!quiet) toast(date > todayIso() ? "Kelgusi kunga belgi qo'yib bo'lmaydi" : "Faqat bugungi kunga belgi qo'yish mumkin"); return false; }
   if (isNoLesson(c, date)) { if (!quiet) toast("Bu kunda dars yo'q (X)"); return false; }
   const s = c.students[si], old = s.marks[date] || "";
@@ -1378,7 +1373,7 @@ function putMark(c, si, date, nw, quiet) {
   const sw = sumOn(c, date);
   if (sw && gradesOf(nw).length && gradesOf(nw).join("/") !== gradesOf(old).join("/")) { if (!quiet || quiet === "batch") toast(`${fmt(date).slice(0, 5)} — ${sumTag(sw)} kuni: oddiy dars bahosi qo'yilmaydi, faqat yo'qlama. Ballni «Summativ tahlili» sahifasiga kiriting.`); return false; }
   if (nw) s.marks[date] = nw; else delete s.marks[date];
-  log(c, s, date, old, nw); ARX.note(c, s, date, old, nw); if (!quiet || quiet === "batch") pushUndo([{kind: "mark", c, s, key: date, old, nw}]); save();
+  log(c, s, date, old, nw); if (!quiet || quiet === "batch") pushUndo([{kind: "mark", c, s, key: date, old, nw}]); save();
   return true;
 }
 
@@ -1702,7 +1697,6 @@ function colMenu(ci, d) {
     $("[data-x2]", mm).onclick = () => { close(); toggleX(c, d); };
     const sv = $("[data-sv]", mm); if (sv) sv.onclick = () => {
       const tp = $("#cmt", mm).value.trim(), hw = $("#cmh", mm).value.trim(), nl = Object.assign({}, c.lessons[d] || {}, {topic: tp, hw});
-      if (ARX.dateLocked(d, c)) { close(); ARX.deny(quarterOf(d)); return; }
       if (tp !== (l.topic || "")) delete nl.auto;
       if (tp || hw) c.lessons[d] = nl; else delete c.lessons[d];
       close(); save(); render(); toast("Saqlandi");
@@ -1768,7 +1762,7 @@ function pageJournal(m) {
       const mk = isNoLesson(c, d) ? "x" : (s.marks[d] || ""); const col = markColors(mk);
       const st = col ? `background:${col[0]};color:${col[1]}` : "";
       const sel = S.sel && S.sel[0] === si && S.sel[1] === d;
-      body += `<td class="c"><button class="cell ${d === t ? "t" : ""} ${sel ? "sel" : ""} ro ${ARX.dateLocked(d, c) ? "axl" : ""}" style="${st}" data-c="${si}|${d}">${displayMark(mk)}</button></td>`;
+      body += `<td class="c"><button class="cell ${d === t ? "t" : ""} ${sel ? "sel" : ""} ro" style="${st}" data-c="${si}|${d}">${displayMark(mk)}</button></td>`;
     });
     const avgCol = r.avg !== null ? gradeColor(r.avg) : null;
     body += `${grp ? "" : `<td class="s">${r.avg !== null ? `<span class="pill" style="background:${avgCol};color:${contrast(avgCol)}">${r.avg.toFixed(1)}</span>` : "—"}</td>`}<td class="s a">${r.att !== null ? Math.round(r.att) + "%" : "—"}</td></tr>`;
@@ -1785,7 +1779,7 @@ function pageJournal(m) {
   const full = ds.length ? `<button class="btn jonlyb ck-ib" data-jonly title="${S.jonly ? "Yon panel va kartalarni qaytarish (Esc)" : "Faqat jadval: butun ekran"}" aria-label="${S.jonly ? "Oddiy ko'rinish" : "Faqat jadval"}">${S.jonly ? "✕" : "⛶"}</button>` : "";
   if (!grp) document.body.classList.toggle("jonly", !!S.jonly && ds.length > 0);
   m.innerHTML = `<div class="vcol" style="gap:12px">
-    ${jHead(CHK.nav(c, full))}${ARX.banner(c, ds)}${sumH}
+    ${jHead(CHK.nav(c, full))}${sumH}
     ${ds.length ? `<div class="tblwrap" id="tw"><table class="j ckj ${ds.length > 16 ? "ti" : ""}" style="--k:${ds.length}">${head}${body}</table></div>` : `<div class="card muted">Tanlangan davrda dars sanalari yo'q. «⋯ → Sana qo'shish (dars kunlari bo'yicha)» yoki «Sozlamalar → Dars kunlari va choraklar».</div>`}
     ${grp || !(vRange()[0] <= todayIso() && todayIso() <= vRange()[1]) ? "" : todayCard(c)}
 </div>`;
@@ -1963,17 +1957,16 @@ function pageDay(m) {
   const iset = (fn) => new Set(c.students.map((_, i) => i).filter((i) => fn(c.students[i].marks[d] || "", c.students[i])));
   const sumO = {on: !x && d <= t, st: [], f: {rk: ["E'tibor kerak", iset((_, s) => risk.has(s.name))], ab: ["Kelmagan, kech", iset((mk) => attPart(mk) || lateOf(mk))], ...(got && !sw ? {ng: ["Bahosiz", iset((mk) => !gradesOf(mk).length)]} : {})}};
   const sumH = CHK.daySum(c, sumO), rows = order.filter(sumO.on ? CHK.keep(sumO) : () => true).map(rowHtml).join("");
-  const tile = (k, v) => `<div><small>${k}</small><b>${v}</b></div>`, lock = ARX.dateLocked(d, c);
+  const tile = (k, v) => `<div><small>${k}</small><b>${v}</b></div>`;
   const src = got ? `📥 ${sw ? "Yo'qlama" : "Baho va yo'qlama"} <b>eMaktab</b>'dan — faqat ko'rish` : d > t ? "Kelgusi dars" : `Bu dars hali <b>eMaktab</b>'dan olinmagan`;
   m.innerHTML = `<div class="vcol" style="gap:12px">
-    ${jHead(CHK.nav(c), `<div class="dstrip">${strip}</div>`)}${ARX.banner(c, [d])}${sumH}
+    ${jHead(CHK.nav(c), `<div class="dstrip">${strip}</div>`)}${sumH}
     <div class="dview">
       <div class="dlist ro two">${sw && !x ? `<div class="warn" style="padding:10px 14px">📝 ${sumTag(sw)} kuni${sw.title ? ` («${esc(sw.title)}»)` : ""}. Ballar «Summativ tahlili»da.</div>` : ""}${x ? `<div class="muted" style="padding:14px">${fmt(d)} — dars yo'q (X). «Dars menyusi»dan dars kuni qilishingiz mumkin.</div>` : `<div class="dsync"><span>${src}</span></div>${rows}`}</div>
       <aside class="dinfo" aria-label="Dars">
         <div class="card vcol"><b>${WD_FULL[pyWd(d)]}, ${fmt(d)}${d === t ? " · bugun" : ""}</b>
-          ${x ? `<span class="muted">Dars yo'q (X)</span>` : `<label class="vcol"><span class="muted">Mavzu</span><input class="form-control" type="text" id="dmt" value="${esc(l.topic || "")}" placeholder="Dars mavzusi" ${lock ? "readonly" : ""}></label>
-          <label class="vcol"><span class="muted">Uy vazifasi</span><input class="form-control" type="text" id="dmh" value="${esc(l.hw || "")}" placeholder="Uy vazifasi" ${lock ? "readonly" : ""}></label>`}
-          ${lock ? `<span class="muted">🔒 ${quarterOf(d)}-chorak arxivda — faqat ko'rish</span>` : ""}</div>
+          ${x ? `<span class="muted">Dars yo'q (X)</span>` : `<label class="vcol"><span class="muted">Mavzu</span><input class="form-control" type="text" id="dmt" value="${esc(l.topic || "")}" placeholder="Dars mavzusi"></label>
+          <label class="vcol"><span class="muted">Uy vazifasi</span><input class="form-control" type="text" id="dmh" value="${esc(l.hw || "")}" placeholder="Uy vazifasi"></label>`}</div>
         ${x || !got ? "" : `<div class="card dstats">${tile("Keldi", `${c.students.length - absent.length - c.students.filter((s) => s.marks[d] === "ch").length} / ${c.students.length}`) + tile("Qoldirgan", absent.length) + tile("Baholar", cs.n) + tile("O'rtacha", cs.avg !== null ? cs.avg.toFixed(1) : "—")}</div>`}
         ${EMK1.card()}
         <div class="hrow wrap dacts" style="gap:8px"><button class="btn" data-colm>⋯ Dars menyusi</button></div>
@@ -1987,7 +1980,6 @@ function pageDay(m) {
   const save2 = () => {
     const tp = $("#dmt", m).value.trim(), hw = $("#dmh", m).value.trim(), nl = Object.assign({}, c.lessons[d] || {}, {topic: tp, hw});
     if (tp === (l.topic || "") && hw === (l.hw || "")) return;
-    if (ARX.dateLocked(d, c)) return ARX.deny(quarterOf(d));
     if (tp !== (l.topic || "")) delete nl.auto;
     if (tp || hw) c.lessons[d] = nl; else delete c.lessons[d];
     save(); toast("Saqlandi");
@@ -2136,7 +2128,6 @@ async function moreMenu() {
 // qidiruv uchun: kichik harf, oʻ/gʻ tutuq belgilari bir xil
 function normQ(x) { return String(x).toLowerCase().replace(/[ʻʼ‘’`´]/g, "'").replace(/\s+/g, " ").trim(); }
 function toggleX(c, d) {
-  if (ARX.dateLocked(d, c)) return ARX.deny(quarterOf(d));
   if (isNoLesson(c, d)) {
     c.extra_x = c.extra_x.filter((x) => x !== d);
   } else {
@@ -2563,14 +2554,13 @@ async function undoLast() {
   const live = batch.filter((u) => D.classes.includes(u.c) && u.c.students.includes(u.s) &&
     ((u.kind === "mark" ? u.s.marks[u.key] : (u.s.scores || {})[u.key]) ?? "") === u.nw);
   if (!live.length) { toast("Bu o'zgarish keyin yana o'zgargan — bekor qilinmadi"); return; }
-  const arq = live.find((u) => u.kind === "mark" ? ARX.dateLocked(u.key, u.c) : ARX.scoreLocked(u.c, u.key));
-  if (arq) { UNDO.push(batch); ARX.deny(arq.kind === "mark" ? quarterOf(arq.key) : ARX.scoreQ(arq.c, arq.key)); return; }
   for (const u of live) {
     const b = u.kind === "mark" ? u.s.marks : (u.s.scores = u.s.scores || {});
     if (u.old === "") delete b[u.key]; else b[u.key] = u.old;
     if (u.kx) for (const [f, v] of [["fk", u.kx[0]], ["fp", u.kx[1]], ["f2", u.kx[2]]].slice(0, u.kx.length)) { if (v) (u.s[f] = u.s[f] || {})[u.key] = v; else if (u.s[f]) { delete u.s[f][u.key]; if (!Object.keys(u.s[f]).length) delete u.s[f]; } }   // kriterial belgilar (kriterial.js)
     if (u.nw !== "" && u.old !== "") (u.kind === "mark" ? log(u.c, u.s, u.key, u.nw, u.old) : logScore(u.c, u.s, u.key, u.nw, u.old));
   }
+  for (const u of live) if (u.kind !== "mark") ARX.noteScore(u.c, u.s, u.key, u.nw, u.old);
   save(); render(); toast(`Bekor qilindi: ${live.length} ta katak`);
 }
 document.addEventListener("keydown", (e) => {
@@ -2585,7 +2575,6 @@ function logScore(c, s, key, old, nw) {
 async function putScore(c, s, key, nv, batch) {
   const sc = s.scores = s.scores || {}, old = sc[key] ?? "";
   if (old === nv) return true;
-  if (ARX.scoreLocked(c, key)) { ARX.deny(ARX.scoreQ(c, key)); return false; }
   if (nv === "") delete sc[key]; else sc[key] = nv;
   logScore(c, s, key, old, nv); ARX.noteScore(c, s, key, old, nv); (batch || []).push({kind: "score", c, s, key, old, nw: nv}); if (!batch) pushUndo([{kind: "score", c, s, key, old, nw: nv}]);
   save();
@@ -2603,8 +2592,8 @@ async function revertEntry(e) {
   if (wid && !wid.startsWith("final:") && wid !== "exam" && !c.works.some((w) => w.id === wid)) { toast("Bu summativ ish endi mavjud emas"); return false; }
   const b = wid ? (s.scores = s.scores || {}) : s.marks, key = wid || e.date, cur = b[key] ?? "";
   if (cur !== (e.new ?? "")) { toast("Katakdagi qiymat keyin yana o'zgargan — qaytarib bo'lmaydi"); return false; }
-  if (wid ? ARX.scoreLocked(c, wid) : ARX.dateLocked(e.date, c)) return ARX.deny(wid ? ARX.scoreQ(c, wid) : quarterOf(e.date));
   if (e.old !== "") b[key] = e.old; else delete b[key];
+  if (wid) ARX.noteScore(c, s, key, cur, e.old);
   (D.changelog = D.changelog || []).push({t: nowLocal(), cls: label(c), student: s.name, sid: s.id, date: e.date, old: cur, new: e.old, kind: "revert", ...(wid ? {work: wid, wt: e.wt} : {})});
   save(); toast("Baho qaytarildi"); return true;
 }
@@ -2631,7 +2620,7 @@ const G5COL = {5: 10, 4: 8, 3: 5, 2: 2};
 const g5pill = (g, title = "") => g ? `<span class="pill" title="${esc(title)}" style="background:${gradeColor(G5COL[g])};color:${contrast(gradeColor(G5COL[g]))}">${g}</span>` : `<span class="muted">—</span>`;
 function curQuarter() { return S.sq || viewQuarter(); }
 // yangi summativ ish qaysi chorakka: ochiq turgan (tanlangan) chorak, u arxivlangan yoki sanasiz bo'lsa — workQuarter()
-function newWorkQuarter() { return S.sq && qRange(S.sq) && !(typeof ARX !== "undefined" && ARX.lockedQ(S.sq)) ? S.sq : workQuarter(); }
+function newWorkQuarter() { return S.sq && qRange(S.sq) && !(typeof ARX !== "undefined" && ARX.closed(S.sq)) ? S.sq : workQuarter(); }
 
 /* ───────── CHSB testi: to'g'ri javob varianti belgilanadi, o'quvchi varianti mos kelsa — shu savolning bali, aks holda 0 ─────────
    BSB tahlilidagi imkoniyatlar: ish (tahlil) tanlash/yangi/o'chirish, ✔ ishtirok, jadval (%, baho), tahlil, xatolar kesimi, eksport, joylash, tugmalar, variant oynasi */
@@ -3231,7 +3220,7 @@ function quarterDigest(c, s, q, lang) {
   else if (r.grade) L.push(ru ? `Итого: ${fmtNum(r.total)}/100 — ожидаемая оценка за четверть: ${r.grade}.` : `Jami: ${fmtNum(r.total)}/100 — kutilayotgan chorak bahosi: ${r.grade}.`);
   else {
     L.push(ru ? `Набрано пока: ${fmtNum(r.total)}/100.` : `Hozircha to'plangan: ${fmtNum(r.total)}/100.`);
-    const g = typeof goalBest === "function" && !(typeof ARX !== "undefined" && ARX.lockedQ(q)) ? goalBest(c, s, q, ws) : null;
+    const g = typeof goalBest === "function" && !(typeof ARX !== "undefined" && ARX.closed(q)) ? goalBest(c, s, q, ws) : null;
     if (g && g.st !== "ok") {
       const ks = g.k ? (ru ? `ещё оценок${g.any ? "" : " «10»"}: ${g.k}` : `yana ${g.k} ta ${g.any ? "baho" : "«10»"}`) : "";
       L.push(ru ? `Чтобы получить «${g.t}»: ` + (g.st === "works" ? `набрать не менее ${fmtNum(g.need)} из ${fmtNum(g.rem)} баллов в оставшихся работах` : g.st === "both" ? `набрать все ${fmtNum(g.rem)} баллов в оставшихся работах и ФБ не ниже ${g.need}` : `ФБ не ниже ${g.need}`) + (ks ? ` (${ks})` : "") + "."
@@ -3578,7 +3567,6 @@ function lessonsDialog(ci, focus = null) {
       m.querySelectorAll("[data-lq]").forEach((b) => b.onclick = () => { q = +b.dataset.lq; redraw(); });
       $("#lonly", m).onchange = (e) => { only = e.target.checked; redraw(); };
       const put = (d, k, v) => {
-        if (ARX.dateLocked(d, c)) { ARX.deny(quarterOf(d)); return; }
         const l = Object.assign({}, c.lessons[d] || {}); l[k] = v.trim();
         if (k === "topic" && l.auto) { delete l.auto; delete l.si; }
         if (l.topic || l.hw) c.lessons[d] = l; else delete c.lessons[d];

@@ -176,7 +176,6 @@ const TXB = (() => {
   async function chsbDialog(c, w, ensure, rescoreAll, rerender) {
     const t = ensure();
     if (/\./.test(t.key)) { toast("Avval barcha savollarning to'g'ri javobini belgilang"); return; }
-    if (typeof ARX !== "undefined" && ARX.scoreLocked(c, w.id)) { ARX.deny(ARX.scoreQ(c, w.id)); return; }   // arxivlangan chorak
     const P = testPts(w, t), out = new Set(t.out || []);
     const sc = (s) => { const v = (s.scores || {})[w.id]; return isNum(v) ? v : null; };
     const todo = c.students.filter((s) => !out.has(s.id) && blankAns(t.ans[s.id]) && sc(s) !== null);

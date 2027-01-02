@@ -3,7 +3,7 @@
    1. grace — chorak tugadi, hali arxivlanmagan: «N-chorakni yopish» kartasi (4 qadam, kunlar sanog'i, 4 ko'rsatkich) +
       «Sinflar bo'yicha tayyorlik» jadvali; «E'tibor» — chorak bahosi «2» chiqishi mumkin bo'lganlar (ball bilan).
    2. arx — ta'til, chorak arxivlangan: «Ta'til» kartasi (keyingi chorakkacha kunlar, birinchi kun darslari,
-      «Yangi chorakka tayyorgarlik» ro'yxati); qulflangan chorakning ishlari bitta qatorda («Ochish»); «E'tibor» — «2» olganlar.
+      «Yangi chorakka tayyorgarlik» ro'yxati); arxivlangan chorakning ishlari bitta qatorda («Ko'rish»); «E'tibor» — «2» olganlar.
    3. new — yangi chorakning boshida: yopsa bo'ladigan «N-chorak natijasi» qatori (1 hafta), Sinflar ko'rsatkichida
       o'tgan chorak qiymatlari (2 hafta), «E'tibor»da o'tgan chorakda «2» olganlar (2 hafta).
    Hisob-kitob index.html dan (quarterResult, lessonGaps, analysisGaps, compareRows, ktrProgress) va arxiv.js dan (ARX).
@@ -108,8 +108,8 @@ const BTL = (() => {
       return `<button type="button" class="bt-tile ${l}${tile === k ? " on" : ""}" data-btlt="${k}" aria-pressed="${tile === k}"><small>${t}</small><b>${b ? `${a}<span> / ${b}</span>` : a || "✓"}</b>${b ? `<span class="bt-bar"><i style="width:${pct(a, b)}%"></i></span>` : `<small>${a ? (k === "gaps" ? "yo'qlama yoki mavzu yo'q" : "Summativ ish") : "hammasi bajarilgan"}</small>`}</button>`; };
     const nx = M.next || (M.q < 4 ? qRange(M.q + 1) : null);
     const st = (c, i, b, s) => `<div class="bt-st ${c}"><span class="bt-n">${c === "done" ? "✓" : i}</span><b>${b}</b><small>${s}</small></div>`;
-    const why = M.due ? (tel ? `${d5(r[1])} da tugadi · ${d5(M.due)} da arxivlanadi.` : `${M.q}-chorak ${d5(r[1])} da tugadi. ${d5(M.due)} kuni avtomatik arxivlanadi — shundan keyin baholar va yo'qlamani o'zgartirib bo'lmaydi.`)
-      : `${M.q}-chorak ${d5(r[1])} da tugadi. Hali arxivlanmagan — baholar qulflanmagan.`;
+    const why = M.due ? (tel ? `${d5(r[1])} da tugadi · ${d5(M.due)} da arxivlanadi.` : `${M.q}-chorak ${d5(r[1])} da tugadi. ${d5(M.due)} kuni avtomatik arxivlanadi: natijasi saqlanadi, yangi chorak noldan boshlanadi.`)
+      : `${M.q}-chorak ${d5(r[1])} da tugadi. Hali arxivlanmagan.`;
     return `<section class="card bt-close"><div class="bt-top"><div class="bt-tt"><span class="bn-badge warn">🗓 CHORAK TUGADI</span><h2>${M.q}-chorakni yopish</h2><div class="bn-mut">${why}${ARX.missTxt(M.q) ? ` <b class="ax-ms">${ARX.missTxt(M.q)}, avval yangilang.</b>` : ""}</div></div>
         ${left !== null ? `<div class="bt-cd"><b>${left}</b><small>kun qoldi</small></div>` : ""}</div>
       <div class="bt-steps">${st("done", 1, "Tugadi", d5(r[1]))}${st("cur", 2, "Yakunlash", `${ready}% tayyor`)}${st("", 3, "Arxiv", M.due ? d5(M.due) : "qo'lda")}${M.q < 4 ? st("", 4, `${M.q + 1}-chorak`, nx ? d5(nx[0]) : "—") : st("", 4, "Ta'til", "")}</div>
@@ -176,26 +176,26 @@ const BTL = (() => {
       <div class="bt-prep"><div class="bt-ph"><b>📋 ${M.q === 4 ? "Yangi o'quv yiliga tayyorgarlik" : "Yangi chorakka tayyorgarlik"}</b><span class="bn-cnt ${ok === P.length ? "" : "warn"}">${ok} / ${P.length}</span></div>
         ${P.map(([s, a, b, btn]) => `<div class="bt-pi p-${s}"><span class="bt-ic p-${s}">${s === "ok" ? "✓" : s === "warn" ? "!" : "○"}</span><span class="bt-tx"><b>${a}</b><small>${b}</small></span>${btn}</div>`).join("")}</div></div></section>`;
   }
-  // qulflangan chorakdagi ishlar: «Bajarish kerak»dan olinadi, bitta qatorga yig'iladi
+  // arxivlangan chorakdagi ishlar: «Bajarish kerak»dan olinadi, bitta qatorga yig'iladi
   function lockedInfo(M) {
-    if (!ARX.lockedQ(M.q)) return null;
+    if (!ARX.closed(M.q)) return null;
     const r = qRange(M.q), g = lessonGaps(r[1], days(r[0], r[1]) + 1).length, AN = analysisGaps(), a = AN.q === M.q ? AN.rows.reduce((s, x) => s + x.works.length, 0) : 0;
     return g || a ? {g, a} : null;
   }
   function filterTodo(T, M) {
     if (!M || M.k !== "arx") return T;
-    const gaps = T.gaps.filter((x) => !ARX.dateLocked(x.d, x.c) && quarterOf(x.d)),   // ta'til kunidagi (hech qaysi chorakka kirmagan) darslar ham chiqmaydi
-      an = ARX.lockedQ(T.an.q) ? {q: T.an.q, rows: []} : T.an;
+    const gaps = T.gaps.filter((x) => !ARX.dateClosed(x.d, x.c) && quarterOf(x.d)),   // ta'til kunidagi (hech qaysi chorakka kirmagan) darslar ham chiqmaydi
+      an = ARX.closed(T.an.q) ? {q: T.an.q, rows: []} : T.an;
     return {...T, gaps, an, lk: lockedInfo(M), n: (T.stale.length ? 1 : 0) + gaps.length + an.rows.length + T.qrows.length + T.ktr.length};
   }
-  const lockedRow = (M, lk) => lk ? `<div class="bt-lock"><span class="bt-li">🔒</span><span class="bt-tx"><b>${M.q}-chorakdan qolgan: ${[lk.g ? `${lk.g} ta mavzusiz dars` : "", lk.a ? `${lk.a} ta tahlil` : ""].filter(Boolean).join(", ")}</b><small>Chorak arxivlangan — o'zgartirish uchun vaqtincha oching.</small></span><button class="btn btn-sm" data-axopen="${M.q}">🔓 Ochish</button></div>` : "";
+  const lockedRow = (M, lk) => lk ? `<div class="bt-lock"><span class="bt-li">🗄</span><span class="bt-tx"><b>${M.q}-chorakdan qolgan: ${[lk.g ? `${lk.g} ta mavzusiz dars` : "", lk.a ? `${lk.a} ta tahlil` : ""].filter(Boolean).join(", ")}</b><small>Chorak arxivlangan, lekin xohlasangiz to'ldirishingiz mumkin.</small></span><button class="btn btn-sm" data-axpage="${M.q}">Ko'rish</button></div>` : "";
 
   /* ───────── 3. Yangi chorak ───────── */
   function strip(M, tel) {
     if (!M || M.k !== "new" || M.d >= NEW_STRIP) return "";
     const r = qRange(M.pq), k = `${r[0]}|${r[1]}`; if (D.web.btl_x === k) return "";
     const X = BAX.data(M.pq), pc = (v) => v === null || v === undefined ? "—" : Math.round(v) + "%";
-    return `<section class="card bt-strip">${ARX.entry(M.pq) ? "🔒" : "🗓"}<div class="bt-sk"><b>${M.pq}-chorak natijasi</b><span>O'zlashtirish <b>${pc(X.qu)}</b></span><span>Davomat <b>${pc(X.att)}</b></span>${tel ? "" : `<span>Sifat <b>${pc(X.sq)}</b></span>`}<span>«2»: <b class="${X.by[3] ? "bt-bad" : ""}">${X.by[3]}</b></span></div>
+    return `<section class="card bt-strip">${ARX.entry(M.pq) ? "🗄" : "🗓"}<div class="bt-sk"><b>${M.pq}-chorak natijasi</b><span>O'zlashtirish <b>${pc(X.qu)}</b></span><span>Davomat <b>${pc(X.att)}</b></span>${tel ? "" : `<span>Sifat <b>${pc(X.sq)}</b></span>`}<span>«2»: <b class="${X.by[3] ? "bt-bad" : ""}">${X.by[3]}</b></span></div>
       <button class="btn btn-sm" data-baxrep="${M.pq}">${tel ? "Ko'rish" : "Chorak hisoboti"}</button><button class="bn-x" data-btlx="${k}" title="Yopish" aria-label="Yopish">✕</button></section>`;
   }
   // Sinflar ko'rsatkichi: har sinf uchun o'tgan chorak qiymati (sinf obyekti → {att, qu, avg})

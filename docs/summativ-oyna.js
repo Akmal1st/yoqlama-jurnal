@@ -3,7 +3,7 @@
    «Ball qo'yish» — bitta o'quvchining hamma topshirig'i: har ball bitta bosish, to'lgach keyingi to'liq bo'lmagan o'quvchiga o'tadi.
    Har topshiriqning o'z maksimali bor; ball tugmalari faqat butun son (kasr — klaviaturadan yoki topshiriq raqamini bosib).
    Ma'lumot: BSB — SMV.bFor (c.analyses), CHSB — w.test (w.test.tot — savollarsiz, faqat jami ball: to'g'ridan-to'g'ri s.scores). Har o'zgarish act() orqali: nusxa (bekor qilish uchun) → yozish → «Umumiy»dagi ball.
-   Loyiha ishining jadvali va usullari — loyiha.js; u shu fayldan faqat head() va strip() ni oladi. */
+   Loyiha ishining jadvali va usullari — loyiha.js; u shu fayldan faqat head() ni oladi. */
 const SMO = (() => {
   const bi = (n) => `<i class="bi bi-${n}" aria-hidden="true"></i>`;
   const r2 = (v) => Math.round(v * 100) / 100, nf = (v) => v == null ? "" : String(r2(v)).replace(".", ",");
@@ -33,7 +33,7 @@ const SMO = (() => {
     const X = {c, t, w, a, ch: t === "chsb", un: UN[t], key: `${label(c)}|${w ? w.id : "a:" + a.id}`, date: w ? w.date : a.date};
     if (X.ch) fillT(X);
     else { X.B = SMV.bFor(c, w, a); X.max = X.B.max; X.names = X.B.names || []; X.M = r2(sumOf(X.max)); }
-    X.n = X.max.length; X.lock = !!ARX.dateLocked(X.date);
+    X.n = X.max.length;
     X.name = w ? SMV.wname(c, w) : "Tahlil" + (a.title ? " · " + a.title : "");
     return X;
   }
@@ -73,8 +73,7 @@ const SMO = (() => {
     return o;
   }
   function act(X, fn) {
-    if (X.lock) { ARX.deny(quarterOf(X.date)); return false; }
-    const b = snap(X); fn(); commit(X, b); return true;
+    const b = snap(X); ARX.touch(X.c, X.date); fn(); commit(X, b); if (X.w) ARX.touch(X.c, X.w.date); return true;
   }
   const push = (b) => { H.push(b); if (H.length > 40) H.shift(); };
   function commit(X, b) {
@@ -100,12 +99,11 @@ const SMO = (() => {
   function job(fn) { queue = queue.then(fn).catch((e) => { console.error(e); }).then(() => { if (here() && document.querySelector("#main .so")) draw(); }); return queue; }
   function undo() {
     clearTimeout(nx); const u = H.pop(), X = ctx(); if (!u || !X || u.key !== X.key) { toast("Bekor qilinadigan o'zgarish yo'q"); return; }
-    if (X.lock) { H.push(u); ARX.deny(quarterOf(X.date)); return; }
     const {c, w} = X, B = X.one ? null : X.B;
     if (w && u.date !== w.date) { w.date = u.date; if (B) B.date = u.date; syncWorkAnalyses(c); S.sq = quarterOf(u.date) || S.sq; }
     if (X.ch || X.one) { if (u.test) w.test = u.test; else delete w.test; const st = stateC(X); if (st) { if (u.tc) st[w.id] = u.tc; else delete st[w.id]; } }
     else { Object.assign(B, {rows: u.b.rows, max: u.b.max, names: u.b.names, q: u.b.q, dirty: true, only: new Set()}); if (u.b.tx) B.tx = u.b.tx; else delete B.tx; }
-    if (w) w.max = u.wm; save();
+    if (w) w.max = u.wm; ARX.touch(c, X.date, u.date); save();
     if (u.one) for (const [s, v] of u.sc) PEND.set(s.id, v === "" ? null : v);
     job(async () => { if (u.one) PEND.clear(); for (const [s, v] of u.sc) if (c.students.includes(s) && ((s.scores || {})[w.id] ?? "") !== v) await putScore(c, s, w.id, v, []); if (B) await SMV.autosave(c, B); });
     if (cur && row(ctx(), cur[0]).off) cur = null;
@@ -155,12 +153,6 @@ const SMO = (() => {
     return jHead(`${CHK.bar(c, CHK.qseg(q, (k) => `data-sma="q" data-v="${k}"`), X ? `<button type="button" class="btn ${an ? "on" : ""}" data-sma="tab" data-v="${an ? "tbl" : "an"}" aria-pressed="${an}">${bi("bar-chart")} Tahlil</button>` : "", !!X && !an)}
       ${chips.length ? `<div class="so-r1 so-ws">${chips.join("")}<button type="button" class="so-new" data-sma="new">${bi("plus-lg")} Yangi</button></div>` : ""}`);
   }
-  // arxivdagi chorak: bitta qator
-  function strip(d) {
-    const q = quarterOf(d); if (!q) return "";
-    if (ARX.lockedQ(q)) return `<div class="so-lock">${bi("lock-fill")}<span>${q}-chorak arxivda</span><span class="sp"></span><button type="button" class="so-b" data-axopen="${q}">Vaqtincha ochish</button></div>`;
-    return ARX.isOpen(q) ? `<div class="so-lock">${bi("unlock")}<span>${q}-chorak vaqtincha ochiq, ${ARX.untilTxt()} gacha</span><span class="sp"></span><button type="button" class="so-b" data-axrelock>Hozir qulflash</button></div>` : "";
-  }
   const types = (t) => `<div class="so-ty">${Object.keys(NM).map((k) => `<button type="button" class="t-${k}${k === t ? " on" : ""}" data-sma="${t ? "nt" : "new"}" data-v="${k}"><i class="so-dot"></i> ${NM[k]}<small>${SUB[k]}</small></button>`).join("")}</div>`;
 
   /* ── sahifa ── */
@@ -175,7 +167,7 @@ const SMO = (() => {
     key = k; H = []; hl = -1; S.smf = "all"; S.smso = 0; S.smoq = -1; hide();
     if (X && X.ch && X.w.test) {   // eski, butunga yaxlitlanmagan ballar bir marta yangilanadi
       const old = X.c.students.map((s, i) => [s, row(X, i)]).filter(([s, r]) => { const t = total(X, r), v = emOf(X, s); return t != null && v != null && v !== t && Math.ceil(v - 1e-9) === t; });
-      if (old.length && !X.lock) job(async () => { for (const [s, r] of old) await putScore(X.c, s, X.w.id, total(X, r), []); });
+      if (old.length) job(async () => { for (const [s, r] of old) await putScore(X.c, s, X.w.id, total(X, r), []); });
     }
   }
   const bindAll = (m) => { bindJHead(m); CHK.bindSearch(m); };
@@ -185,7 +177,7 @@ const SMO = (() => {
   function work(X) {
     const a = an(X), f = S.smf || "all", T = tel(), tab = S.smtab === "an" ? "an" : "tbl";
     const em = a.R.filter((x) => !x.r.off && x.em != null && !filled(x.r)).length, kt = X.ch && !X.keys.some(Boolean) && !a.L.length, pan = cur && side(X);
-    return `${strip(X.date)}${tab === "an" ? tahlil(X, a) : `${em && !X.lock && (!T || f === "bo" || f === "ng" || kt) ? `<div class="so-tip"><span>${T ? `${em} o'quvchida faqat eMaktab jami bor` : `${em} o'quvchining eMaktabda jami bali bor, topshiriqlari bo'sh`}</span><span class="sp"></span>${kt ? `<button type="button" class="so-b" data-sma="tot">Faqat jami ball</button>` : ""}<button type="button" class="so-b" data-sma="est">${T ? "To'ldirish" : "Taxminiy to'ldirish"}</button></div>` : ""}${summ(X, a)}
+    return `${tab === "an" ? tahlil(X, a) : `${em && (!T || f === "bo" || f === "ng" || kt) ? `<div class="so-tip"><span>${T ? `${em} o'quvchida faqat eMaktab jami bor` : `${em} o'quvchining eMaktabda jami bali bor, topshiriqlari bo'sh`}</span><span class="sp"></span>${kt ? `<button type="button" class="so-b" data-sma="tot">Faqat jami ball</button>` : ""}<button type="button" class="so-b" data-sma="est">${T ? "To'ldirish" : "Taxminiy to'ldirish"}</button></div>` : ""}${summ(X, a)}
       <div class="so-bd${pan ? " two" : ""}">${tbl(X, a)}${pan ? `<section class="so-sm so-pan" aria-label="Ball qo'yish">${pad(X)}</section>` : ""}</div>`}`;
   }
   // «⋯» menyusidagi amallar (index.html moreMenu)
@@ -359,7 +351,6 @@ const SMO = (() => {
         if (!m.every((v) => r2(v) > 0)) { bad(); return; }
         if (!X || d !== d0) {
           if (!quarterOf(d)) { toast(`${fmt(d)} biror chorakka kirmaydi — «Sozlamalar → Dars kunlari va choraklar»da choraklarni belgilang`); return; }
-          if (ARX.dateLocked(d)) { ARX.deny(quarterOf(d)); return; }
         }
         if (!X) {
           const w = SMV.create(c, t, d, m.length, r2(sumOf(m)));
@@ -380,7 +371,6 @@ const SMO = (() => {
   }
 
   /* ── amallar ── */
-  const deny = (X) => { if (!X.lock) return false; ARX.deny(quarterOf(X.date)); return true; };
   const ACT = {
     q: (v) => { if (S.sq === +v) return; S.sq = +v; S.smw = null; hide(); render(); },
     w: (v) => { const w = D.classes[S.ci].works.find((x) => x.id === v); S.smw = v; S.smt = w ? w.type : "bsb"; hide(); render(); },
@@ -391,20 +381,20 @@ const SMO = (() => {
     tq: (v) => { S.smoq = S.smoq === +v ? -1 : +v; draw(); },
     go: (v) => { S.smtab = "tbl"; S.smf = "all"; hide(); hl = +v; draw(); const e = document.querySelector(`.so [data-r="${v}"]`); if (e) e.scrollIntoView({block: "center"}); },
     undo, x: close,
-    set: (v, e, X) => { if (deny(X)) return; close(); dialog(X, X.t); },
+    set: (v, e, X) => { close(); dialog(X, X.t); },
     exp: (v, e, X) => { close(); const B = X.ch ? chsbB(X.c, X.w) : X.B; if (!B.max.every((y) => y > 0)) { toast(`Hamma ${X.un} uchun ball (0 dan katta) kiriting`); return; } baExportDialog(X.c, B); },
     est: (v, e, X) => {
-      if (deny(X)) return; close(); const b = snap(X), ok = () => { commit(X, b); draw(); };
+      close(); const b = snap(X), ok = () => { commit(X, b); draw(); };
       if (!X.ch) return TXB.dialog(X.c, X.B, ok);
       if (keyOk(X)) TXB.chsb.dialog(X.c, X.w, () => { X.w.test = X.w.test || testBlank(); cleanTest(X.w); return X.w.test; }, async () => {}, ok);
     },
     go1: (v, e, X) => {
-      if (deny(X)) return; hide(); S.smtab = "tbl"; S.smf = "all";
+      hide(); S.smtab = "tbl"; S.smf = "all";
       if (!keyOk(X)) { draw(); const j = X.keys.findIndex((k) => !k); return ACT.qh(j, document.querySelector(`.so [data-sma=qh][data-v="${j}"]`), X); }
       const R = X.c.students.map((_, i) => row(X, i)); let i = R.findIndex((r) => !r.off && blankAt(r) >= 0); if (i < 0) i = R.findIndex((r) => !r.off); if (i < 0) { draw(); return; }
       hl = -1; cur = [i, Math.max(0, blankAt(R[i]))]; reveal();
     },
-    c: (v, e, X) => { if (deny(X)) return; clearTimeout(nx); hl = -1; cur = v.split(",").map(Number); buf = ""; last = null; reveal(); },
+    c: (v, e, X) => { clearTimeout(nx); hl = -1; cur = v.split(",").map(Number); buf = ""; last = null; reveal(); },
     pv: (v, e, X) => {
       clearTimeout(nx); const [k, x] = v.split(",").map(Number), i = cur[0], was = blankAt(row(X, i)) < 0; cur[1] = k; buf = ""; last = null;
       if (!act(X, () => setPts(X, i, k, x))) return;
@@ -424,13 +414,13 @@ const SMO = (() => {
     st: (v) => { clearTimeout(nx); step(+v); }, jq: (v) => { cur[1] = +v; reveal(); },
     all: (v, e, X) => { if (!keyOk(X)) return; clearTimeout(nx); if (act(X, () => setPts(X, cur[0], null, X.ch ? X.keys : X.max))) draw(); },
     ab: (v, e, X) => { clearTimeout(nx); const i = cur[0]; if (!act(X, () => setOff(X, i, true))) return; step(1); toast(`${X.c.students[i].name}: qatnashmadi`); },
-    nm: (v, e, X) => { if (deny(X)) return; const had = !!cur; close(); const s = X.c.students[+v], el = had ? document.querySelector(`.so [data-sma=nm][data-v="${v}"]`) : e; show(ph(s.name) + (row(X, +v).off ? it("on", v, "person-check", "Qatnashdi") : it("mxr", v, "stars", X.ch ? "Hammasi to'g'ri" : "Hammasiga maksimal") + it("offr", v, "person-x", "Qatnashmadi") + it("clr", v, "eraser", "Ballarini tozalash")), el); },
+    nm: (v, e, X) => { const had = !!cur; close(); const s = X.c.students[+v], el = had ? document.querySelector(`.so [data-sma=nm][data-v="${v}"]`) : e; show(ph(s.name) + (row(X, +v).off ? it("on", v, "person-check", "Qatnashdi") : it("mxr", v, "stars", X.ch ? "Hammasi to'g'ri" : "Hammasiga maksimal") + it("offr", v, "person-x", "Qatnashmadi") + it("clr", v, "eraser", "Ballarini tozalash")), el); },
     on: (v, e, X) => { hide(); act(X, () => setOff(X, +v, false)); draw(); }, offr: (v, e, X) => { hide(); act(X, () => setOff(X, +v, true)); draw(); },
     clr: (v, e, X) => { hide(); act(X, () => setPts(X, +v, null, X.max.map(() => null))); draw(); },
     mxr: (v, e, X) => { hide(); if (keyOk(X)) act(X, () => setPts(X, +v, null, X.ch ? X.keys : X.max)); draw(); },
-    tot: (v, e, X) => { if (deny(X) || !X.ch) return; close(); act(X, () => { const T = X.w.test = X.w.test || testBlank(); T.tot = 1; delete T.pts; }); draw(); toast("Endi faqat jami ball yoziladi"); },
+    tot: (v, e, X) => { if (!X.ch) return; close(); act(X, () => { const T = X.w.test = X.w.test || testBlank(); T.tot = 1; delete T.pts; }); draw(); toast("Endi faqat jami ball yoziladi"); },
     qh: (v, e, X) => {
-      if (deny(X)) return; if (X.one) { close(); dialog(X, X.t); return; } const had = !!cur; close(); const j = +v; popJ = j;
+      if (X.one) { close(); dialog(X, X.t); return; } const had = !!cur; close(); const j = +v; popJ = j;
       show(ph(`${j + 1}-${X.un}`) + (X.ch ? `<div class="so-f">To'g'ri javob<div class="so-pn" style="--k:${X.L.length}">${X.L.map((k) => `<button type="button" data-sma="key" data-v="${k}" class="${X.keys[j] === k ? "on" : ""}">${k}</button>`).join("")}</div></div>` : "")
         + `<div class="so-row"><label class="so-f" style="flex:0 0 96px">Maks. ball<input class="form-control" id="soqm" type="text" inputmode="decimal" autocomplete="off" value="${nf(X.max[j])}"></label><label class="so-f">Nomi<input class="form-control" id="soqn" type="text" maxlength="40" autocomplete="off" placeholder="ixtiyoriy" value="${esc(X.names[j] || "")}"></label></div><div class="so-row"><button type="button" class="so-b p s" data-sma="qok">Saqlash</button></div>`, had || !e ? document.querySelector(`.so [data-sma=qh][data-v="${j}"]`) : e);
     },
@@ -448,8 +438,8 @@ const SMO = (() => {
       if (x.t == null) { show(ph(x.s.name) + `<div style="font-weight:700">eMaktabda ${nf(x.em)} ball</div><div class="muted">${cap(X.un)}lar bo'yicha ball kiritilmagan.</div>`, el); return; }
       show(ph(x.s.name) + `<div style="font-weight:700;margin-bottom:10px">${nf(x.t)} / ${nf(X.M)} = ${Math.round(x.pc)}% → «${x.g}»</div><div class="so-scl"><span class="g2" style="flex:30">2</span><span class="g3" style="flex:36">3</span><span class="g4" style="flex:20">4</span><span class="g5" style="flex:14">5</span><i style="left:calc(${Math.min(99, x.pc)}% - 1px)"></i></div><div class="muted">${x.g < 5 ? `«${x.g + 1}» uchun yana ${nf(need(X, x))} ball kerak` : "Eng yuqori baho"}${x.df ? `<br>eMaktabda ${nf(x.em)} ball` : ""}</div>`, el);
     },
-    eqb: (v, e, X) => { if (deny(X)) return; hide(); act(X, () => { if (X.w.test) delete X.w.test.pts; }); draw(); toast("Ballar tenglashtirildi"); },
-    del: (v, e, X) => { if (deny(X)) return; close(); SMV.delWork(X.c, {w: X.w, a: X.a}); },
+    eqb: (v, e, X) => { hide(); act(X, () => { if (X.w.test) delete X.w.test.pts; }); draw(); toast("Ballar tenglashtirildi"); },
+    del: (v, e, X) => { close(); SMV.delWork(X.c, {w: X.w, a: X.a}); },
     help: (v, e, X) => {
       close(); const C = (cls, t) => `<span class="so-c ${cls}">${t}</span>`, T = tel();
       show(ph("Belgilar") + `<dl class="so-hl">${[X.ch ? [C("ok", "A"), "To'g'ri javob"] : [C("", "4"), "Qo'yilgan ball"], X.ch ? [C("no", "B"), "Xato javob"] : [C("z", "0"), "0 ball"], [C("e", "·"), "Bo'sh, 0 ball hisoblanadi"], [C("est", X.ch ? "A" : "3"), "Taxminiy, tekshiring"], [T ? '<span class="so-rs" style="width:auto"><span class="so-df"></span></span>' : '<span class="so-df">eM 16</span>', "eMaktabdagi bal boshqacha"], [bi("hand-index"), "Ism, ustun va bahoni bosish mumkin"]].concat(X.ch ? [] : [["3,5", "Kasr ball: panelda topshiriq raqamini bosing"]]).map((x) => `<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join("")}</dl>${T ? "" : `<div class="muted" style="margin-top:10px">Klaviatura: ${X.ch ? "A, B, C, D" : "raqam"}, ↑ ↓ ← →, Del, Ctrl+Z. Excel'dan nusxani ham joylash mumkin.</div>`}`, e && e.isConnected ? e : null);
@@ -492,5 +482,5 @@ const SMO = (() => {
     let W = typeof innerWidth === "number" ? innerWidth : 0;
     window.addEventListener("resize", () => { if (innerWidth === W) return; W = innerWidth; if (here()) { if (document.querySelector("#main .so")) { hide(); draw(); } else if (document.querySelector("#main .so-r1")) softRender(); } });
   }
-  return {page, head, strip, menu, leave, limit, flush: () => queue};
+  return {page, head, menu, leave, limit, flush: () => queue};
 })();

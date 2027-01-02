@@ -264,8 +264,7 @@ const LYH = (() => {
   async function doPush(c, w, a) {
     if (!D.classes.includes(c) || !c.works.includes(w)) return;
     const L = lyOf(c, a), crit = L.subj[L.out].crit;
-    if (Math.abs((+w.max || 0) - L.max) > 1e-9 && !ARX.dateLocked(w.date)) w.max = L.max;
-    if (ARX.scoreLocked(c, w.id)) { save(); return; }
+    if (Math.abs((+w.max || 0) - L.max) > 1e-9) { w.max = L.max; ARX.touch(c, w.date); }
     const batch = [];
     for (const s of c.students) {
       const r = a.rows[s.name]; if (!r) continue;
@@ -284,7 +283,6 @@ const LYH = (() => {
   // o'zgarish: oldin tahlil nusxasi (bekor qilish uchun), keyin saqlash va qayta chizish
   const UNDO = [];
   function begin(X, label) {
-    if (ARX.scoreLocked(X.c, X.w.id)) { ARX.deny(ARX.scoreQ(X.c, X.w.id)); return false; }
     UNDO.push({c: X.c, w: X.w, a: X.a, rows: clone(X.a.rows), ly: X.a.ly ? clone(X.a.ly) : undefined, label}); if (UNDO.length > 60) UNDO.shift();
     return true;
   }
@@ -292,7 +290,6 @@ const LYH = (() => {
   function undo() {
     const u = UNDO.pop(); if (!u) { toast("Bekor qilinadigan o'zgarish yo'q"); return; }
     if (!D.classes.includes(u.c) || !u.c.analyses.includes(u.a)) { toast("Bu ish endi yo'q"); return; }
-    if (ARX.scoreLocked(u.c, u.w.id)) { UNDO.push(u); ARX.deny(ARX.scoreQ(u.c, u.w.id)); return; }
     u.a.rows = u.rows; if (u.ly) u.a.ly = u.ly; else delete u.a.ly;
     syncA(u.c, u.a, lyOf(u.c, u.a)); TX = null; savedAt = new Date(); save(); push(u.c, u.w, u.a); redraw(); toast("Bekor qilindi: " + u.label);
   }
@@ -484,7 +481,7 @@ const LYH = (() => {
     const X = ctx(), c = D.classes[S.ci];
     if (!X) { m.innerHTML = ""; return; }
     const v = S.lyv || (tel() ? "k" : "j");
-    m.innerHTML = `<div class="vcol sm-page ly" style="gap:12px">${SMO.head(c)}${SMO.strip(X.w.date)}
+    m.innerHTML = `<div class="vcol sm-page ly" style="gap:12px">${SMO.head(c)}
       ${mzBox(X)}${bar(X, v)}${v !== "t" ? txBanner(X) : ""}${v !== "t" ? guide(X) : ""}
       ${v === "j" ? jadval(X) : v === "k" ? karta(X) : tahlil(X)}</div>`;
     bindJHead(m); SMV.bind(m, c, {w: X.w, a: X.a});
@@ -652,7 +649,6 @@ const LYH = (() => {
   function createWork(c, d, t) {
     if (!d) { toast("Sanani tanlang"); return null; }
     if (!quarterOf(d)) { toast(`${fmt(d)} biror chorakka kirmaydi — «Sozlamalar → Dars kunlari va choraklar»da choraklarni belgilang`); return null; }
-    if (ARX.dateLocked(d, c)) { ARX.deny(quarterOf(d)); return null; }
     reviveWork(c, "loyiha", d);
     const w = {id: newWorkId(c), type: "loyiha", date: d, max: t.max, title: ""};
     c.works.push(w); workAnalysis(c, w);
@@ -724,12 +720,12 @@ const LYH = (() => {
       if (w2) {
         const a2 = SMV.anOf(c2, w2) || (workAnalysis(c2, w2), SMV.anOf(c2, w2));
         const scored = a2 && Object.values(a2.rows || {}).some((r) => r && ((r.pts || []).some((p) => p != null)));
-        if (!a2 || scored || ARX.scoreLocked(c2, w2.id)) { skip++; continue; }
+        if (!a2 || scored) { skip++; continue; }
         a2.w = w2.id; setTpl(c2, w2, a2, X.L);
       } else if (!createWork(c2, X.w.date, X.L)) { skip++; continue; }
       n++;
     }
-    S.lyd = null; save(); redraw(); toast(`${n} ta sinfga mezonlar nusxalandi${skip ? ` · ${skip} tasida ball bor yoki arxivda — tegilmadi` : ""}`);
+    S.lyd = null; save(); redraw(); toast(`${n} ta sinfga mezonlar nusxalandi${skip ? ` · ${skip} tasida ball bor — tegilmadi` : ""}`);
   }
 
   /* ── hodisalar (bitta joyda: sahifa softRender bilan yangilanganda ham ishlaydi) ── */
@@ -798,7 +794,7 @@ const LYH = (() => {
       case "date": S.lyp = null; S.lyd = {mode: "date"}; drawDlg(); break;
       case "dateok": {
         const d = $("#ly-date").value; if (!d) { toast("Sanani tanlang"); return; }
-        if (d !== X.w.date) { if (!quarterOf(d)) { toast(`${fmt(d)} biror chorakka kirmaydi`); return; } if (ARX.dateLocked(d, X.c) || ARX.dateLocked(X.w.date, X.c)) { ARX.deny(quarterOf(ARX.dateLocked(d, X.c) ? d : X.w.date)); return; } X.w.date = d; X.a.date = d; }
+        if (d !== X.w.date) { if (!quarterOf(d)) { toast(`${fmt(d)} biror chorakka kirmaydi`); return; } ARX.touch(X.c, X.w.date, d); X.w.date = d; X.a.date = d; }
         S.lyd = null; save(); render(); drawDlg(); toast("Saqlandi"); break;
       }
       case "tpl": S.lyp = null; S.lyd = {mode: "tpl", sel: X.L.tpl || "own", q: "", all: false, own: X.L.legacy || !X.L.tpl ? X.sub.crit.map((c) => ({n: c.n, m: c.m, k: ["hy", "dr", "or", "sn"].includes(c.k) ? c.k : "sn"})) : [{n: "", m: 10, k: "dr"}], max: X.L.legacy ? (X.L.max === 30 ? 30 : 50) : X.L.max === 30 ? 30 : 50}; drawDlg(); break;

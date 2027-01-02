@@ -72,6 +72,10 @@ const SINX = (() => {
     const k = (e) => e && Array.isArray(e.r) ? e.r.join("|") : ""; o.q = o.q || {};
     for (const q of ["1", "2", "3", "4"]) {
       const me = (m.q || {})[q], oe = o.q[q], be = b && (b.q || {})[q];
+      if (me && oe && k(me) === k(oe)) {   // ikkala tomonda arxivlangan: farqli sinflar natijasi birlashgan baholardan qayta hisoblanadi
+        const was = new Map((oe.snap || []).map((x) => [x.cls, x])), up = (me.snap || []).filter((x) => !same(x, was.get(x.cls))).map((x) => x.cls);
+        const all = union(union(oe.up, me.up), up); if (all.length) oe.up = all; continue;
+      }
       if (b ? same(me, be) : oe || !me || (o.off || []).includes(k(me))) continue;
       if (b && !same(oe, be) && oe) continue;
       if (me) o.q[q] = structuredClone(me); else delete o.q[q];
