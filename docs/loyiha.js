@@ -487,7 +487,7 @@ const LYH = (() => {
     m.innerHTML = `<div class="vcol sm-page ly" style="gap:12px">${SMO.head(c)}${SMO.strip(X.w.date)}
       ${mzBox(X)}${bar(X, v)}${v !== "t" ? txBanner(X) : ""}${v !== "t" ? guide(X) : ""}
       ${v === "j" ? jadval(X) : v === "k" ? karta(X) : tahlil(X)}</div>`;
-    bindTop(m); SMV.bind(m, c, {w: X.w, a: X.a});
+    bindJHead(m); SMV.bind(m, c, {w: X.w, a: X.a});
     drawDlg();
   }
   function redraw() { if (S.page === "journal" && S.jpage === "sm" && S.smt === "loyiha") softRender(); drawDlg(); }

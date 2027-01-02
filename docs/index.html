@@ -46,9 +46,9 @@
 <link rel="stylesheet" href="alifbo.css?v=213">
 <link rel="stylesheet" href="taxminiy.css?v=287">
 <link rel="stylesheet" href="summativ.css?v=282">
-<link rel="stylesheet" href="summativ-oyna.css?v=285">
-<link rel="stylesheet" href="chorak.css?v=288">
-<link rel="stylesheet" href="yillik.css?v=288">
+<link rel="stylesheet" href="summativ-oyna.css?v=289">
+<link rel="stylesheet" href="chorak.css?v=289">
+<link rel="stylesheet" href="yillik.css?v=289">
 <link rel="stylesheet" href="loyiha.css?v=205">
 <link rel="stylesheet" href="funksiyalar.css?v=279">
 <link rel="stylesheet" href="kalit.css?v=213">
@@ -106,12 +106,12 @@
 <script src="boshlash.js?v=213"></script>
 <script src="taxminiy.js?v=287"></script>
 <script src="summativ.js?v=287"></script>
-<script src="summativ-oyna.js?v=285"></script>
-<script src="chorak.js?v=288"></script>
-<script src="yillik.js?v=288"></script>
-<script src="loyiha.js?v=285"></script>
+<script src="summativ-oyna.js?v=289"></script>
+<script src="chorak.js?v=289"></script>
+<script src="yillik.js?v=289"></script>
+<script src="loyiha.js?v=289"></script>
 <script src="rejim.js?v=280"></script>
-<script src="yangilik.js?v=288"></script>
+<script src="yangilik.js?v=289"></script>
 <script src="saqlash.js?v=216"></script>
 <script src="sinx.js?v=235"></script>
 <script src="telegram.js?v=277"></script>
@@ -1558,7 +1558,7 @@ const HELP = [
   ["journal", "📒 Jurnal", [
     ["Chorak", "Har o'quvchining kundalik baholari, davomati, BSB/CHSB ballari va chorak bahosi bir qatorda. Bu bo'lim faqat ko'rsatadi. Punktir ichidagi baho — tavsiya, hali qo'yilmagan."],
     ["Summativ tahlili", "BSB, CHSB va Loyiha ishi ballari shu yerda qo'yiladi: «Ball qo'yish»ni bosing, har ball bitta bosish. CHSBni savollar bo'yicha yoki faqat jami ball bilan kiritish mumkin. Chorak bahosi chiqishi uchun BSB jami 50, CHSB 40 ball bo'lishi kerak."],
-    ["Yillik", "Chorak va yillik baholar shu yerda qo'yiladi. Tepada chorakni yoki «Yil»ni tanlang, ball yonidagi 5, 4, 3, 2 dan birini bosing (telefonda — o'quvchi qatorini) yoki tavsiyani hammaga birdan qo'ying. Yil oxiridagi imtihon — «⋯»da. Hisobotlar va ota-ona havolasida ham shu baho chiqadi."],
+    ["Yillik", "Chorak va yillik baholar shu yerda qo'yiladi. Tepada chorakni yoki «Yil»ni tanlang, ball yonidagi 5, 4, 3, 2 dan birini bosing (telefonda — o'quvchi qatorini) yoki tavsiyani hammaga birdan qo'ying. Yil oxiridagi imtihon — yuqoridagi «⋯»da. Hisobotlar va ota-ona havolasida ham shu baho chiqadi."],
     ["Kunlar", "«Chorak»dagi «Kunlar» tugmasi kunlik jadvalni ochadi: Kun / Hafta / Oy / Chorak. Kundalik baholash Sozlamalar → Funksiyalar'da yoqilgan bo'lsa, katakni bosib baho yoki S/DQ/K/KQ qo'yiladi. Xato bo'lsa — ↶ (Ctrl+Z)."],
     ["«⋯» menyusi", "Tepadagi «⋯» tugmasida qo'shimcha amallar bo'limlarga ajratilgan, tepada qidiruv bor. Keraksizlarini Sozlamalar → Funksiyalar'dan yashirish mumkin."],
     ["Himoya", "Qo'yilgan bahoni o'zgartirish uchun qulfni ochish kerak (yon paneldagi tugma). Parol Sozlamalar → Himoya'da."],
@@ -1686,7 +1686,7 @@ function jOrder(c, rows) {
 }
 function jFilter(root) {
   const q = normName(S.jq || ""); let n = 0;
-  root.querySelectorAll("table.j tr[data-q], .ck-t tr[data-q], .drow[data-q], .kr-t tr[data-q], .bh-r[data-q]").forEach((tr) => { const ok = !q || tr.dataset.q.includes(q); tr.style.display = ok ? "" : "none"; n += ok; });
+  root.querySelectorAll("table.j tr[data-q], .ck-t tr[data-q], .drow[data-q], .kr-t tr[data-q], .bh-r[data-q], .so [data-q]").forEach((tr) => { const ok = !q || tr.dataset.q.includes(q); tr.style.display = ok ? "" : "none"; n += ok; });
   const ft = root.querySelector("table.j tr.ft"); if (ft) ft.style.display = q ? "none" : "";
 }
 function colStat(c, d) {
@@ -1877,10 +1877,11 @@ function widenJournal(tw) {
 }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.jonly && document.body.classList.contains("jonly") && !document.querySelector(".modal")) { S.jonly = false; render(); } });
 window.addEventListener("resize", () => { clearTimeout(fitJournal.t); fitJournal.t = setTimeout(() => { if (FITM && document.body.contains(FITM) && $("#tw", FITM)) fitJournal(FITM); }, 120); });
-/* jurnal sarlavhasi: sinf va amallar, bo'limlar, keyin sahifaning o'z qatori (chorak yoki davr — chorak.js) */
+/* jurnal sarlavhasi: sinf va amallar, bo'limlar, keyin sahifaning o'z qatori (chorak yoki davr — chorak.js).
+   «Chorak», «Summativ tahlili» va «Yillik»da bir xil (Akmal, 2027-01-02): bo'lim almashganda hech narsa siljimaydi */
 function jHead(bar, row2 = "") {
   return `<div class="jhead ck-hd" style="${ccOf(S.ci)}">
-    <div class="hrow jr1">${classChips()}<span class="sp"></span>${UNDO.length ? `<button class="btn" data-undo title="Bekor qilish (Ctrl+Z)" aria-label="Bekor qilish">↶</button>` : ""}<button class="btn btn-primary" data-start>▶ <span class="lg">Darsni boshlash</span><span class="sh">Dars</span></button><button class="btn more" data-more title="Yana: boshqa amallar" aria-label="Yana">⋯</button></div>
+    <div class="hrow jr1">${classChips()}<span class="sp"></span>${UNDO.length && S.jpage === "j" ? `<button class="btn" data-undo title="Bekor qilish (Ctrl+Z)" aria-label="Bekor qilish">↶</button>` : ""}<button class="btn" data-start>▶ <span class="lg">Darsni boshlash</span><span class="sh">Dars</span></button><button class="btn more" data-more title="Yana: boshqa amallar" aria-label="Yana">⋯</button></div>
     <div class="hrow jr3">${jpSeg()}</div>${bar}
     ${row2 ? `<div class="hrow jr2">${row2}</div>` : ""}</div>`;
 }
@@ -2171,6 +2172,7 @@ async function moreMenu() {
       ["⏸ Faolsizlantirish", async () => { deactivate(c, [S.sel[0]]); render(); const n = await askOthers(c, [sel.name], false); toast(`«${sel.name}» faolsizlantirildi${n ? ` (yana ${n} ta fanda)` : ""} — qaytarish: ↶`); }],
       ["✕ Shu kunni «dars yo'q» deb belgilash / qaytarish", () => toggleX(c, S.sel[1])],
     ]],
+    S.page === "journal" && !isGrp(c) && CHK.menu(c),   // ochiq bo'limning o'z amallari (chorak.js)
     !isGrp(c) && ["Darsda", [
       feat("call") && ["🎲 Doskaga chaqirish", () => callDialog(S.ci)],
       feat("groups") && ["👥 Guruhlarga bo'lish", () => groupsDialog(S.ci)],
@@ -2190,7 +2192,7 @@ async function moreMenu() {
       !isGrp(c) && (TGU.adm() || feat("otaemk") && ksClass(c)) && typeof OTE !== "undefined" && [`🔑 eMaktab'ga kirish · ${OTE.count(c)}/${c.students.length}`, () => OTE.open(S.ci)],
     ]],
     ["Jurnal", [
-      UNDO.length && ["↶ Oxirgi o'zgarishni bekor qilish", undoLast],
+      UNDO.length && S.jpage !== "sm" && ["↶ Oxirgi o'zgarishni bekor qilish", undoLast],
       !isGrp(c) && ["📅 Sana qo'shish (dars kunlari bo'yicha)", () => addDatesDialog(S.ci)],
       !isGrp(c) && !c.dates.includes(t) && ["📅 Bugunni dars kuni qilish", () => { c.dates.push(t); c.dates.sort(); save(); V.anchor = t; render(); }],
       [isGrp(c) ? "✎ Guruh sozlamalari: narx, sig'im, xizmat turi" : "✎ Sinf nomi va fani", () => editClass(S.ci)],
