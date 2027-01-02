@@ -57,6 +57,7 @@
 <link rel="stylesheet" href="anim.css?v=287">
 <link rel="stylesheet" href="rejim.css?v=280">
 <link rel="stylesheet" href="miniapp.css?v=288">
+<link rel="stylesheet" href="telefon.css?v=291">
 </head>
 <body>
 <div class="app" id="app">
@@ -72,13 +73,13 @@
 <script src="togarak.js?v=267"></script>
 <script src="tgr-andoza.js?v=272"></script>
 <script src="tgr-prompt.js?v=272"></script>
-<script src="guruhlar.js?v=269"></script>
+<script src="guruhlar.js?v=291"></script>
 <script src="tugmalar.js?v=213"></script>
 <script src="shriftlar.js?v=248"></script>
 <script src="dizayn.js?v=287"></script>
 <script src="anim.js?v=287"></script>
 <script src="eksport.js?v=278"></script>
-<script src="hisobotlar.js?v=290"></script>
+<script src="hisobotlar.js?v=291"></script>
 <script src="hisobot-eksport.js?v=290"></script>
 <script src="bosh-varaq.js?v=287"></script>
 <script src="davomat.js?v=290"></script>
@@ -101,8 +102,8 @@
 <script src="tg-umumiy.js?v=277"></script>
 <script src="arxiv.js?v=288"></script>
 <script src="emk-bir.js?v=197"></script>
-<script src="emk-server.js?v=273"></script>
-<script src="ota-emk.js?v=233"></script>
+<script src="emk-server.js?v=291"></script>
+<script src="ota-emk.js?v=291"></script>
 <script src="boshlash.js?v=213"></script>
 <script src="taxminiy.js?v=287"></script>
 <script src="summativ.js?v=287"></script>
@@ -111,7 +112,7 @@
 <script src="yillik.js?v=289"></script>
 <script src="loyiha.js?v=289"></script>
 <script src="rejim.js?v=290"></script>
-<script src="yangilik.js?v=290"></script>
+<script src="yangilik.js?v=291"></script>
 <script src="saqlash.js?v=216"></script>
 <script src="sinx.js?v=290"></script>
 <script src="telegram.js?v=277"></script>
@@ -2129,7 +2130,7 @@ async function moreMenu() {
       feat("ktr") && ["📚 KTR (kalendar-tematik reja)", () => KTR.open(S.ci)],
     ]],
     ["O'quvchilar", [
-      ["＋ O'quvchi qo'shish", () => addStudents(S.ci)],
+      ["➕ O'quvchi qo'shish", () => addStudents(S.ci)],
       [`⏸ Faolsiz o'quvchilar${c.students_off.length ? ` (${c.students_off.length})` : ""}`, () => studentsDialog(S.ci)],
       feat("bday") && ["🎂 Tug'ilgan kunlar", () => bdaysDialog(S.ci)],
       feat("debts") && ["📌 Qarzdorlar", () => debtsDialog(S.ci)],
@@ -2314,7 +2315,7 @@ async function settingsAction(a, i) {
   else if (a === "jur") { S.ci = i; S.jpage = "ch"; go("journal"); }
   else if (a === "cmore") { const c = D.classes[i]; await rowMenu(label(c), [
     // telefonda sinf qatorining o'zi shu menyuni ochadi — «O'quvchi» va «Faolsiz» ham shu yerda
-    ...(SZL.phone() ? [["＋ O'quvchi qo'shish", () => settingsAction("stud", i)], [`⏸ Faolsiz o'quvchilar${c.students_off.length ? ` (${c.students_off.length})` : ""}`, () => settingsAction("rmst", i)]] : []),
+    ...(SZL.phone() ? [["➕ O'quvchi qo'shish", () => settingsAction("stud", i)], [`⏸ Faolsiz o'quvchilar${c.students_off.length ? ` (${c.students_off.length})` : ""}`, () => settingsAction("rmst", i)]] : []),
     ["📖 Jurnalni ochish", () => { S.ci = i; S.jpage = "ch"; go("journal"); }],
     ["✎ Nomi va fanini o'zgartirish", () => editClass(i)],
     ["📅 Dars kunlari qo'shish", () => addDatesDialog(i)],
@@ -3571,7 +3572,7 @@ function rollover() {
   modal(`<h2>Yangi o'quv yiliga o'tish</h2>
     <div class="muted">Avval butun jurnal arxiv fayl sifatida yuklab olinadi. Keyin tanlangan sinflar uchun o'sha o'quvchilar bilan yangi, bo'sh jurnal ochiladi (baholar, yo'qlama, summativ ishlar yangi jurnalga o'tmaydi). Nomni bo'sh qoldirsangiz, sinf olib tashlanadi.</div>
     ${D.classes.map((c, i) => `<div class="hrow" style="gap:8px;flex-wrap:nowrap"><input type="checkbox" data-ri="${i}" checked style="width:20px;height:20px;flex:none"><span style="flex:1 1 40%"><b>${esc(label(c))}</b></span>→<input class="form-control" type="text" data-rn="${i}" value="${esc(bumpName(c.name))}" style="flex:1 1 40%"></div>`).join("")}
-    <label class="hrow" style="gap:8px"><input type="checkbox" id="rq" checked style="width:20px;height:20px"> Chorak sanalarini tozalash (yangi yil uchun qayta kiritasiz)</label>
+    <label class="hrow" style="gap:8px;flex-wrap:nowrap"><input type="checkbox" id="rq" checked style="width:20px;height:20px"> Chorak sanalarini tozalash (yangi yil uchun qayta kiritasiz)</label>
     <div class="hrow"><span class="sp"></span><button class="btn" data-x>Bekor qilish</button><button class="btn btn-primary" data-ok>Arxivlash va o'tish</button></div>`, (mm, close) => {
     $("[data-x]", mm).onclick = () => close();
     $("[data-ok]", mm).onclick = async () => {

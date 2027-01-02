@@ -1,0 +1,100 @@
+/* Telefon ko'rinishi: butun dastur ko'rib chiqilib (2027-01-02, 360 va 320 px) topilgan siqilgan, kesilgan,
+   ustma-ust tushgan joylar tuzatishlari. Kompyuter ko'rinishiga tegmaydi; boshqa css'lardan KEYIN ulanadi. */
+@media screen and (max-width:820px){
+  input::placeholder{text-overflow:ellipsis}input:placeholder-shown{text-overflow:ellipsis}
+  /* xabar: ekran yarmiga siqilmaydi */
+  .toast{width:max-content;max-width:calc(100vw - 32px)}
+
+  /* ── Jurnal ── */
+  #tw:has(.ckj){max-height:none}   /* «Chorak» davri: ro'yxat kartadan tashqariga chiqib ketardi */
+  .jr1:has([data-undo]){gap:6px}.jr1 [data-undo]{width:38px;padding:0}.jr1:has([data-undo])>[data-start]{padding:0 9px}
+  .ck-hd .jtt b{overflow-wrap:break-word}
+  .perbtn h2{text-wrap:balance}
+  table.j.ckj td.nm{padding:2px 0!important}table.j.ckj td.nm>i:first-child{flex:none}
+  .cpi{flex-wrap:wrap;gap:0 10px;padding:8px 14px}.cpi .sp{display:none}.cpi b{flex:1 1 auto}
+
+  /* ── Dars ── */
+  .hwcard.hrow{flex-wrap:wrap}.hwcard>.sp{flex:1 1 100%}.hwcard>.btn{flex:1 1 100%}
+  .modal .hrow:has(>[data-reset]){flex-wrap:wrap}.modal .hrow:has(>[data-reset])>.btn-primary{flex:1 1 100%;order:-1}
+  .grps{max-height:none}
+  .hrow.wrap:has(>[data-call]+[data-grp]){flex-wrap:nowrap;gap:6px!important}.hrow.wrap:has(>[data-call]+[data-grp])>.btn{flex:1 1 auto;padding-left:6px;padding-right:6px;font-size:13.5px;letter-spacing:-.15px;white-space:nowrap}
+
+  /* ── Oynalar ── */
+  .modal .card .card::before{display:none}   /* ichki karta oyna «tutqichi»ni takrorlardi */
+  .modal h2>.bi:first-child{margin-right:6px}
+  .modal .hrow.wrap:has(>.f>#adf){flex-wrap:nowrap}.modal .hrow.wrap:has(>.f>#adf)>.f{flex:1 1 0;min-width:0}.modal .hrow.wrap:has(>.f>#adf) input{width:100%;min-width:0;padding-left:8px;padding-right:6px}
+  .modal .warn.sp:has(+label>#dall){flex:1 1 100%}
+  .modal .hrow.wrap:has(#ads)>label{flex:1 1 100%}.modal .hrow.wrap:has(#ads)>.sp{display:none}.modal .hrow.wrap:has(#ads)>.btn{flex:1 1 0}
+  .ox-pdlg .hrow>[data-oxpr]{flex:1 1 100%;order:-1}.ox-pdlg .hrow:has(>[data-oxpr])>.btn:not([data-oxpr]){flex:1 1 auto}.ox-pdlg .hrow:has(>[data-oxpr])>.sp{display:none}
+  input[type=tel]::placeholder{font-size:13px;letter-spacing:-.4px}
+
+  /* ── O'quvchi kartochkasi ── */
+  .modal .seg.tabs:has([data-tab=msg]){display:flex;flex-wrap:nowrap}
+  .modal .seg.tabs:has([data-tab=msg]) button{flex:1 1 auto;min-width:0;padding-left:4px;padding-right:4px;font-size:12.5px;white-space:nowrap}
+  svg.growth text{font-size:20px}
+
+  /* ── Loyiha ishi ── */
+  .ly-legacy{display:block;line-height:1.45}
+  .ly-ban{flex-wrap:nowrap;align-items:flex-start}.ly-ban .ly-bt{flex:1 1 0}
+  .ly-mzh>.sm-dot{align-self:start;margin-top:7px}.ly-mzh .btn[data-ly=mzt]{margin-left:0!important}.ly-mzh .ly-ring{justify-self:end}
+  table.ly-txp .nm2{max-width:118px}
+
+  /* ── Hisobotlar ── */
+  .hb .hb-tools .hb-seg button{padding:0 6px;font-size:12.5px}
+  .hb .hb-kt b.hb-ell,.hb .hb-li b.hb-ell{white-space:normal;overflow-wrap:break-word;line-height:1.2}
+  .hb .hb-cc .m:not(.m2){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hb .bv-tabs{flex-wrap:wrap}.hb .bv-tabs button{flex:1 1 auto}
+  .ax-qline{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+  /* ── Bugun ── */
+  .bn-g .bi{margin:0}
+
+  /* ── Sozlamalar ── */
+  .sz-mx .sz-ell{white-space:normal;overflow-wrap:break-word;line-height:1.2;font-size:12.5px;letter-spacing:-.25px}.sz-mx td:first-child{padding-left:10px!important;padding-right:2px}.sz-mx .sz-warn-t{display:block;font-size:10.5px;white-space:nowrap;letter-spacing:-.2px}
+  .sz-mx td{vertical-align:middle}.sz-mx .sz-dk{display:block;margin:0 auto}
+  .fn-flt{gap:4px}.fn-flt button{flex:1 0 auto;padding:6px 6px;font-size:12px}
+  .dz-sec .dzlab{display:none}.dz-sec .rd small{white-space:normal}
+  .dz-sec .hu{min-height:0;height:auto}
+  .rj-r>span{white-space:normal;overflow-wrap:break-word;line-height:1.2}
+
+  /* ── KTR ── */
+  .kt-tabs button{white-space:nowrap;font-size:14.5px;gap:5px;padding:10px 2px}
+}
+@media screen and (max-width:400px){
+  .tabbar .nav{flex:1 1 auto;font-size:11px;letter-spacing:-.1px}   /* uzun nom kengroq joy oladi, yonidagisiga tegmaydi */
+  .rj-pick select{font-size:14.5px;letter-spacing:-.2px;padding-left:9px}.rj-wk select{font-size:13px}
+  .perbtn{gap:6px}.perbtn>span:first-child{display:none}.perbtn h2{font-size:14.5px}
+  .schrow,.schrow.schrow{grid-template-columns:20px 106px minmax(0,1fr);gap:6px}.schrow input{font-size:13.5px;letter-spacing:-.2px}
+}
+@media screen and (max-width:340px){   /* eng tor telefonlar */
+  .tabbar .nav{font-size:10px;letter-spacing:-.25px;padding-left:2px;padding-right:2px}.tabbar .nav svg{width:38px;padding:3px 7px}
+  .hrow.wrap:has(>[data-call]+[data-grp])>.btn{font-size:12px;padding-left:4px;padding-right:4px;letter-spacing:-.3px}
+  .ck-bar.ck-days{gap:5px}.ck-bar.ck-days .seg button{padding:0 6px;font-size:13px}
+  .ly-bar{gap:4px}.ly-bar .ly-vseg button{font-size:12.5px;letter-spacing:-.2px}.ly-bar .btn{padding:0 8px;min-width:0}
+  .kt-qc .t em{display:none}
+  .hb .hb-kind .hb-ell{white-space:normal;line-height:1.2}.hb .hb-kind{gap:7px}
+  .hb .hb-tools .hb-seg button{padding:0 3px;font-size:11.5px;letter-spacing:-.3px}
+  .modal .hb-qts{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}   /* chorak sanasi kesilmasin */
+}
+/* ── Guruhlar (to'garak va pullik ta'lim) ── */
+@media screen and (max-width:520px){
+  .tpt .g-hh{flex:1 1 100%!important}.tpt .g-hh~.g-btn{flex:1 1 0}
+  .tpt .g-tabs button{padding:8px 4px;font-size:13px}.tpt .tg-tabs{gap:2px}.tpt .tg-tabs button{letter-spacing:-.1px}
+  .tpt .g-qseg{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}
+  .tpt .g-dayv>*{min-width:0}
+  .tpt .g-dlist .g-att{grid-template-columns:minmax(0,1fr)}.tpt .g-who>*{min-width:0}.tpt .g-who .g-nm b{white-space:normal;overflow-wrap:break-word;line-height:1.25}
+  .tpt .g-daybar .g-d{flex:1 1 100%}
+  .tpt .tg-rq{gap:8px;padding:8px 12px}.tpt .tg-rq>b{font-size:14.5px;white-space:nowrap}.tpt .tg-bar{display:none}
+  .tpt .tg-tri{grid-template-columns:repeat(3,40px)}.tpt .tg-mr .tg-t b{font-size:14px;overflow-wrap:break-word}
+  .tpt .g-dc.done:not(.sel)::after,.tpt .g-dc.miss:not(.sel)::after{top:3px;right:3px;width:5px;height:5px}
+  .tpt .g-frow{align-items:end}.tpt .g-frow .g-jn{font-size:14.5px;white-space:nowrap;padding-left:10px;padding-right:6px}
+  /* to'lovlar: jadval yonga surilmaydi, har to'lov — ikki qatorli yozuv */
+  .tpt .g-pays table{min-width:0;display:block}.tpt .g-pays thead{display:none}.tpt .g-pays :is(tbody,tfoot){display:block}
+  .tpt .g-pays tr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:9px 12px;border-bottom:1px solid var(--g-line)}
+  .tpt .g-pays tbody tr:last-child{border-bottom:0}.tpt .g-pays :is(th,td){padding:0;border:0;white-space:normal}
+  .tpt .g-pays tbody td{order:3;font-size:13px;color:var(--g-muted)}
+  .tpt .g-pays tbody td:nth-child(2){order:1;flex:1 1 55%;min-width:0}.tpt .g-pays td:nth-child(2) .g-btn{padding:0;border:0;min-height:30px;text-align:left;white-space:normal;justify-content:flex-start}
+  .tpt .g-pays tbody td.r{order:2;font-size:15px;font-weight:800;color:var(--g-text)}
+  .tpt .g-pays tbody tr::before{content:"";order:2;flex:1 1 100%;height:0}.tpt .g-pays tbody td:last-child:not(:empty)::before{content:"№ "}
+  .tpt .g-pays tfoot tr{background:var(--g-alt);border:0}.tpt .g-pays tfoot td{background:none}.tpt .g-pays tfoot td:first-child{flex:1}
+}

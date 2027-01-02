@@ -6650,4 +6650,44 @@ test("Telegram Mini App: ulanish uzilsa o'zi qayta ulanadi, server eski bo'lsa s
   } finally { await browser.close(); }
 });
 
+test("Telefon ko'rinishi: bo'limlar ekranga sig'adi, hech narsa kesilmaydi va ustma-ust tushmaydi (36 o'quvchi 360 px, 18 o'quvchi 320 px)", async () => {
+  const fx = JSON.parse(readFileSync(FIXTURE, "utf8"));
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
+  try {
+    for (const [n, width] of [[36, 360], [18, 320]]) {
+      const page = await browser.newPage({viewport: {width, height: 740}}), errors = [], tag = `${n} o'quvchi, ${width} px`; page.setDefaultTimeout(6000);
+      page.on("pageerror", (e) => errors.push(e.message)); page.on("dialog", (x) => x.accept());
+      await page.clock.setFixedTime(new Date(2026, 9, 20, 10, 0)); await page.goto(APP);
+      await page.evaluate(([j, n]) => {
+        const nm = (i) => ["Yo'ldoshaliyeva Muhammadyusuf", "Abdurahmonova Zulfizarxon", "Ali Jasur"][i % 3] + (i > 2 ? ` ${i + 1}` : "");
+        j.classes = j.classes.slice(0, 1); const b = j.classes[0].students;
+        j.classes[0].students = Array.from({length: n}, (_, i) => ({...JSON.parse(JSON.stringify(b[i % b.length])), name: nm(i)}));
+        D = migrate(normalize(j));
+        D.classes.push(...normalize({classes: [{name: "Ingliz tili A1 kursi", subject: "", kind: "paid", gdays: [0, 1, 3], gtime: "14:00", gdur: 60, dates: [],
+          students: Array.from({length: n}, (_, i) => ({id: "p" + i, name: nm(i), marks: {}})), gplan: {topics: [{t: "Arduino platasi bilan tanishuv va birinchi dastur", h: 20}], start: "2026-09-15"}}]}).classes);
+        S.ci = 0; save(); render(); }, [fx, n]);
+      const fits = async (where) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, `${tag}: ${where} ekrandan keng`);
+      for (const k of ["today", "journal", "groups", "reports", "settings"]) { await page.click(`.tabbar [data-go=${k}]`); await fits(k); }
+      // pastki panel: nomlar bir-biriga tegmaydi
+      const gaps = await page.evaluate(() => { const R = [...document.querySelectorAll(".tabbar .nav")].map((b) => { const r = document.createRange(); r.selectNodeContents(b); return r.getBoundingClientRect(); }); return R.slice(1).map((r, i) => r.left - R[i].right); });
+      assert.ok(gaps.every((g) => g >= 1), `${tag}: pastki panel nomlari tegib turibdi ${gaps}`);
+      // kunlik jadval, chorak davri: ro'yxat o'z kartasidan chiqib ketmaydi
+      await page.click(".tabbar [data-go=journal]"); await page.click("[data-ck=grid]"); await page.click(".ck-md button:last-child");
+      await page.waitForSelector("table.ckj"); await fits("chorak jadvali");
+      assert.ok(await page.evaluate(() => document.querySelector("#tw").getBoundingClientRect().bottom - document.querySelector("table.ckj").getBoundingClientRect().bottom) >= -1, `${tag}: jadval kartadan chiqib ketgan`);
+      // dars: ikki tugma bir qatorda
+      await page.evaluate(() => { const c = D.classes[0], t = todayIso(); if (!c.dates.includes(t)) { c.dates.push(t); c.dates.sort(); } startLesson(0); }); await page.waitForSelector("[data-call]"); await fits("dars");
+      assert.equal(...await page.evaluate(() => ["[data-call]", "[data-grp]"].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().top))), `${tag}: dars tugmalari alohida qatorda`);
+      // pullik guruh kuni: kartalar sahifadan chiqmaydi, ismlar to'liq
+      await page.click(".tabbar [data-go=groups]"); await page.click(".g-gcard"); await page.waitForSelector(".g-who");
+      const g = await page.evaluate(() => { const m = document.querySelector(".g-dayv").getBoundingClientRect().right; return [...document.querySelectorAll(".g-dayv .g-card,.g-dayv .g-who,.g-who .g-nm b")].filter((e) => e.getBoundingClientRect().right > m + 1 || e.scrollWidth > e.clientWidth + 1 && e.tagName === "B" && getComputedStyle(e).display !== "inline").map((e) => e.className || e.textContent); });
+      assert.deepEqual(g, [], `${tag}: guruh kunida sig'magan joy`);
+      // hisobot choragi: matn kesilmaydi
+      await page.evaluate(() => { D.settings.quarters[3] = ["", ""]; S.rep.kind = "cmp"; go("reports"); }); await page.click("[data-hk=per]"); await page.waitForSelector(".hb-qt");
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".hb-qt small")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), [], `${tag}: chorak katagi matni kesilgan`);
+      assert.deepEqual(errors, [], `${tag}: JavaScript xatosi`); await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
 distribute();
