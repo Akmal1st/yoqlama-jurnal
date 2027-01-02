@@ -256,7 +256,7 @@ const EMKS = (() => {
     return modal(`<div class="ek-res-in"><div class="ek-rh"><span class="ek-ic" aria-hidden="true">e</span><h2>eMaktab hisobini ulash</h2></div>
       <div class="ek-sub">${why ? esc(why) : "Bir marta. Keyin «eMaktab'dan yangilash» bitta bosishda ishlaydi."}</div>
       <form class="ek-form" id="ekf" autocomplete="on">
-        <label for="eku">Login<input class="form-control" id="eku" name="username" autocomplete="username" value="${esc(user)}" required></label>
+        <label for="eku">Login<input class="form-control" id="eku" name="username" type="text" autocomplete="username" value="${esc(user)}" required></label>
         <label for="ekp">Parol<input class="form-control" id="ekp" name="password" type="password" autocomplete="current-password" required></label>
         <div class="ek-safe"><span aria-hidden="true">🔒</span><span>Parol <b>saqlanmaydi</b>: faqat kirish uchun eMaktab'ga yuboriladi. Qurilmada kirish kaliti qoladi, uni «Uzish» o'chiradi.</span></div>
         <div class="ek-acts"><button type="button" class="btn" data-x>Bekor qilish</button><button class="btn btn-primary" type="submit">Kirish</button></div>

@@ -280,7 +280,7 @@ const HSB = (() => {
     }
     if (k === "per") {
       const n = NEED[X.R.kind];
-      const tiles = (on, attr, now) => `<div class="hb-qts">${[1, 2, 3, 4].map((q) => { const r = qRange(q); return `<button class="hb-qt ${on(q) ? "on" : ""}" data-ho="${attr}" data-v="${attr === "per" ? (q === now ? "cur" : "q" + q) : q}" ${r ? "" : "disabled"}>${q === now ? `<span class="now">joriy</span>` : ""}<b>${q}-chorak</b><small>${r ? `${d5(r[0])}–${d5(r[1])}` : "belgilanmagan"}</small></button>`; }).join("")}</div>`;
+      const tiles = (on, attr, now) => `<div class="hb-qts">${[1, 2, 3, 4].map((q) => { const r = qRange(q); return `<button class="hb-qt ${on(q) ? "on" : ""}" data-ho="${attr}" data-v="${attr === "per" ? (q === now ? "cur" : "q" + q) : q}" ${r ? "" : "disabled"}>${q === now ? `<span class="now">joriy</span>` : ""}<b>${q}-chorak</b><small>${r ? `${d5(r[0])}–${d5(r[1])}` : "sanasi yo'q"}</small></button>`; }).join("")}</div>`;
       if (n === "q") return ["Chorak", tiles((q) => X.q === q, "q", X.qNow)];
       if (n === "mon") { const A = attMonth(X.c, S.amon); return ["Oy", `<div class="hb-opts">${A.months.slice().reverse().map((m) => `<button class="hb-opt ${A.ym === m ? "on" : ""}" data-ho="mon" data-v="${m}"><span><b>${MONTHS[+m.slice(5) - 1]} ${m.slice(0, 4)}</b>${m === todayIso().slice(0, 7) ? "<small>joriy oy</small>" : ""}</span><span class="hb-ck">${A.ym === m ? "✓" : ""}</span></button>`).join("")}</div>`]; }
       const p = X.R.per, onQ = (q) => p === "q" + q || (p === "cur" && q === X.qNow);

@@ -105,7 +105,7 @@ const TPT = (() => {
     const due = paid.flatMap((x) => x.c.students.filter((s) => acct(x.c, s).due));
     const mon = paid.flatMap((x) => x.c.students.flatMap((s) => s.pays || [])).filter((p) => String(p.d).startsWith(mo)).reduce((a, p) => a + (+p.sum || 0), 0);
     const nArch = all.filter((x) => x.c.garch).length;
-    const head = `<div class="g-row"><div style="flex:1;min-width:0"><h1>${T.arch ? "Arxivdagi guruhlar" : "Guruhlar"}</h1><div class="g-muted">To'garak va pullik ta'lim · ${dm(t)}, ${["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"][wdOf(t)]}</div></div>
+    const head = `<div class="g-row"><div class="g-hh" style="flex:1;min-width:0"><h1>${T.arch ? "Arxivdagi guruhlar" : "Guruhlar"}</h1><div class="g-muted">To'garak va pullik ta'lim · ${dm(t)}, ${["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"][wdOf(t)]}</div></div>
       ${T.arch ? `<button class="g-btn" type="button" data-arch="0">‹ Guruhlarga qaytish</button>` : `${all.length ? `<button class="g-btn" type="button" data-allrep>Umumiy hisobot</button>` : ""}<button class="g-btn pri" type="button" data-new>＋ Yangi guruh</button>`}</div>`;
     if (!all.length) return head + `<div class="g-card g-empty"><h2>Hali guruh yo'q</h2><div class="g-muted">To'garak yoki pullik guruh qo'shing: nomi, dars kunlari va paket narxlari. Keyin o'quvchilarni qo'shasiz.</div><button class="g-btn pri" type="button" data-new>＋ Yangi guruh</button></div>`;
     return head + (T.arch ? "" : `<div class="g-stats">
@@ -259,7 +259,7 @@ const TPT = (() => {
     const rows = c.students.flatMap((s, si) => (s.pays || []).map((p) => ({s, si, p}))).sort((a, b) => String(b.p.d).localeCompare(String(a.p.d)));
     const tot = rows.reduce((a, r) => a + (+r.p.sum || 0), 0);
     return `<div class="g-row"><span class="g-muted">${rows.length ? `${rows.length} ta to'lov` : "Hali to'lov yo'q"}</span><span class="g-sp"></span>${c.students.length ? `<button class="g-btn pri" type="button" data-payfor="-1">＋ To'lov qabul qilish</button>` : ""}</div>
-    ${rows.length ? `<div class="g-tw"><table>
+    ${rows.length ? `<div class="g-tw g-pays"><table>
       <thead><tr><th>Sana</th><th>O'quvchi</th><th>Nima uchun</th><th>Usul</th><th class="r">Summa</th><th>№</th></tr></thead>
       <tbody>${rows.map(({s, si, p}) => `<tr><td class="g-num">${p.d ? dm(p.d) : "—"}</td><td><button class="g-btn sm ghost" type="button" data-open="${si}">${e(s.name)}</button></td><td>${payLessons(c, s, p)} dars</td><td>${e(p.how || "—")}</td><td class="r g-num">${som(p.sum)}</td><td class="g-num g-muted">${e(p.no || "")}</td></tr>`).join("")}</tbody>
       <tfoot><tr><td colspan="4">Jami</td><td class="r g-num">${som(tot)}</td><td></td></tr></tfoot></table></div>` : ""}`;

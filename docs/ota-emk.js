@@ -126,7 +126,7 @@ const OTE = (() => {
     const c = cls(), q = normName(Q);
     const R = c.students.map((s, si) => [s, si]).filter(([s]) => pass[F](c, s)).filter(([s]) => !q || normName(`${s.name} ${(s.par || {}).name || ""} ${(ent(c, s) || {}).u || ""}`).includes(q));
     if (!R.length) return `<div class="ot-empty" id="otb">Hech kim topilmadi. Qidiruvni yoki saralashni o'zgartiring.</div>`;
-    const inL = (s, si) => `<input class="form-control ot-ci" data-otl="${si}" value="${esc(dr(c, s).l)}" placeholder="login" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(s.name)}: ota-ona logini">`;
+    const inL = (s, si) => `<input class="form-control ot-ci" type="text" data-otl="${si}" value="${esc(dr(c, s).l)}" placeholder="login" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(s.name)}: ota-ona logini">`;
     const inP = (s, si) => `<input class="form-control ot-ci" type="password" data-otp="${si}" value="${esc(dr(c, s).p)}" placeholder="parol" autocomplete="off" aria-label="${esc(s.name)}: ota-ona paroli">`;
     const par = (s) => (s.par || {}).name || "";
     const hl = (st) => st === "old" || st === "2fa" ? "ot-hl" : "";
