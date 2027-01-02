@@ -244,14 +244,23 @@ const TGO = (() => {
     if (H.T.tab === "yoq" && isOff(c, H.T.day) && !S.wasOff) { S.dr = null; H.T.tab = S.ret; }
     return `<div class="tgo p-${H.T.tab} ${H.T.tab === "jur" || H.T.tab === "rep" ? "long" : ""}">${TABS[H.T.tab](c)}</div>`;
   }
-  // telefonda: sahifa balandligi = ekran − yuqoridagi joy − pastki panel
+  // telefonda: sahifa balandligi = pastki panelning tepasi − sahifa boshi. «Yozuv o'lchami» (main zoom) tufayli px lar kattalashadi: shunga bo'lamiz
   function fit() {
     const el = root && root.isConnected && H.q(".tgo", root), on = !!el && phone() && !el.classList.contains("long");
-    document.body.classList.toggle("tgo-fit", on); if (!on) { if (el) el.style.height = ""; return; }
-    const bar = document.querySelector(".tabbar"), bh = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().height : 0;
-    el.style.height = Math.max(430, Math.floor(innerHeight - (el.getBoundingClientRect().top + scrollY) - bh - 10)) + "px";
+    document.body.classList.toggle("tgo-fit", on); if (!el) return;
+    const mn = el.closest("main"), z = (mn && parseFloat(getComputedStyle(mn).zoom)) || 1;
+    const size = (k) => { el.style.zoom = k === 1 ? "" : k; const w = innerWidth / z / k; el.classList.toggle("w375", w <= 375); el.classList.toggle("w340", w <= 340); };
+    if (!on) { size(1); el.style.height = ""; return; }
+    const bar = document.querySelector(".tabbar"), end = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().top : innerHeight;
+    el.style.zoom = ""; const h = end - (el.getBoundingClientRect().top + scrollY) - 8;
+    // kichik ekranda yirik yozuv sig'masa, yozuv faqat kerakli darajada (100% dan kichik emas) qaytariladi
+    const k = z > 1 ? Math.max(1 / z, Math.min(1, h / z / 560, innerWidth / z / 320)) : 1; size(k);
+    el.style.height = Math.max(430, Math.floor(h / z / k)) + "px";
   }
-  addEventListener("resize", () => { if (root && root.isConnected && H.q(".tgo", root)) fit(); });
+  const refit = () => { if (root && root.isConnected && H.q(".tgo", root)) fit(); };
+  addEventListener("resize", refit);
+  // Telegram oynasi ochilayotganda balandlik «resize»siz ham o'zgarishi mumkin: pastki panel o'rnini kuzatamiz
+  if (window.ResizeObserver) new ResizeObserver(refit).observe(document.documentElement);
   const go = (t) => { H.T.tab = t; H.draw(); scrollTo(0, 0); };
   function back() {
     const t = tabOf(); if (t === "bosh") return false;
