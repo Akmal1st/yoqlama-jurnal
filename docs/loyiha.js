@@ -326,7 +326,7 @@ const LYH = (() => {
     const n = counts(X), all = X.c.students.length - n.abs, d = n.ok + n.farq, p = Math.round(d / Math.max(1, all) * 100);
     return `<div class="ly-ring" style="--p:${p}" title="${d} / ${all} o'quvchi to'liq baholandi"><span><b>${d}</b><small>/${all}</small></span></div>`;
   }
-  const savedTag = () => `<span class="ly-svd" title="Har o'zgarish darhol saqlanadi; jami «Umumiy» sahifasidagi Loyiha ustuniga yoziladi">${bi("check2")} ${savedAt ? "Saqlandi " + hm(savedAt) : "Saqlangan"}<span class="ly-full"> · «Umumiy»ga yoziladi</span></span>`;
+  const savedTag = () => `<span class="ly-svd" title="Har o'zgarish darhol saqlanadi; jami «Chorak» sahifasidagi Loyiha ustuniga yoziladi">${bi("check2")} ${savedAt ? "Saqlandi " + hm(savedAt) : "Saqlangan"}<span class="ly-full"> · «Chorak»ga yoziladi</span></span>`;
 
   function mzBox(X) {
     const {L, sub} = X, sum = r2(sub.crit.reduce((s, c) => s + c.m, 0)), ok = Math.abs(sum - L.max) < 1e-9, multi = L.subj.length > 1, open = !!S.lymz;
@@ -340,7 +340,7 @@ const LYH = (() => {
         <div class="ly-sum">${L.src ? `Rasmiy fayl: ${esc(L.src)}` : "O'qituvchi tuzgan mezonlar"}${L.max === 30 ? " · chorakda BSB 20 ball bo'lishi kerak (BSB + Loyiha = 50)" : ""}${L.note ? ` · ${esc(L.note)}` : ""}</div>
         <div class="ly-mzact"><button type="button" class="btn btn-sm" data-ly="rub">${bi("file-earmark-text")} O'quvchilar uchun varaqa</button><span class="muted">Ish boshlanishidan oldin o'quvchilarga tanishtiriladi</span></div>` : ""}
       ${multi ? `<div class="ly-subj"><div class="seg">${L.subj.map((x, i) => `<button type="button" data-ly="sj" data-i="${i}" class="${i === X.j ? "on" : ""}"><b>${esc(subjName(x.n))}</b> <span class="ly-sjp">${subjDone(X, i)}/${X.c.students.filter((s) => isIn(X.a, s)).length}</span></button>`).join("")}</div>
-        <span class="ly-intg">${bi("info-circle")} Bitta loyiha — har fanga alohida ball. «Umumiy»ga: <b>${esc(L.subj[L.out].n)}</b> <button type="button" class="ly-lnk" data-ly="out">almashtirish</button></span></div>` : ""}
+        <span class="ly-intg">${bi("info-circle")} Bitta loyiha — har fanga alohida ball. «Chorak»ga: <b>${esc(L.subj[L.out].n)}</b> <button type="button" class="ly-lnk" data-ly="out">almashtirish</button></span></div>` : ""}
     </div>`;
   }
   function chips(X) {
@@ -367,7 +367,7 @@ const LYH = (() => {
       <li><b>Baholang.</b> Katakni bosing${tel() ? "" : " (raqam yozish ham mumkin)"}. eMaktabga jami allaqachon kiritilgan bo'lsa — <button type="button" class="ly-lnk" data-ly="txo">Taxminiy ball</button>.</li></ol></div>`;
   }
   function emCell(e, t) {
-    if (e == null) return `<span class="muted" title="eMaktab / «Umumiy»da ball yo'q">—</span>`;
+    if (e == null) return `<span class="muted" title="eMaktab / «Chorak»da ball yo'q">—</span>`;
     if (t == null) return `<span class="ly-emv">${nf(e)}</span>`;
     const d = r2(t - e);
     return d === 0 ? `<span class="ly-emv ok" title="Jami eMaktab bilan bir xil">✓ ${nf(e)}</span>` : `<span class="ly-emv bad" title="Jami eMaktabdan ${d > 0 ? "ko'p" : "kam"}">${nf(e)} <small>${d > 0 ? "+" : "−"}${nf(Math.abs(d))}</small></span>`;
@@ -381,7 +381,7 @@ const LYH = (() => {
     const {c, crit, L} = X, vr = visRows(X), T = c.students.map((_, i) => teamOf(X, i)), TN = Math.max(...T, 1);
     const head = `<tr><th class="nm"><button type="button" class="ly-thb ${S.lysort ? "" : "on"}" data-ly="sort" data-v="">O'quvchi${S.lysort ? "" : " ↓"}</button></th><th class="ly-ck" title="Qatnashdi">✓</th><th class="ly-tm">Jamoa</th>
       ${crit.map((cr, ci) => `<th class="ly-thc ${S.lysort === "c" + ci ? "srt" : ""}" data-ly="colm" data-c="${ci}" tabindex="0" title="${esc(cr.n)} · ${nf(cr.m)} ball · ${USUL[cr.k]}\nBosing: saralash, bo'sh kataklarni to'ldirish"><span class="ly-cnum">${ci + 1}</span><span class="cn">${esc(cr.n)}</span><span class="cm">${nf(cr.m)} · ${USUL[cr.k].toLowerCase()}</span></th>`).join("")}
-      <th title="eMaktabdagi jami (Umumiy → Loyiha ustuni)">eMaktab<span class="cm">jami</span></th><th><button type="button" class="ly-thb ${S.lysort === "tot" ? "on" : ""}" data-ly="sort" data-v="tot">Jami${S.lysort === "tot" ? " ↑" : ""}</button><span class="cm">${nf(L.max)} · %</span></th></tr>`;
+      <th title="eMaktabdagi jami (Chorak → Loyiha ustuni)">eMaktab<span class="cm">jami</span></th><th><button type="button" class="ly-thb ${S.lysort === "tot" ? "on" : ""}" data-ly="sort" data-v="tot">Jami${S.lysort === "tot" ? " ↑" : ""}</button><span class="cm">${nf(L.max)} · %</span></th></tr>`;
     const order = S.lyteam && !S.lysort ? vr.slice().sort((p, q) => T[p] - T[q] || p - q) : vr;
     let html = "", lastT = null;
     for (const i of order) {
@@ -396,7 +396,7 @@ const LYH = (() => {
     }
     if (!order.length) html = `<tr><td colspan="${crit.length + 5}" class="muted" style="padding:14px">Bu filtrda o'quvchi yo'q. <button type="button" class="ly-lnk" data-ly="flt" data-v="all">Hammasini ko'rsatish</button></td></tr>`;
     return `<div class="tblwrap ly-tw"><table class="j ly-t"><thead>${head}</thead><tbody>${html}</tbody></table></div>
-      <p class="muted ly-foot">Katakni bosing — ${tel() ? "baholash oynasi ochiladi" : "baholash oynasi ochiladi; yoki katakni tanlab raqam yozing (↑ ↓ ← → bilan yuriladi, Del — tozalash)"}. Sarlavhadagi mezonni bosing — saralash va bo'sh kataklarni to'ldirish. Hamma mezoni baholangan o'quvchining jami «Umumiy»dagi Loyiha ustuniga o'zi yoziladi.</p>`;
+      <p class="muted ly-foot">Katakni bosing — ${tel() ? "baholash oynasi ochiladi" : "baholash oynasi ochiladi; yoki katakni tanlab raqam yozing (↑ ↓ ← → bilan yuriladi, Del — tozalash)"}. Sarlavhadagi mezonni bosing — saralash va bo'sh kataklarni to'ldirish. Hamma mezoni baholangan o'quvchining jami «Chorak»dagi Loyiha ustuniga o'zi yoziladi.</p>`;
   }
   // baholash vidjeti (oyna va karta uchun bir xil)
   function widget(X, c, x, i, ci, inline) {
@@ -556,11 +556,11 @@ const LYH = (() => {
   }
   function txDlg(X) {
     const T = S.lyd, {out, skip} = txTargets(X), multi = X.L.subj.length > 1;
-    if (X.j !== X.L.out) return `<h2>Taxminiy ball</h2><div class="muted">eMaktabdagi jami faqat «Umumiy»ga yoziladigan fan (<b>${esc(X.L.subj[X.L.out].n)}</b>) uchun bor. Shu fanga o'ting.</div><div class="hrow"><span class="sp"></span><button type="button" class="btn" data-ly="close">Yopish</button><button type="button" class="btn btn-primary" data-ly="sj" data-i="${X.L.out}">${esc(X.L.subj[X.L.out].n)}</button></div>`;
+    if (X.j !== X.L.out) return `<h2>Taxminiy ball</h2><div class="muted">eMaktabdagi jami faqat «Chorak»ga yoziladigan fan (<b>${esc(X.L.subj[X.L.out].n)}</b>) uchun bor. Shu fanga o'ting.</div><div class="hrow"><span class="sp"></span><button type="button" class="btn" data-ly="close">Yopish</button><button type="button" class="btn btn-primary" data-ly="sj" data-i="${X.L.out}">${esc(X.L.subj[X.L.out].n)}</button></div>`;
     const prev = out.slice(0, 5).map((i) => { const s = X.c.students[i], raw = rawRow(X, s, X.j), E = emOf(X, s, X.j), e = estimate(X.crit, raw, E, T.m, T.who, T.near, s.name);
       return `<tr><td class="nm2">${i + 1}. ${esc(s.name)}</td><td>${nf(E)}</td><td class="pvv">${e ? X.crit.map((c, ci) => e.cells[ci] == null ? `<b class="fx">${nf(cval(c, raw[ci]))}</b>` : `<span>${nf(cval(c, e.cells[ci]))}</span>`).join(" · ") : `<i class="muted">imkonsiz</i>`}</td><td>${e ? (e.sum === E ? `<b class="ok">${nf(e.sum)} ✓</b>` : `<b class="bad">${nf(e.sum)}</b>`) : "—"}</td></tr>`; }).join("");
     return `<div class="ly-pvh"><h2>Taxminiy ball</h2><button type="button" class="btn btn-sm" data-ly="close" aria-label="Yopish">${bi("x-lg")}</button></div>
-      <div class="ly-intg">${bi("info-circle")} eMaktabdagi jami ball (Umumiy → Loyiha ustuni) mezonlarga bo'lib chiqiladi. Har mezon faqat o'z usulidagi qiymatni oladi${multi ? ` · fan: <b>${esc(X.sub.n)}</b>` : ""}.</div>
+      <div class="ly-intg">${bi("info-circle")} eMaktabdagi jami ball (Chorak → Loyiha ustuni) mezonlarga bo'lib chiqiladi. Har mezon faqat o'z usulidagi qiymatni oladi${multi ? ` · fan: <b>${esc(X.sub.n)}</b>` : ""}.</div>
       <div class="hrow"><span class="ly-lbl ly-w">Taqsimlash</span><div class="seg"><button type="button" data-ly="txm" data-v="tabiiy" class="${T.m === "tabiiy" ? "on" : ""}">Tabiiy</button><button type="button" data-ly="txm" data-v="teng" class="${T.m === "teng" ? "on" : ""}">Teng ulush</button></div></div>
       <span class="muted small">${T.m === "tabiiy" ? "Har o'quvchida mezonlar biroz farqli (o'quvchi ismiga bog'liq, har safar bir xil chiqadi)." : "Har mezon o'z maksimaliga mutanosib, iloji boricha teng ulushda."}</span>
       <div class="hrow"><span class="ly-lbl ly-w">Qaysilariga</span><div class="seg"><button type="button" data-ly="txw" data-v="bosh" class="${T.who === "bosh" ? "on" : ""}">Faqat bo'sh kataklar</button><button type="button" data-ly="txw" data-v="hammasi" class="${T.who === "hammasi" ? "on" : ""}">Hammasini qayta</button></div></div>
@@ -631,12 +631,12 @@ const LYH = (() => {
       ${rest.length ? (showRest ? `<span class="ly-lbl">${sug.length ? "Boshqa fanlar" : "Rasmiy shablonlar"}</span><div class="ly-tpl">${rest.map(card).join("")}</div>` : `<button type="button" class="ly-lnk" data-ly="tplall">Boshqa fanlar shablonlari (${rest.length}) ▾</button>`) : ""}
       <div class="ly-tpl"><button type="button" class="ly-tp ${T.sel === "own" ? "on" : ""}" data-ly="pick" data-v="own"><b>${bi("pencil")} O'zim tuzaman</b><small>Mezonlar, ballar va baholash usulini o'zingiz kiritasiz</small></button></div>
       ${sel ? `<div class="ly-prev"><b>${esc(sel.title)}</b>${sel.subj.map((sb) => `${sel.subj.length > 1 ? `<span class="ly-lbl">${esc(sb.n)}</span>` : ""}${sb.crit.map((cr, k) => `<div class="pr"><span class="ly-cnum">${k + 1}</span><span class="n">${esc(cr.n)}</span><span class="ly-uz u-${cr.k}">${USUL[cr.k]}</span><span class="m">${nf(cr.m)}</span></div>`).join("")}`).join("")}
-        ${sel.subj.length > 1 ? `<span class="muted small">Har fanga alohida ${sel.max} ball; «Umumiy»ga jurnal faniga mosi yoziladi (keyin almashtirish mumkin).</span>` : ""}${sel.max === 30 ? `<span class="muted small">30 ballik loyiha: chorakda BSB 20 ball bo'lishi kerak (BSB + Loyiha = 50).</span>` : ""}</div>` : ""}
+        ${sel.subj.length > 1 ? `<span class="muted small">Har fanga alohida ${sel.max} ball; «Chorak»ga jurnal faniga mosi yoziladi (keyin almashtirish mumkin).</span>` : ""}${sel.max === 30 ? `<span class="muted small">30 ballik loyiha: chorakda BSB 20 ball bo'lishi kerak (BSB + Loyiha = 50).</span>` : ""}</div>` : ""}
       ${T.sel === "own" ? `<div class="ly-ed"><div class="hrow"><span class="ly-lbl">Maksimal ball</span><div class="seg">${[50, 30].map((v) => `<button type="button" data-ly="omax" data-v="${v}" class="${T.max === v ? "on" : ""}">${v}</button>`).join("")}</div><span class="${osum === T.max ? "ok" : "bad"} ly-osum">yig'indi ${nf(osum)} / ${T.max}</span></div>
         ${own.map((r, k) => `<div class="ly-edr"><input class="form-control" data-ly="on" data-i="${k}" value="${esc(r.n)}" placeholder="${k + 1}-mezon nomi" aria-label="${k + 1}-mezon nomi"><input class="form-control" type="number" min="0.5" step="0.5" data-ly="om" data-i="${k}" value="${r.m}" aria-label="Ball"><select class="form-select" data-ly="ok" data-i="${k}" aria-label="Usul">${["dr", "or", "hy", "sn"].map((u) => `<option value="${u}" ${r.k === u ? "selected" : ""}>${USUL[u]}</option>`).join("")}</select><button type="button" class="ly-rm" data-ly="orm" data-i="${k}" aria-label="O'chirish" ${own.length > 1 ? "" : "disabled"}>${bi("x-lg")}</button>
           ${r.k !== "sn" ? `<span class="ly-edh">${esc(critHint(autoCrit(r)))}</span>` : ""}</div>`).join("")}
         <button type="button" class="btn btn-sm" data-ly="oadd" style="align-self:flex-start" ${own.length >= 30 ? "disabled" : ""}>${bi("plus-lg")} Mezon qo'shish</button></div>` : ""}
-      ${changing && scored ? `<div class="ly-warn">${bi("exclamation-triangle")} Bu ishga ball qo'yilgan. Shablon almashtirilsa, mezon ballari o'chadi («Umumiy»dagi jami ball qoladi; ↶ bilan qaytarish mumkin).</div>` : ""}
+      ${changing && scored ? `<div class="ly-warn">${bi("exclamation-triangle")} Bu ishga ball qo'yilgan. Shablon almashtirilsa, mezon ballari o'chadi («Chorak»dagi jami ball qoladi; ↶ bilan qaytarish mumkin).</div>` : ""}
       <div class="hrow"><span class="sp"></span><button type="button" class="btn" data-ly="close">Bekor qilish</button><button type="button" class="btn btn-primary ${changing && scored ? "ly-dng" : ""}" data-ly="apply" ${T.sel === "own" && osum !== T.max ? "disabled" : ""}>${isNew ? "Yaratish" : changing && scored ? "Almashtirish" : "Qo'llash"}</button></div>`;
   }
   // «＋ Yangi» (summativ.js shu yerga yo'naltiradi)
@@ -748,7 +748,7 @@ const LYH = (() => {
       case "gdmz": S.lymz = true; redraw(); break;
       case "gdoff": (S.lygd = S.lygd || {})[X.a.id] = true; redraw(); break;
       case "sj": S.lysj = +el.dataset.i; S.lyf = "all"; if (S.lyd && S.lyd.mode === "tx") S.lyd = null; redraw(); break;
-      case "out": { if (!begin(X, "«Umumiy» fani")) return; X.L.out = (X.L.out + 1) % X.L.subj.length; X.a.ly = X.L; syncA(X.c, X.a, X.L); done(X); toast(`«Umumiy»ga endi ${X.L.subj[X.L.out].n} bali yoziladi`); break; }
+      case "out": { if (!begin(X, "«Chorak» fani")) return; X.L.out = (X.L.out + 1) % X.L.subj.length; X.a.ly = X.L; syncA(X.c, X.a, X.L); done(X); toast(`«Chorak»ga endi ${X.L.subj[X.L.out].n} bali yoziladi`); break; }
       case "teamb": S.lyteam = !S.lyteam; redraw(); break;
       case "cell": S.lyd = null; S.lyp = {r: i, c: ci, lv: null}; drawDlg(); break;
       case "colm": S.lyp = null; S.lyd = {mode: "col", c: ci}; drawDlg(); break;

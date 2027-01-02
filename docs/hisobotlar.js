@@ -18,8 +18,8 @@ const HSB = (() => {
   const XLS = {blank: "data-bvx"};   // qolgan hujjatlarning Excel'i — umumiy eksport oynasida
   const SRC = {cls: "<b>Jurnal</b> baholari va yo'qlama, tanlangan davr ichida. Xavf ostida — <b>Sozlamalar → Baholash → Xavf turlari</b> bo'yicha.",
     stats: "<b>Jurnal</b> baholari va yo'qlama, haftalarga bo'lib.", att: "<b>Jurnal</b> yo'qlamasi: S, DQ, K, KQ belgilari, tanlangan chorak ichida (sanalar <b>Sozlamalar → Choraklar</b>dan). Belgisi yo'q kunlar — darsda bo'lgan.",
-    sum: "<b>Jurnal → Umumiy</b> ballari va kundalik baholar (FB). Loyiha ishi chorakda BSB qismiga qo'shiladi (BSB + Loyiha = 50). Chorak bahosi: jami ≥ 86 — 5, ≥ 66 — 4, ≥ 30 — 3.",
-    ready: "<b>Jurnal → Umumiy</b>, kundalik baholar soni va <b>Sozlamalar → Choraklar</b>.",
+    sum: "<b>Jurnal → Chorak</b> ballari va kundalik baholar (FB). Loyiha ishi chorakda BSB qismiga qo'shiladi (BSB + Loyiha = 50). Chorak bahosi: jami ≥ 86 — 5, ≥ 66 — 4, ≥ 30 — 3.",
+    ready: "<b>Jurnal → Chorak</b>, kundalik baholar soni va <b>Sozlamalar → Choraklar</b>.",
     par: "Sinf hisoboti bilan bir xil ma'lumot; «sinfda» — sinf o'rtachasi. O'qituvchi ismi <b>Summativ → Eksport</b> sarlavhasidan.",
     cmp: "Har sinfning sinf hisoboti, bir xil davr uchun. Jami qatori vaznli: baho — barcha baholar, davomat — o'quvchilar, BSB/CHSB — ballar yig'indisi bo'yicha.",
     blank: "O'quvchilar ro'yxati va dars kunlari <b>Jurnal</b>dan, kelgusi kunlar <b>dars jadvali</b>dan (bayram va metod kunlari tashlanadi); sarlavha <b>Summativ → Eksport</b> sarlavhasidagi maktab va o'qituvchi ismidan."};
@@ -132,7 +132,7 @@ const HSB = (() => {
     const {c, q} = X;
     if (!qRange(q)) return `<div class="hb-box"><h3>${q}-chorak sanalari belgilanmagan</h3><span class="hb-mut">Sozlamalar → Dars kunlari va choraklar.</span></div>`;
     const D0 = sumData(c, q), {W, rows, ql} = D0;
-    if (!W.length) return `<div class="hb-box"><h3>${q}-chorakda BSB yoki CHSB ishlari yo'q</h3><span class="hb-mut">Jurnal → «Umumiy» sahifasida ish qo'shilgach, natijalar shu yerda chiqadi.</span><div><button class="btn btn-sm" data-hgo="sum">＋ Ish qo'shish</button></div></div>`;
+    if (!W.length) return `<div class="hb-box"><h3>${q}-chorakda BSB yoki CHSB ishlari yo'q</h3><span class="hb-mut">Jurnal → «Summativ tahlili»da ish qo'shilgach, natijalar shu yerda chiqadi.</span><div><button class="btn btn-sm" data-hgo="sm">＋ Ish qo'shish</button></div></div>`;
     const tag = (w) => `<span class="hb-chip ${wCls(w.type)}">${wTag(w)}</span>`, nT = (t) => W.filter((x) => x.w.type === t).length, bp = bsbPartName(D0.works);
     const avgCol = (fn) => { const v = rows.map(fn).filter(isNum); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
     const sc = (s, w) => { const v = (s.scores || {})[w.id]; return isNum(v) ? fmtNum(v) : `<span class="hb-why">—</span>`; };
@@ -334,7 +334,7 @@ const HSB = (() => {
       ${missChips(r) ? `<div class="hb-tools">${missChips(r)}</div>` : ""}${r.why.length ? `<div class="hb-why" style="font-size:13.5px">⚠ ${esc(r.why.join("; "))}</div>` : `<div class="hb-okt" style="font-size:13.5px">✓ Xavf belgilari yo'q</div>`}
       <div class="hb-g2"><button class="btn" data-j>📝 Jurnalda</button><button class="btn btn-primary" data-k>📇 Kartochka</button></div></div>`, (mm, close) => {
       mm.querySelector("[data-x]").onclick = () => close();
-      mm.querySelector("[data-j]").onclick = () => { close(); S.ci = X.R.ci; S.jpage = "j"; go("journal"); };
+      mm.querySelector("[data-j]").onclick = () => { close(); S.ci = X.R.ci; S.jpage = "ch"; go("journal"); };
       mm.querySelector("[data-k]").onclick = () => { close(); studentCard(X.R.ci, name); };
     });
   }
