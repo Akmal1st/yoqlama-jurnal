@@ -12,7 +12,7 @@ const DVM = (() => {
   if (!["list", "paper"].includes(V.view)) V.view = "list";
   if (!["s", "m", "l"].includes(V.fs)) V.fs = "m";
   const keep = () => { try { const o = {}; for (const k of Object.keys(DEF)) o[k] = V[k]; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
-  const CODES = {s: "S", dq: "DQ", k: "K", kq: "KQ", ch: "CH"}, ABS = ["s", "dq", "k"], KS = ["s", "dq", "k", "kq"];
+  const CODES = {s: "S", dq: "DQ", k: "K", kq: "KQ", ch: "CH"}, KS = ["s", "dq", "k", "kq"];
   const FS = {s: 8.5, m: 9.5, l: 10.5};   // varaqdagi jadval shrifti, pt
   const d5 = (s) => fmt(s).slice(0, 5);
   const hdr = () => D.web.bsb_hdr || {};
@@ -171,10 +171,5 @@ const DVM = (() => {
     saveTable(`${label(c)} davomat ${A.q}-chorak`, aoa, [5, 30, 70, 5, 5, 5, 5, 11]);
   }
   // Telegram: tayyor varaq bitta PDF sahifa bo'lib ketadi
-  function pdfPages(X) {
-    const A = data(X.c, X.q);
-    if (A.none || A.future || !A.dates.length) throw new Error("Bu chorakda o'tilgan dars kunlari yo'q");
-    return PTG.pagesPdf([fitted(X.c, A).html], false);
-  }
-  return {body, bind, xlsx, pdfPages, data, state: V};
+  return {body, bind, xlsx, data, state: V};
 })();

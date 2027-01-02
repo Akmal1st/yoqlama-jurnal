@@ -27,7 +27,6 @@ const BXP = (() => {
     if (!lines.length) return [["Fan o'qituvchisi", H.teacher || ""], ["Metod birlashma rahbari", H.deputy || ""]];
     return lines.map((l) => { const i = l.indexOf("|"); return i < 0 ? [l, ""] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; });
   }
-  const teacherOf = (signs, H) => ((signs.find((s) => /o.qituvchi/i.test(s[0])) || [])[1] || H.teacher || "").trim();
 
   /* ───────── ma'lumot ───────── */
   function data(c, B) {

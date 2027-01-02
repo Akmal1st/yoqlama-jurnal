@@ -134,16 +134,10 @@ const ARX = (() => {
       const L = [1, 2, 3, 4].filter(lockedQ); if (L.length) put(`<p class="muted ax-note">🔒 ${L.join(", ")}-chorak arxivda: ${L.length > 1 ? "ularning" : "uning"} chorak baholari o'zgarmaydi.</p>`);
       return;
     }
-    let q = null;
-    if (S.jpage === "sum") q = S.sq;
-    else if (S.jpage === "chsbt") { const w = (c.works || []).find((x) => x.id === S.tw); q = w ? quarterOf(w.date) : null; }
-    else if (S.jpage === "sm") { const w = (c.works || []).find((x) => x.id === S.smw); q = w ? quarterOf(w.date) : null; }   // «Summativ tahlili» (summativ.js)
-    if (!q || !entry(q)) return;
-    const r = qRange(q); if (S.jpage !== "sm") put(banner(c, [r[0]]));   // «Summativ tahlili» — o'zining bir qatorli belgisi (summativ-oyna.js)
-    if (!lockedQ(q)) return;
-    const ro = S.jpage === "sum" ? "[data-sc],[data-fq]" : "[data-bp],[data-bx],[data-bin],[data-bmax],[data-btx],[data-smset],[data-smdel],[data-ta],[data-tin],[data-tk],[data-tp],[data-tmax],[data-tsave],[data-tdel],[data-peq],[data-psum],[data-btr],[data-qp],input.tp,input.ta";
-    m.querySelectorAll(ro).forEach((x) => { x.disabled = true; });
-    m.querySelectorAll("[data-addw],[data-apq]").forEach((x) => x.remove());
+    if (S.jpage !== "sm") return;   // «Summativ tahlili» (summativ.js)
+    const w = (c.works || []).find((x) => x.id === S.smw), q = w ? quarterOf(w.date) : null;
+    if (!q || !lockedQ(q)) return;   // belgisi — summativ-oyna.js va loyiha.js da
+    m.querySelectorAll("[data-smdel]").forEach((x) => { x.disabled = true; });
   }
 
   /* ───────── «Bugun»: chorak tugadi, arxivlashdan oldin tekshiring ───────── */

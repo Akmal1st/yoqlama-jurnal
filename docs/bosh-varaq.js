@@ -468,7 +468,6 @@ const BVQ = (() => {
     await loadFonts(); CHROME.clear();   // varaq o'z shrifti bilan o'lchanib chiziladi
     const {land, out} = allSheets(X); if (!out.length) throw new Error("Bu davrda dars kunlari yo'q"); return PTG.pagesPdf(out, land);
   }
-  const subLabel = (X) => B.all ? `Barcha sinflar · ${X.CL.length} ta` : null;
   const setAll = (v) => { B.all = !!v; };
-  return {body, bind, xlsx, pdfPages, subLabel, setAll, isAll: () => B.all, plan, TYPES, state: B};
+  return {body, bind, xlsx, pdfPages, setAll, isAll: () => B.all, plan, TYPES, state: B};
 })();

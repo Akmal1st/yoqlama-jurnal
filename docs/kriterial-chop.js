@@ -13,7 +13,6 @@ const KCH = (() => {
   const gc = (g) => g >= 8 ? "g1" : g >= 5 ? "g2" : "g3";
   const GBG = {g1: "#d9f2e1", g2: "#fdf0d3", g3: "#fbdcd8"};
   const code = (k) => k < ND ? `D${k + 1}` : `U${k - ND + 1}`;
-  const tel = () => typeof matchMedia === "function" && matchMedia("(max-width: 700px)").matches;
   const attTxt = (a) => ((DAY_ATT.find((x) => x[0] === a) || [0, "Darsda yo'q"])[1]).split(" (")[0];
   const HDR = () => (D.web && D.web.bsb_hdr) || {};
 

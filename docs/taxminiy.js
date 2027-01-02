@@ -66,60 +66,6 @@ const TXB = (() => {
     else if (e[i]) { e[i] = false; m[i] = true; }
   }
 
-  /* jadval: «eMaktab» ustuni «Jami» oldida */
-  const head = (c, B) => { const w = src(c, B); return w ? `<th class="tx-h" title="«Chorak» sahifasidagi (eMaktabdan import qilingan) jami ball">eMaktab<small>${wTypeName(w)}</small></th>` : ""; };
-  const mxCell = (c, B) => src(c, B) ? `<td></td>` : "";
-  const cell = (c, B) => src(c, B) ? `<td class="s" data-em></td>` : "";
-  function paint(c, B, s, tr, total) {
-    const td = tr && tr.querySelector("[data-em]"); if (!td) return;
-    const w = src(c, B), r = baRow(B, s.name), raw = w && scoreOf(s, w), T = target(c, B, s, w);
-    if (raw === null || raw === undefined) { td.innerHTML = `<span class="tx-em na">—</span>`; return; }
-    if (r.in === false || !filled(r)) { td.innerHTML = `<span class="tx-em na">${esc(fmtNum(raw))}</span>`; return; }
-    const d = Math.round((total - T) * 100) / 100;
-    td.innerHTML = Math.abs(d) < 1e-6 ? `<span class="tx-em ok" title="Jami eMaktab bali bilan mos">✓ ${esc(fmtNum(raw))}</span>`
-      : `<span class="tx-em no" title="Jami ${gnum(total)}, eMaktab bo'yicha ${gnum(T)}">${d > 0 ? "+" : "−"}${gnum(Math.abs(d))} · ${esc(fmtNum(raw))}</span>`;
-  }
-  const rowTotal = (B, r) => sum(B.max.map((mx, i) => Math.min(Math.max(+(r.pts[i] || 0), 0), mx)));
-  function mismatch(c, B) {
-    const w = src(c, B); if (!w) return [];
-    return c.students.filter((s) => { const r = baRow(B, s.name), T = target(c, B, s, w); return r.in !== false && filled(r) && T !== null && Math.abs(rowTotal(B, r) - T) > 1e-6; });
-  }
-  const hasEst = (B) => !!B.tx && Object.values(B.tx.est).some((e) => (e || []).some(Boolean));
-
-  /* sariq lenta: natija, «Moslash», «Bekor qilish» */
-  function banner(c, B) {
-    if (!B.tx || (!hasEst(B) && !B.tx.undo)) return `<div id="txb" hidden></div>`;
-    const bad = mismatch(c, B), fit = bad.filter((s) => (B.tx.est[s.name] || []).some(Boolean)).length, n = Object.values(B.tx.est).filter((e) => (e || []).some(Boolean)).length;
-    return `<div id="txb" class="tx-banner${bad.length ? "" : " ok"}">${bad.length
-      ? `<span><b>${bad.length} ta o'quvchida</b> jami eMaktab balidan farq qiladi${fit ? " (qo'lda o'zgartirilgan)" : ""}.</span><span class="sp"></span>${fit ? `<button class="btn btn-sm btn-primary" data-txfit><i class="bi bi-distribute-horizontal" aria-hidden="true"></i> Moslash</button>` : ""}`
-      : `<span>✓ Taxminiy ballar: <b>${n} ta o'quvchi</b>, har birining jami eMaktab bali bilan bir xil.</span><span class="sp"></span>`}${B.tx.undo ? `<button class="btn btn-sm" data-txundo>Bekor qilish</button>` : ""}</div>`;
-  }
-  function refresh(m, c, B, rerender) {
-    const old = m.querySelector("#txb"); if (!old) return;
-    const nw = h(banner(c, B)); old.replaceWith(nw); bindBanner(m, c, B, rerender);
-  }
-  function bindBanner(m, c, B, rerender) {
-    const f = m.querySelector("[data-txfit]"); if (f) f.onclick = () => fitAll(c, B, rerender);
-    const u = m.querySelector("[data-txundo]"); if (u) u.onclick = () => {
-      if (!B.tx || !B.tx.undo) return;
-      B.rows = B.tx.undo.rows; B.dirty = B.tx.undo.dirty; B.tx.est = {}; B.tx.man = {}; B.tx.undo = null;
-      rerender(); toast("Taxminiy ballar bekor qilindi");
-    };
-  }
-  // qo'lda tuzatilgan kataklar qoladi, qolgan taxminiy kataklar qayta bo'linadi
-  function fitAll(c, B, rerender) {
-    const w = src(c, B); let n = 0, bad = 0;
-    for (const s of mismatch(c, B)) {
-      const r = baRow(B, s.name), e = B.tx.est[s.name] || []; if (!e.some(Boolean)) continue;
-      const fixed = B.max.map((_, i) => e[i] ? null : (r.pts[i] == null ? 0 : Math.min(r.pts[i], B.max[i])));
-      const p = spread(target(c, B, s, w), B.max, B.tx.mode, s.name, fixed);
-      if (!p) { bad++; continue; }
-      r.pts = p; n++;
-    }
-    if (n) B.dirty = true;
-    rerender(); toast(bad ? `${n} ta qator moslandi; ${bad} tasida qo'lda yozilgan ballar eMaktab balidan katta — tekshiring` : `${n} ta qator moslandi`);
-  }
-
   /* oyna */
   async function dialog(c, B, rerender) {
     if (!B.max.every((v) => v > 0)) { toast("Hamma savol uchun maksimal ball (0 dan katta) kiriting"); return; }
@@ -227,10 +173,6 @@ const TXB = (() => {
   const blankAns = (a) => !a || /^\.*$/.test(a);
   const TC = {};   // xotirada: {[ish id]: {ids: Set, mode, undo, skip}}
   const chsbCls = (w, s) => TC[w.id] && TC[w.id].ids.has(s.id) ? " tx-estc" : "";
-  function chsbBanner(w) {
-    const st = TC[w.id]; if (!st || (!st.ids.size && !st.undo)) return "";
-    return `<div class="tx-banner${st.skip.length || (st.near || []).length ? "" : " ok"}" id="txc"><span>${st.ids.size ? `✓ Taxminiy javoblar: <b>${st.ids.size} ta o'quvchi</b>, har birining bali eMaktabdagi bilan bir xil.` : "Taxminiy javoblar yo'q."}${(st.near || []).length ? ` <b>${st.near.length} tasiga</b> eng yaqin ball qo'yildi (savol ballari bilan aynan yig'ib bo'lmadi): ${esc(st.near.slice(0, 6).map((x) => `${x.name} ${gnum(x.from)} → ${gnum(x.to)}`).join(", "))}${st.near.length > 6 ? "…" : ""}.` : ""}${st.skip.length ? ` <b>${st.skip.length} tasiga</b> mos javob topilmadi (savol ballari bilan bu ballni yig'ib bo'lmaydi): ${esc(st.skip.slice(0, 6).join(", "))}${st.skip.length > 6 ? "…" : ""}.` : ""}</span><span class="sp"></span>${st.undo ? `<button class="btn btn-sm" data-txcundo>Bekor qilish</button>` : ""}</div>`;
-  }
   async function chsbDialog(c, w, ensure, rescoreAll, rerender) {
     const t = ensure();
     if (/\./.test(t.key)) { toast("Avval barcha savollarning to'g'ri javobini belgilang"); return; }
@@ -285,28 +227,9 @@ const TXB = (() => {
     t.out = [...out]; save(); await rescoreAll(); rerender();
     toast(`${st.ids.size} ta o'quvchiga taxminiy javob kiritildi${off ? `; ${off} tasi ishtirok etmagan deb belgilandi` : ""}${st.near.length ? `; ${st.near.length} tasiga eng yaqin ball` : ""}${st.skip.length ? `; ${st.skip.length} tasiga mos javob topilmadi` : ""}`);
   }
-  function chsbBind(m, c, w, ensure, rescoreAll, rerender) {
-    const b = m.querySelector("[data-btxc]"); if (b) b.onclick = () => chsbDialog(c, w, ensure, rescoreAll, rerender);
-    const u = m.querySelector("[data-txcundo]"); if (u) u.onclick = async () => {
-      const st = TC[w.id]; if (!st || !st.undo) return;
-      if (isLocked() && !await unlock()) return;
-      const t = ensure(); t.ans = st.undo.ans; t.out = st.undo.out; delete TC[w.id]; cleanTest(w); save();
-      // eng yaqin ball qo'yilganlarning eMaktabdagi bali qaytariladi
-      const batch = []; for (const x of st.near || []) { const s = c.students.find((y) => y.id === x.sid); if (s) await putScore(c, s, w.id, x.from, batch); }
-      if (batch.length) pushUndo(batch);
-      // taxminiy javoblar o'chirilganda ball eMaktabdagi bilan bir xil bo'lgani uchun o'zgarmaydi
-      await rescoreAll(); rerender(); toast("Taxminiy javoblar bekor qilindi");
-    };
-  }
   // qo'lda o'zgartirilgan qator endi taxminiy emas
   const chsbTouch = (w, s) => { if (TC[w.id]) TC[w.id].ids.delete(s.id); };
-  const chsbButton = () => `<button class="btn tx-btn" data-btxc title="eMaktabdagi CHSB balini to'g'ri / noto'g'ri javoblarga taxminan aylantiradi"><i class="bi bi-magic" aria-hidden="true"></i> Taxminiy ball</button>`;
-  const chsb = {button: chsbButton, bind: chsbBind, banner: chsbBanner, cls: chsbCls, touch: chsbTouch, dialog: chsbDialog, pick, answers, state: TC};
+  const chsb = {cls: chsbCls, touch: chsbTouch, dialog: chsbDialog, pick, answers, state: TC};
 
-  const button = () => `<button class="btn tx-btn" data-btx title="eMaktabdagi jami BSB / CHSB balini savollar bo'yicha taxminan bo'lib chiqadi"><i class="bi bi-magic" aria-hidden="true"></i> Taxminiy ball</button>`;
-  function bind(m, c, B, rerender) {
-    const b = m.querySelector("[data-btx]"); if (b) b.onclick = () => dialog(c, B, rerender);
-    bindBanner(m, c, B, rerender);
-  }
-  return {chsb, spread, src, target, cls, touch, head, mxCell, cell, paint, banner, refresh, button, bind, dialog, works};
+  return {chsb, spread, src, target, cls, touch, dialog, works};
 })();

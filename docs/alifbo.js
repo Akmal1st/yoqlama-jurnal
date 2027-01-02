@@ -25,7 +25,6 @@ const ALF = (() => {
   }
 
   /* ───── sozlama ───── */
-  const DEF = {m: "h", exp: true, tg: true};
   function cfg() {
     const w = typeof D !== "undefined" && D && D.web;
     const a = w && w.alf && typeof w.alf === "object" ? w.alf : {};

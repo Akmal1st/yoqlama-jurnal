@@ -153,8 +153,7 @@ const SMV = (() => {
     const c = D.classes[S.ci], {t, w, a} = cur(c);
     // Loyiha ishi — rasmiy mezonlar bo'yicha (loyiha.js, tasdiqlangan maket v9, 2026-11-08)
     if (t === "loyiha" && w) { LYH.page(m); return ARX.decorate(m, c); }
-    if (t === "chsb" && w) S.tw = w.id;
-    else if (w || a) { const B = bFor(c, w, a); S.bas = S.bas || {}; S.bas[label(c)] = B; if (B.dirty) autosave(c, B); }
+    if (!(t === "chsb" && w) && (w || a)) { const B = bFor(c, w, a); S.bas = S.bas || {}; S.bas[label(c)] = B; if (B.dirty) autosave(c, B); }
     SMO.page(m);
   }
   return {page, item, bind, autosave, absent, wname, off, anOf, orphans, cur, NAME, split, bFor, create, delWork};

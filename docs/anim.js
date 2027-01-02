@@ -179,7 +179,7 @@ const ANM = (() => {
     if (n.nodeType !== 1 || !on()) return;
     if (n.classList.contains("modal")) { n.classList.add("anm-in"); leaveable(n, "anm-out"); dragClose(n); }
     else if (n.classList.contains("toast")) { document.querySelectorAll(".toast.anm-out").forEach((x) => Element.prototype.remove.call(x)); n.classList.add("anm-in"); leaveable(n, "anm-out"); }
-    else if (n.classList.contains("bpop") || n.classList.contains("perpop")) n.classList.add("anm-in");
+    else if (n.classList.contains("perpop")) n.classList.add("anm-in");
   }
   // 20. telefonda oynani pastga tortib yopish (tepadagi chiziqchadan)
   function dragClose(m) {

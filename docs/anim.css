@@ -40,7 +40,7 @@ html[data-anim="full"] .modal.anm-out>.card{animation:anm-zoom var(--ad1) ease-i
 }
 html:is([data-anim="lite"],[data-anim="full"]) .modal>.card{transition:transform var(--ad2) cubic-bezier(.2,.9,.3,1.1)}
 html:is([data-anim="lite"],[data-anim="full"]) .bpop.anm-in,html:is([data-anim="lite"],[data-anim="full"]) .perpop.anm-in{animation:anm-zoom var(--ad2) cubic-bezier(.2,.9,.3,1.2)}
-html[data-anim="lite"] .bpop.anm-in,html[data-anim="lite"] .perpop.anm-in{animation:anm-fade var(--ad1) ease-out}
+html[data-anim="lite"] .perpop.anm-in{animation:anm-fade var(--ad1) ease-out}
 
 /* 3–4. yo'qlama belgisi va baho */
 html[data-anim="lite"] .anm-pop{animation:anm-popl var(--ad2) ease-out}

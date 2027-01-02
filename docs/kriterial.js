@@ -11,13 +11,11 @@ const KRT = (() => {
     "Uy vazifasi bajarilgan", "To'liq bajarilgan", "Xatosiz yoki kam xato", "O'z vaqtida va ozoda"];
   const GR = [{n: "Darsdagi ish", r: "1–6", s: "D"}, {n: "Uy vazifasi", r: "0–4", s: "U"}];
   const ABS = ["s", "dq", "k", "ch", "ox"];   // ch — chet elda: darsda yo'q, baho qo'yilmaydi
-  const on = () => (D.web || {}).fmode === "krit";
   const tel = () => typeof matchMedia === "function" && matchMedia("(max-width: 700px)").matches;
   const code = (k) => k < ND ? `D${k + 1}` : `U${k - ND + 1}`;
   const descs = (c) => typeof BHL !== "undefined" ? BHL.descs(c) : Array.isArray(c.kd) && c.kd.length === N ? c.kd : DEF;   // sinf → fan (D.web.kdf) → fan shabloni (baholash.js)
   const absent = (mk) => ABS.includes(attPart(mk || ""));
   const sym = (v) => v === "p" ? "+" : v === "m" ? "−" : "·";
-  const first = (k) => k === 0 || k === ND;
   const st = {f: null, v: "list", stu: 0, des: 0, flt: "all", tab: "day", q: null, ao: null};   // fokus, telefon rejimi, filtr, bo'lim (bugun / chorak), chorak, davomati ochiq qator
 
   const sum = (a) => { let d = 1, u = 0; a.forEach((v, k) => { if (v === "p") { if (k < ND) d++; else u++; } }); return [d, u]; };
@@ -46,7 +44,6 @@ const KRT = (() => {
     return {p, m, e, pct: p + m ? Math.round(p / (p + m) * 100) : null};
   }
   const pctCol = (p) => p >= 86 ? "var(--ok)" : p >= 66 ? "var(--acc)" : p >= 30 ? "var(--today,#e5a53a)" : "var(--danger)";
-  const partial = (c, d) => liveOf(c, d).filter((si) => { const i = info(c.students[si], d); return i.any && !i.full; }).length;
 
   // bitta katakni o'zgartirish: 9 tasi bo'lsa — yig'indi baho, bo'lmasa — baho yo'q (chala)
   function write(c, si, d, a, putFn) {
@@ -109,7 +106,6 @@ const KRT = (() => {
     return `<div class="kr-att"><b>Davomat</b><span>Keldi <b>${n - ab}</b> / ${n}</span>${DAY_ATT.map(([v, t]) => { const col = markColors(v); return `<span title="${esc(t)}"><i style="${col ? `background:${col[0]};color:${col[1]}` : ""}">${v.toUpperCase()}</i>${esc(t.split(" (")[0])} <b>${cnt(v)}</b></span>`; }).join("")}</div>`;
   }
   // asboblar (mezon.js dagi «Mezon bo'yicha / Kriterial / Oddiy» panelining o'ng tomoni)
-  const tools = () => `<button class="btn" type="button" data-kred>✎ Deskriptorlar</button><button class="btn" type="button" data-krpr>🖨 Chop etish / PDF</button>`;
   function head(c) {
     const ds = descs(c);
     return `<thead><tr class="g"><th class="nm" rowspan="2">O'quvchi</th><th class="att" rowspan="2">Davomat</th>
@@ -338,26 +334,6 @@ const KRT = (() => {
     setTimeout(() => document.addEventListener("pointerdown", outPop, true), 0);
     bindFn(pop);
   }
-  function editDlg(c, after) {
-    const ds = descs(c).slice(), row = (k) => `<label class="kr-ed"><b>${code(k)}</b><input class="form-control" id="kr-d${k}" maxlength="60" value="${esc(ds[k])}" aria-label="${code(k)}"></label>`;
-    modal(`<div class="kr-dlg"><h2>Deskriptorlar · ${esc(c.name || "")}${c.subject ? " " + esc(c.subject) : ""}</h2>
-      <p class="muted kr-small">Har «+» — 1 ball. Soni o'zgarmaydi: darsdagi ish 5 ta (+1 qatnashgani uchun), uy vazifasi 4 ta. Matnni fan va sinfga moslab yozing.</p>
-      <div class="kr-edh">Fan bo'yicha shablon</div><div class="kr-tpl">${TPL.map(([n2], k) => `<button type="button" class="kr-chip ${TPL[k][1].every((t, j) => t === ds[j]) ? "on" : ""}" data-krtpl="${k}">${esc(n2)}</button>`).join("")}</div><span class="muted kr-small">Shablonni tanlang, keyin matnni o'zingizga moslang.</span>
-      <div class="kr-edh">Darsdagi ish · 1–6</div><label class="kr-ed"><b>D0</b><input class="form-control" value="Darsda qatnashdi (o'zi qo'yiladi)" disabled></label>${ds.slice(0, ND).map((t, k) => row(k)).join("")}
-      <div class="kr-edh">Uy vazifasi · 0–4</div>${ds.slice(ND).map((t, k) => row(k + ND)).join("")}
-      <label class="kr-chk"><input type="checkbox" id="kr-all"> Barcha sinflarimga qo'llash</label>
-      <div class="kr-foot"><button class="btn" type="button" data-krdef>Namunaga qaytarish</button><span class="sp"></span><button class="btn" type="button" data-x>Bekor qilish</button><button class="btn btn-primary" type="button" data-ok>Saqlash</button></div></div>`,
-    (m, close) => {
-      $("[data-x]", m).onclick = () => close();
-      $("[data-krdef]", m).onclick = () => DEF.forEach((t, k) => { $(`#kr-d${k}`, m).value = t; });
-      m.querySelectorAll("[data-krtpl]").forEach((b) => b.onclick = () => { TPL[+b.dataset.krtpl][1].forEach((t, k) => { $(`#kr-d${k}`, m).value = t; }); m.querySelectorAll("[data-krtpl]").forEach((x) => x.classList.toggle("on", x === b)); });
-      $("[data-ok]", m).onclick = () => {
-        const v = DEF.map((t, k) => String($(`#kr-d${k}`, m).value || "").trim().slice(0, 60) || t), same = v.every((t, k) => t === DEF[k]);
-        for (const x of $("#kr-all", m).checked ? D.classes : [c]) { if (same) delete x.kd; else x.kd = v.slice(); }
-        save(); close(); toast("Deskriptorlar saqlandi"); after();
-      };
-    });
-  }
   // chop etish / PDF / Telegram — alohida fayl: kriterial-chop.js (KCH, maket v5, 2026-11-13)
 
   /* ── hodisalar ── ctx: {ed, refresh()} */
@@ -409,10 +385,6 @@ const KRT = (() => {
     focus();
   }
   // asboblar paneli tugmalari (sahifa bo'yicha bir marta)
-  function bindTools(m, c, d, after) {
-    const e = $("[data-kred]", m); if (e) e.onclick = () => editDlg(c, after);
-    const p = $("[data-krpr]", m); if (p) p.onclick = () => KCH.dialog(c, d);
-  }
 
   // tozalash: tashqi fayldan kelgan belgilar (cleanStudent) va deskriptor matnlari (cleanClass)
   function clean(s) {
@@ -425,5 +397,5 @@ const KRT = (() => {
     if (Array.isArray(c.kd) && c.kd.length === N) c.kd = c.kd.map((t, k) => String(t == null ? "" : t).trim().slice(0, 60) || DEF[k]); else delete c.kd;
   }
 
-  return {N, DEF, TPL, descs, msgDlg, other, absent, rowsOf, on, qData, parentDay, parentQ, marks, info, setCell, fillRow, fillCol, partial, view, side, tools, bind, bindTools, clean, cleanCls, closePop, state: st};
+  return {N, DEF, TPL, descs, msgDlg, other, absent, rowsOf, qData, parentDay, parentQ, marks, info, setCell, fillRow, fillCol, view, side, bind, clean, cleanCls, closePop, state: st};
 })();

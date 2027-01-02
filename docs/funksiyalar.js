@@ -51,7 +51,6 @@ const FNK = (() => {
     ["journal", "Jurnal", ["dgrade", "views", "goal"], "Davr"],
     ["menu", "Sinf menyusi (⋯)", ["debts", "parents", "absmsg", "ktr"], "Menyuda"],
     ["emk", "eMaktab", ["otaemk"], "«Kelajak soati» sinflarida"]];
-  const GONE = new Set(["act", "week", "duty", "bsbrem"]);
   const leaves = (r) => (M[r] ? M[r].ch : [r]);
   const ALL = GR.flatMap((g) => g[2].flatMap(leaves));
   const off = () => (D.web.off = D.web.off || {});
@@ -154,5 +153,5 @@ const FNK = (() => {
     });
   }
 
-  return {F, GR, GONE, ALL, sec6, bind, lessonBar, lessonBind, absDialog};
+  return {F, GR, ALL, sec6, bind, lessonBar, lessonBind, absDialog};
 })();
