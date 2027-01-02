@@ -3655,7 +3655,7 @@ test("BSB/CHSB ustuni ochilsa «BSB tahlili»da shu sana uchun tahlil ochiladi (
     assert.equal(await page.locator("#bas option").count(), 3);
     await page.evaluate((ci) => { const c = D.classes[ci]; openAnalysis(ci, c.works[0].id); }, d.ci);
     assert.equal(await page.evaluate(() => baCur().id), "a1");
-    assert.equal(await page.locator(".bsa tbody tr, .bsa tr[data-row]").count() >= 36, true);
+    assert.equal(await page.locator(".so-t tbody tr[data-r]").count(), 36);
     // 4) ish sanasi/nomi o'zgarsa, bo'sh tahlil ergashadi; ish o'chirilsa — o'chadi
     await page.evaluate(() => { S.jpage = "sum"; render(); });
     await page.click(`[data-we="${await page.evaluate(() => D.classes[S.ci].works[1].id)}"]`);
