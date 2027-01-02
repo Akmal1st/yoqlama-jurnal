@@ -121,7 +121,7 @@ const SMO = (() => {
     toast("Ba'zi o'quvchilarning bali yangi maksimaldan katta"); return false;
   }
   function setMax(X, m) {   // CHSB: savol ballari va ish maksimali; BSB: topshiriqlar maksimali
-    if (X.ch) { const t = X.w.test = X.w.test || testBlank(); X.w.max = r2(sumOf(m)); if (m.every((v) => Math.abs(v - m[0]) < 1e-9)) delete t.pts; else t.pts = m.map(r2); return; }
+    if (X.ch) { const t = X.w.test = X.w.test || testBlank(), eq = m.every((v) => Math.abs(v - m[0]) < 1e-9), p = eq ? m : m.map(r2); X.w.max = r2(sumOf(p)); if (eq) delete t.pts; else t.pts = p; return; }
     X.B.max = m.map(r2); X.B.q = m.length;
     for (const r of Object.values(X.B.rows)) r.pts = m.map((x, k) => (r.pts || [])[k] == null ? null : Math.min(x, r.pts[k]));
   }
@@ -296,30 +296,40 @@ const SMO = (() => {
   function setv(v, adv) { const X = ctx(), c0 = cur.slice(); if (!act(X, () => setPts(X, cur[0], cur[1], v))) return; if (adv) { move(1, 0); last = c0; } else draw(); }
 
   /* ── yangi ish / sozlash ── */
-  function even(M, k) {
+  function even(M, k, ch) {   // CHSB savollari chindan teng (40 ball / 25 savol = 1,6), BSB topshiriqlari butun
+    if (ch) return Array(k).fill(M / k);
     if (k <= M && !(M % 1)) { const b = Math.floor(M / k); return Array.from({length: k}, (_, j) => b + (j < M % k ? 1 : 0)); }
     const b = r2(M / k), a = Array(k).fill(b); a[k - 1] = r2(M - b * (k - 1)); return a[k - 1] > 0 ? a : Array(k).fill(b);
   }
   function dialog(X, t) {
-    const c = D.classes[S.ci], ch = t === "chsb", U = UN[t], lim = ch ? 100 : 30, m0 = X ? X.max.slice() : even(DM[t], DN[t]);
-    let m = m0.slice(), own = !!X, d0;
+    const c = D.classes[S.ci], ch = t === "chsb", U = UN[t], lim = ch ? 100 : 30, m0 = X ? X.max.slice() : even(DM[t], DN[t], ch);
+    let m = m0.slice(), own = !!X, tot = r2(sumOf(m0)), d0;
     if (X) d0 = X.date; else { const r = qRange(newWorkQuarter()) || [todayIso(), todayIso()], td = todayIso(); d0 = r[0] <= td && td <= r[1] ? td : r[0]; }
     modal(`<h2>${X ? esc(X.name) : "Yangi ish"}</h2>${X ? "" : types(t)}
       <div class="so-row"><label class="so-f">${cap(U)}lar soni<input class="form-control" id="smn" type="number" min="1" max="${lim}" value="${m.length}" inputmode="numeric"></label>${ch ? `<label class="so-f">Variantlar<input class="form-control" id="smo" type="number" min="2" max="6" value="${X ? X.T.o : 4}" inputmode="numeric"></label>` : ""}${X && !X.w ? "" : `<label class="so-f">Sana<input class="form-control" id="smd" type="date" value="${d0}"></label>`}</div>
       <div style="font-weight:600;font-size:14px">Har bir ${U}ning maksimal bali</div><div class="so-ms" id="smm"></div>
-      <div class="so-jm"><span>Jami <b id="smj"></b> ball</span><span class="sp"></span><button type="button" class="so-b s" data-even>Teng bo'lish</button></div>
+      <div class="so-jm"><label>Jami <input class="form-control" id="smj" type="text" inputmode="decimal" autocomplete="off"> ball</label><span class="sp"></span><button type="button" class="so-b s" data-even>Teng bo'lish</button></div>
       <div class="so-row"><button type="button" class="so-b" data-x>Bekor qilish</button><button type="button" class="so-b p" data-ok>${X ? "Saqlash" : "Yaratish"}</button></div>`, (mm, done) => {
       mm.classList.add("sod"); const B = $("#smm", mm), N = $("#smn", mm);
-      const dr = () => { const y = B.scrollTop; B.innerHTML = m.map((v, j) => `<div><small>${j + 1}</small><button type="button" data-d="-1" data-j="${j}" aria-label="${j + 1}-${U}: kamaytirish">−</button><b>${nf(v)}</b><button type="button" data-d="1" data-j="${j}" aria-label="${j + 1}-${U}: oshirish">+</button></div>`).join(""); B.scrollTop = y; $("#smj", mm).textContent = nf(sumOf(m)); };
-      B.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const j = +b.dataset.j, d = +b.dataset.d, v = d > 0 ? Math.floor(m[j]) + 1 : Math.ceil(m[j]) - 1; own = true; if (v > 0) m[j] = v; dr(); $(`[data-j="${j}"][data-d="${d}"]`, B).focus(); };
-      $("[data-even]", mm).onclick = () => { m = even(r2(sumOf(m)), m.length); dr(); };
-      N.oninput = () => { const k = Math.min(lim, Math.trunc(+N.value) || 0); if (k < 1) return; m = own ? Array.from({length: k}, (_, j) => m[j] ?? m[m.length - 1]) : even(DM[t], k); dr(); };
-      dr();
+      const dr = () => { const y = B.scrollTop; B.innerHTML = m.map((v, j) => `<div><small>${j + 1}</small><button type="button" data-d="-1" data-j="${j}" aria-label="${j + 1}-${U}: kamaytirish">−</button><input class="form-control" type="text" inputmode="decimal" autocomplete="off" data-m="${j}" value="${nf(v)}" aria-label="${j + 1}-${U}: maksimal ball"><button type="button" data-d="1" data-j="${j}" aria-label="${j + 1}-${U}: oshirish">+</button></div>`).join(""); B.scrollTop = y; }, J = $("#smj", mm), sj = () => { J.value = nf(sumOf(m)); };
+      B.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const j = +b.dataset.j, d = +b.dataset.d, h = ch ? 2 : 1, x = r2(m[j]) * h, v = (d > 0 ? Math.floor(x) + 1 : Math.ceil(x) - 1) / h; own = true; m = m.map(r2); if (v > 0 && v <= 1000) m[j] = v; dr(); sj(); $(`[data-j="${j}"][data-d="${d}"]`, B).focus(); };
+      // ball yozib ham kiritiladi (1,5 yoki 2,25); ro'yxat qayta chizilmaydi — keyingi bosish yo'qolmasin
+      const okv = (v) => v > 0 && v <= 1000, bad = () => toast("Ball 0 dan katta son bo'lsin, masalan 1,5");
+      B.oninput = (e) => { const v = numIn(e.target.value); if (!okv(v)) return; own = true; m = m.map(r2); m[+e.target.dataset.m] = v; sj(); };
+      B.onchange = (e) => { if (!okv(numIn(e.target.value))) bad(); e.target.value = nf(m[+e.target.dataset.m]); };
+      J.oninput = () => { const v = numIn(J.value); if (!okv(v)) return; tot = v; own = false; m = even(v, m.length, ch); dr(); };
+      J.onchange = () => { if (!okv(numIn(J.value))) bad(); sj(); };
+      mm.addEventListener("focusin", (e) => { if (e.target === J || e.target.dataset.m) e.target.select(); });
+      B.onkeydown = (e) => { if (e.key !== "Enter" || !e.target.dataset.m) return; e.preventDefault(); e.stopPropagation(); ($(`[data-m="${+e.target.dataset.m + 1}"]`, B) || $("[data-ok]", mm)).focus(); };
+      $("[data-even]", mm).onclick = () => { tot = r2(sumOf(m)); own = false; m = even(tot, m.length, ch); dr(); sj(); };
+      N.oninput = () => { const k = Math.min(lim, Math.trunc(+N.value) || 0); if (k < 1) return; m = own ? Array.from({length: k}, (_, j) => m[j] ?? m[m.length - 1]) : even(tot, k, ch); dr(); sj(); };
+      dr(); sj();
       mm.querySelectorAll("[data-sma=nt]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); if (b.dataset.v === t) return; done(); ACT.new(b.dataset.v); });
       $("[data-x]", mm).onclick = () => done();
       $("[data-ok]", mm).onclick = () => {
         const D0 = $("#smd", mm), d = D0 ? D0.value : d0, o = ch ? Math.max(2, Math.min(6, Math.trunc(+$("#smo", mm).value) || 4)) : 0;
         if (!d) { toast("Sanani tanlang"); return; }
+        if (!m.every((v) => r2(v) > 0)) { bad(); return; }
         if (!X || d !== d0) {
           if (!quarterOf(d)) { toast(`${fmt(d)} biror chorakka kirmaydi — «Sozlamalar → Dars kunlari va choraklar»da choraklarni belgilang`); return; }
           if (ARX.dateLocked(d)) { ARX.deny(quarterOf(d)); return; }

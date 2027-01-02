@@ -8,7 +8,7 @@
    va NEWS boshiga yozuv qo'shing.
    Bu fayl asosiy skriptdan OLDIN ulanadi; S, go, render, renderNav, esc, $ … faqat chaqirilganda ishlatiladi. */
 const YNG = (() => {
-  const VER = 283, KEY = "yoqlama_yangilik";
+  const VER = 284, KEY = "yoqlama_yangilik";
   const P = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = {
     spark: P('<path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
@@ -22,6 +22,8 @@ const YNG = (() => {
     bug: P('<rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 7v13M4 12h3M17 12h3"/>')};
   // go: [sahifa, Sozlamalar bo'limi] — «Ochish» shu joyga olib boradi
   const NEWS = [
+    {v: 284, d: "2-yanvar", items: [
+      {ic: "btn", t: "CHSB savollariga kasr ball", s: "Yangi CHSB ochishda har savolning balini yozib kiritish mumkin, masalan 1,5 yoki 2,25. «−» va «+» yarim balldan o'zgartiradi. Jami ballni yozsangiz, savollarga teng bo'linadi.", go: ["journal"]}]},
     {v: 283, d: "2-yanvar", items: [
       {ic: "star", t: "«Kundalik» va «Umumiy» o'rniga bitta «Chorak»", s: "Har o'quvchining kundalik baholari, davomati, BSB/CHSB ballari, jami va chorak bahosi bir qatorda. Bu bo'lim faqat ko'rsatadi, kunlik jadval «Kunlar» tugmasida.", go: ["journal"]},
       {ic: "btn", t: "Chorak bahosi endi «Yillik»da qo'yiladi", s: "Shu chorak ustunidan tanlang yoki «tavsiyasini qo'yish» tugmasi bilan hammasini birdan qo'ying. Xato bo'lsa, ↶ qaytaradi."}]},
