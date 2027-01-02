@@ -57,11 +57,28 @@ const SINX = (() => {
         cells(bs ? bs.scores || {} : base ? {} : null, ms.scores || {}, os.scores, {...w, what: "ball"}, R);
       }
     }
+    arx(base, mine, out);
     // o'zgarishlar tarixi: ikkala tomondagi yozuvlar
     const seen = new Set((out.changelog || []).map((e) => JSON.stringify(e)));
     out.changelog = (out.changelog || []).concat((mine.changelog || []).filter((e) => !seen.has(JSON.stringify(e))))
       .sort((a, b) => String(a.t).localeCompare(String(b.t))).slice(-5000);
     return R;
+  }
+  /* chorak arxivi (arxiv.js): bir qurilmada arxivlangan yoki arxivdan chiqarilgan chorak birlashtirishda yo'qolmasin.
+     Faqat shu qurilmada o'zgargani olinadi; ikkala tomonda o'zgargan bo'lsa — arxivlangani qoladi. */
+  function arx(base, mine, out) {
+    const m = mine.web && mine.web.arx; if (!m) return;
+    const o = (out.web = out.web || {}).arx || (out.web.arx = {auto: m.auto, grace: m.grace}), b = base ? base.web && base.web.arx || {} : null;
+    const k = (e) => e && Array.isArray(e.r) ? e.r.join("|") : ""; o.q = o.q || {};
+    for (const q of ["1", "2", "3", "4"]) {
+      const me = (m.q || {})[q], oe = o.q[q], be = b && (b.q || {})[q];
+      if (b ? same(me, be) : oe || !me || (o.off || []).includes(k(me))) continue;
+      if (b && !same(oe, be) && oe) continue;
+      if (me) o.q[q] = structuredClone(me); else delete o.q[q];
+    }
+    const on = Object.values(o.q).map(k); o.off = union(o.off, m.off).filter((x) => !on.includes(x));
+    const seen = new Set((o.log || []).map((e) => JSON.stringify(e)));
+    o.log = (o.log || []).concat((m.log || []).filter((e) => !seen.has(JSON.stringify(e)))).sort((x, y) => String(x.t).localeCompare(String(y.t))).slice(-300);
   }
   // ziddiyatlarni hal qilish: "mine" — shu qurilmanikini olish, "theirs" — Telegram'dagi qoladi
   function resolve(R, pick) { if (pick === "mine") for (const x of R.clash) put(x.obj, x.key, x.mine); return R.data; }

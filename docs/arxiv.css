@@ -98,3 +98,4 @@ html[data-theme="dark"]{--ax-arc:#a3acbd;--ax-arc-s:#1c2331;--ax-warn:#f5b454;--
   .ax-ban .ax-acts .btn{flex:1 1 auto}
 }
 .ax .btn.ax-unarc{border:0;background:none;box-shadow:none;color:var(--acc);text-decoration:underline;padding:4px 0}
+.ax-ms{color:var(--ax-warn);font-weight:600}   /* eMaktab'dan olinmagan darslar eslatmasi (v297) */

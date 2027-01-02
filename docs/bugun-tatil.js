@@ -108,9 +108,9 @@ const BTL = (() => {
       return `<button type="button" class="bt-tile ${l}${tile === k ? " on" : ""}" data-btlt="${k}" aria-pressed="${tile === k}"><small>${t}</small><b>${b ? `${a}<span> / ${b}</span>` : a || "✓"}</b>${b ? `<span class="bt-bar"><i style="width:${pct(a, b)}%"></i></span>` : `<small>${a ? (k === "gaps" ? "yo'qlama yoki mavzu yo'q" : "Summativ ish") : "hammasi bajarilgan"}</small>`}</button>`; };
     const nx = M.next || (M.q < 4 ? qRange(M.q + 1) : null);
     const st = (c, i, b, s) => `<div class="bt-st ${c}"><span class="bt-n">${c === "done" ? "✓" : i}</span><b>${b}</b><small>${s}</small></div>`;
-    const why = M.due ? (tel ? `${d5(r[1])} da tugadi · ${d5(M.due)} da arxivlanadi` : `${M.q}-chorak ${d5(r[1])} da tugadi. ${d5(M.due)} kuni avtomatik arxivlanadi — shundan keyin baholar va yo'qlamani o'zgartirib bo'lmaydi.`)
+    const why = M.due ? (tel ? `${d5(r[1])} da tugadi · ${d5(M.due)} da arxivlanadi.` : `${M.q}-chorak ${d5(r[1])} da tugadi. ${d5(M.due)} kuni avtomatik arxivlanadi — shundan keyin baholar va yo'qlamani o'zgartirib bo'lmaydi.`)
       : `${M.q}-chorak ${d5(r[1])} da tugadi. Hali arxivlanmagan — baholar qulflanmagan.`;
-    return `<section class="card bt-close"><div class="bt-top"><div class="bt-tt"><span class="bn-badge warn">🗓 CHORAK TUGADI</span><h2>${M.q}-chorakni yopish</h2><div class="bn-mut">${why}</div></div>
+    return `<section class="card bt-close"><div class="bt-top"><div class="bt-tt"><span class="bn-badge warn">🗓 CHORAK TUGADI</span><h2>${M.q}-chorakni yopish</h2><div class="bn-mut">${why}${ARX.missTxt(M.q) ? ` <b class="ax-ms">${ARX.missTxt(M.q)}, avval yangilang.</b>` : ""}</div></div>
         ${left !== null ? `<div class="bt-cd"><b>${left}</b><small>kun qoldi</small></div>` : ""}</div>
       <div class="bt-steps">${st("done", 1, "Tugadi", d5(r[1]))}${st("cur", 2, "Yakunlash", `${ready}% tayyor`)}${st("", 3, "Arxiv", M.due ? d5(M.due) : "qo'lda")}${M.q < 4 ? st("", 4, `${M.q + 1}-chorak`, nx ? d5(nx[0]) : "—") : st("", 4, "Ta'til", "")}</div>
       <div class="bt-tiles">${T.map(tl).join("")}</div>
