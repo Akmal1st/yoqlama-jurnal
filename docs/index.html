@@ -13,7 +13,7 @@
 <title>Yo'qlama jurnali</title>
 <link rel="stylesheet" href="vendor/bootstrap-5.3.3.css?v=213">
 <link rel="stylesheet" href="vendor/bootstrap-icons-1.11.3.css?v=213">
-<link rel="stylesheet" href="app.css?v=281">
+<link rel="stylesheet" href="app.css?v=286">
 <link rel="stylesheet" href="guruhlar.css?v=281">
 <link rel="stylesheet" href="togarak.css?v=267">
 <link rel="stylesheet" href="tpt-mavzu.css?v=213">
@@ -77,7 +77,7 @@
 <script src="dizayn.js?v=275"></script>
 <script src="anim.js?v=243"></script>
 <script src="eksport.js?v=278"></script>
-<script src="hisobotlar.js?v=285"></script>
+<script src="hisobotlar.js?v=286"></script>
 <script src="hisobot-eksport.js?v=285"></script>
 <script src="bosh-varaq.js?v=247"></script>
 <script src="davomat.js?v=221"></script>
@@ -104,12 +104,12 @@
 <script src="ota-emk.js?v=233"></script>
 <script src="boshlash.js?v=213"></script>
 <script src="taxminiy.js?v=283"></script>
-<script src="summativ.js?v=283"></script>
+<script src="summativ.js?v=286"></script>
 <script src="summativ-oyna.js?v=285"></script>
-<script src="chorak.js?v=283"></script>
+<script src="chorak.js?v=286"></script>
 <script src="loyiha.js?v=285"></script>
 <script src="rejim.js?v=280"></script>
-<script src="yangilik.js?v=285"></script>
+<script src="yangilik.js?v=286"></script>
 <script src="saqlash.js?v=216"></script>
 <script src="sinx.js?v=235"></script>
 <script src="telegram.js?v=277"></script>
@@ -678,7 +678,7 @@ function reportRows0(c, lo, hi, q) {
     }
     if (on.work) for (const w of c.works) {
       const v = (s.scores || {})[w.id];
-      if (lo <= w.date && w.date <= hi && isNum(v) && w.max) { const pct = 100 * v / w.max; if (pct < +(rk.work_below ?? 40)) W("work", `${wTypeName(w)} ${fmt(w.date).slice(0, 5)}: ${pyFixed(pct, 0)}%`); }
+      if (lo <= w.date && w.date <= hi && isNum(v) && w.max) { const pct = 100 * v / w.max; if (pct < +(rk.work_below ?? 40)) W("work", `${wTag(w)}: ${pyFixed(pct, 0)}%`); }
     }
     return {name: s.name, n: gr.length, avg, att, ...cnt, ch: nch, absent, q: qr, why, kinds, risk: why.length > 0};
   });
@@ -710,7 +710,7 @@ function quarterGaps(c, q, t = todayIso()) {
     const r = quarterResult(c, s, q, works);
     if (r.n_fb < fbMin()) low.push({name: s.name, n: r.n_fb});
     const miss = past.filter((w) => !isNum((s.scores || {})[w.id]));
-    if (miss.length) noScore.push({name: s.name, works: miss.map((w) => `${wTypeName(w)} ${fmt(w.date).slice(0, 5)}`)});
+    if (miss.length) noScore.push({name: s.name, works: miss.map(wTag)});
   }
   const left = c.dates.filter((d) => t < d && d <= qRange(q)[1] && !isNoLesson(c, d)).length;
   return {low, noScore, left};
@@ -753,9 +753,9 @@ function debtsOf(c, s, lo, hi, t = todayIso()) {
     if (gs.length) out.push({key: "g:" + d, date: d, what: `${fmt(d).slice(0, 5)} — baho ${gs.join("/")}`});
   }
   for (const w of c.works) if (lo <= w.date && w.date <= hi && w.date <= t) {
-    const v = (s.scores || {})[w.id], ab = ["s", "dq", "k"].includes(attPart(s.marks[w.date] || ""));
-    if (!isNum(v) && ab) out.push({key: "w:" + w.id, date: w.date, what: `${wTypeName(w)} ${fmt(w.date).slice(0, 5)} — topshirmagan (darsda yo'q edi)`});
-    else if (isNum(v) && w.max && 100 * v / w.max < wb) out.push({key: "w:" + w.id, date: w.date, what: `${wTypeName(w)} ${fmt(w.date).slice(0, 5)} — ${fmtNum(v)}/${fmtNum(w.max)} (${pyFixed(100 * v / w.max, 0)}%)`});
+    const v = (s.scores || {})[w.id], off = !isNum(v) && SMV.off(c, w, s), ab = off || ["s", "dq", "k"].includes(attPart(s.marks[w.date] || ""));
+    if (!isNum(v) && ab) out.push({key: "w:" + w.id, date: w.date, what: `${wTag(w)} — topshirmagan (${off ? "ishda qatnashmadi" : "darsda yo'q edi"})`});
+    else if (isNum(v) && w.max && 100 * v / w.max < wb) out.push({key: "w:" + w.id, date: w.date, what: `${wTag(w)} — ${fmtNum(v)}/${fmtNum(w.max)} (${pyFixed(100 * v / w.max, 0)}%)`});
   }
   return out.map((x) => Object.assign(x, {done: (s.retake || {})[x.key] || null})).sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -992,7 +992,7 @@ function readinessRows(c, q) {
   const rows = [];
   c.students.forEach((s, i) => {
     const res = quarterResult(c, s, q, works), probs = [], miss = [];
-    for (const w of works) if (!isNum((s.scores || {})[w.id])) { probs.push(`${wTypeName(w)} ${fmt(w.date).slice(0, 5)} — ball yo'q`); miss.push(w); }
+    for (const w of works) if (!isNum((s.scores || {})[w.id])) { probs.push(`${wTag(w)} — ${SMV.off(c, w, s) ? "qatnashmadi" : "ball yo'q"}`); miss.push(w); }
     if (res.n_fb < fbMin()) probs.push(`formativ baholar ${res.n_fb} ta (kamida ${fbMin()} ta kerak)`);
     if (probs.length) rows.push({i, name: s.name, probs, miss, nfb: res.n_fb});
   });
@@ -1565,10 +1565,11 @@ const HELP = [
     ["Sozlamalar", "«Guruh sozlamalari»: nomi, turi, dars kunlari va vaqti, paketlar. Keraksiz guruhni arxivlash mumkin — ma'lumoti saqlanadi."],
   ]],
   ["journal", "📒 Jurnal", [
-    ["Baho qo'yish", "Katakni bosing, pastdagi tugmalardan baho yoki S/DQ/K/KQ ni tanlang. Klaviatura: 1–9, 0 (=10), S, D, K, Q; o'qlar bilan yuring. Xato bo'lsa — ↶ (Ctrl+Z)."],
-    ["Ko'rinish", "Kun / Hafta / Oy / Chorak. «Kompakt» — butun chorak bitta ekranda. Telefonda ismlar qisqa chiqadi."],
-    ["«Yana ▾» menyusi", "Barcha qo'shimcha amallar bo'limlarga ajratilgan, tepada qidiruv bor. Keraksizlarini Sozlamalar → «🧩 Funksiyalar»dan yashirish mumkin."],
-    ["Chorak, Summativ tahlili va Yillik", "«Chorak» faqat ko'rsatadi: har o'quvchining kundalik baholari, davomati, BSB/CHSB ballari va chorak bahosi bir qatorda, kunlik jadval «Kunlar» tugmasida. Ballar «Summativ tahlili»da, chorak va yillik baholar «Yillik»da qo'yiladi."],
+    ["Chorak", "Har o'quvchining kundalik baholari, davomati, BSB/CHSB ballari va chorak bahosi bir qatorda. Bu bo'lim faqat ko'rsatadi. Punktir ichidagi baho — tavsiya, hali qo'yilmagan."],
+    ["Summativ tahlili", "BSB, CHSB va Loyiha ishi ballari shu yerda qo'yiladi: «Ball qo'yish»ni bosing, har ball bitta bosish. CHSBni savollar bo'yicha yoki faqat jami ball bilan kiritish mumkin. Chorak bahosi chiqishi uchun BSB jami 50, CHSB 40 ball bo'lishi kerak."],
+    ["Yillik", "Chorak va yillik baholar shu yerda qo'yiladi: ro'yxatdan tanlang yoki tavsiyani hammaga birdan qo'ying. Hisobotlar va ota-ona havolasida ham shu baho chiqadi."],
+    ["Kunlar", "«Chorak»dagi «Kunlar» tugmasi kunlik jadvalni ochadi: Kun / Hafta / Oy / Chorak. Kundalik baholash Sozlamalar → Funksiyalar'da yoqilgan bo'lsa, katakni bosib baho yoki S/DQ/K/KQ qo'yiladi. Xato bo'lsa — ↶ (Ctrl+Z)."],
+    ["«⋯» menyusi", "Tepadagi «⋯» tugmasida qo'shimcha amallar bo'limlarga ajratilgan, tepada qidiruv bor. Keraksizlarini Sozlamalar → Funksiyalar'dan yashirish mumkin."],
     ["Himoya", "Qo'yilgan bahoni o'zgartirish uchun qulfni ochish kerak (yon paneldagi tugma). Parol Sozlamalar → Himoya'da."],
   ]],
   ["lesson", "▶ Darsni boshlash", [
@@ -1578,8 +1579,8 @@ const HELP = [
   ]],
   ["reports", "📊 Hisobotlar", [
     ["Hisobot turini tanlang", "Kompyuterda chapdagi ro'yxatdan, telefonda tepadagi «Almashtirish ▾» tugmasidan. Sinf va davr hisobotning o'zidagi tugmalarda. «🖨 Chop etish» — PDF yoki printer (varaqqa o'zi sig'diriladi), «📊 Excel» — .xlsx fayl. O'quvchini bossangiz, qisqacha ma'lumoti chiqadi."],
-    ["Sinf hisoboti", "O'rtacha baho, davomat, xavf sabablari. Chorak tanlansa — chorak bahosi, sifat (4 va 5) va o'zlashtirish (3–5). «Saralash» va «Xavf ostida» filtri."],
-    ["Davomat varag'i", "Oy bo'yicha kunma-kun S/DQ/K/KQ va har o'quvchining davomat foizi."],
+    ["Sinf hisoboti", "O'rtacha baho, davomat, xavf sabablari. Chorak tanlansa — chorak bahosi, sifat («4» va «5» olganlar) va o'zlashtirish (to'plangan ball ulushi). «Yillik»da qo'yilgan baho chiqadi, punktir — tavsiya. «Saralash» va «Xavf ostida» filtri."],
+    ["Davomat varag'i", "Chorak bo'yicha kunma-kun S/DQ/K/KQ va har o'quvchining davomat foizi."],
     ["Ota-onalar majlisi", "Har o'quvchiga alohida varaq — A4 ga ikkitadan. Majlisda qo'lga berish uchun."],
     ["Chorakka tayyorlik", "Chorak bahosini qo'yishdan oldin nima yetishmasligi: ballar, formativ baholar."],
   ]],
@@ -1905,7 +1906,7 @@ function jHead(bar, row2 = "") {
 }
 // davr: ‹ [📅 Oktabr 2026 · Oy ▾] › Bugun
 function perNav() {
-  return `<div class="pernav"><button class="btn btn-sm" data-sh="-1" aria-label="Oldingi">‹</button><button class="perbtn" data-per aria-haspopup="dialog" title="Davr va sanani tanlash"><span aria-hidden="true">📅</span><h2>${esc(vTitle())}</h2><small>${VIEW_MODES.find(([k]) => k === V.mode)[1]} ▾</small></button><button class="btn btn-sm" data-sh="1" aria-label="Keyingi">›</button><button class="btn btn-sm today" data-now>Bugun</button></div>`;
+  return `<div class="pernav"><button class="btn btn-sm" data-sh="-1" aria-label="Oldingi">‹</button><button class="perbtn" data-per aria-haspopup="dialog" title="Sanani tanlash"><span aria-hidden="true">📅</span><h2>${esc(vTitle())}</h2><small>▾</small></button><button class="btn btn-sm" data-sh="1" aria-label="Keyingi">›</button><button class="btn btn-sm today" data-now>Bugun</button></div>`;
 }
 function bindJHead(m) {
   bindTop(m);
@@ -1915,11 +1916,11 @@ function bindJHead(m) {
   const pb = $("[data-per]", m); if (pb) pb.onclick = () => perPop(pb);
   bindView(m);
 }
-// davr oynasi: rejim (Kun/Hafta/Oy/Chorak) va oy taqvimi — nuqta dars kuni, bosilgan sana «Kun»da ochiladi
+// davr oynasi: oy taqvimi (rejim — CHK.nav dagi Kun/Hafta/Oy/Chorak tugmalarida) — nuqta dars kuni, bosilgan sana «Kun»da ochiladi
 function perPop(btn) {
   const old = $(".perpop"); if (old) { old.remove(); return; }
   const c = D.classes[S.ci], t = todayIso(); let mo = V.anchor.slice(0, 7);
-  const el = h(`<div class="perpop" role="dialog" aria-label="Davrni tanlash"></div>`); document.body.append(el);
+  const el = h(`<div class="perpop" role="dialog" aria-label="Sanani tanlash"></div>`); document.body.append(el);
   const close = () => { el.remove(); document.removeEventListener("mousedown", out, true); document.removeEventListener("keydown", esc2, true); };
   const out = (e) => { if (!el.contains(e.target) && !btn.contains(e.target)) close(); };
   const esc2 = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
@@ -1930,10 +1931,8 @@ function perPop(btn) {
       const d = `${mo}-${pad(k)}`, les = c.dates.includes(d) && !isNoLesson(c, d);
       cells += `<button class="pd ${les ? "les" : ""} ${d === t ? "today" : ""} ${lo <= d && d <= hi ? "inr" : ""}" data-day="${d}" title="${fmt(d)}${les ? " · dars" : ""}">${k}</button>`;
     }
-    el.innerHTML = `<div class="seg pmodes">${viewModes().map(([k, nm]) => `<button class="${V.mode === k ? "on" : ""}" data-mode="${k}">${nm}</button>`).join("")}</div>
-      <div class="pch"><button class="btn btn-sm" data-cm="-1" aria-label="Oldingi oy">‹</button><b>${MONTHS[mm - 1]} ${y}</b><button class="btn btn-sm" data-cm="1" aria-label="Keyingi oy">›</button></div>
+    el.innerHTML = `<div class="pch"><button class="btn btn-sm" data-cm="-1" aria-label="Oldingi oy">‹</button><b>${MONTHS[mm - 1]} ${y}</b><button class="btn btn-sm" data-cm="1" aria-label="Keyingi oy">›</button></div>
       <div class="pcal">${cells}</div><div class="muted pnote">Nuqta — dars kuni. Sanani bossangiz, o'sha dars «Kun» ko'rinishida ochiladi.</div>`;
-    el.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => { V.mode = b.dataset.mode; close(); render(); scrollToday(); });
     el.querySelectorAll("[data-cm]").forEach((b) => b.onclick = () => { const z = new Date(y, mm - 1 + +b.dataset.cm, 1); mo = iso(z).slice(0, 7); draw(); });
     el.querySelectorAll("[data-day]").forEach((b) => b.onclick = () => { V.anchor = b.dataset.day; V.mode = "day"; close(); render(); });
   };
@@ -2209,13 +2208,6 @@ async function moreMenu() {
       feat("parents") && ["👪 Kontaktlar", () => parentsDialog(S.ci)],
       feat("parents") && ["✉️ Xabarlar (butun sinf)", () => parentBulk(S.ci)],
       !isGrp(c) && (TGU.adm() || feat("otaemk") && ksClass(c)) && typeof OTE !== "undefined" && [`🔑 eMaktab'ga kirish · ${OTE.count(c)}/${c.students.length}`, () => OTE.open(S.ci)],
-    ]],
-    ["Baholash", [
-      ["📊 Chorak (ballar va baholar)", () => { S.jpage = "ch"; render(); }],
-      ["❔ Baho qanday chiqadi", () => CHK.rule()],
-      ["🔍 BSB tahlili", () => { S.jpage = "sm"; S.smt = "bsb"; render(); }],
-      ["📝 CHSB testi", () => { S.jpage = "sm"; S.smt = "chsb"; render(); }],
-      ["⭐ Loyiha ishi", () => { S.jpage = "sm"; S.smt = "loyiha"; render(); }],
     ]],
     ["Jurnal", [
       UNDO.length && ["↶ Oxirgi o'zgarishni bekor qilish", undoLast],
@@ -4192,7 +4184,7 @@ function quarterDigest(c, s, q, lang) {
   const ru = lang === "ru", ws = q ? worksInQuarter(c, q) : [], sc = s.scores || {}, L = [];
   if (!q) return ru ? "Четверть не определена." : "Chorak belgilanmagan.";
   const r = quarterResult(c, s, q, ws);
-  if (ws.length) L.push((ru ? "Суммативные работы: " : "Summativ ishlar: ") + ws.map((w) => `${wTypeName(w)} ${fmt(w.date).slice(0, 5)} — ${isNum(sc[w.id]) ? fmtNum(sc[w.id]) : "—"}/${fmtNum(w.max)}`).join(", ") + ".");
+  if (ws.length) L.push((ru ? "Суммативные работы: " : "Summativ ishlar: ") + ws.map((w) => `${wTag(w)} — ${isNum(sc[w.id]) ? fmtNum(sc[w.id]) : "—"}/${fmtNum(w.max)}`).join(", ") + ".");
   L.push(ru ? `Формативная оценка (ФБ): ${r.n_fb >= fbMin() ? r.fb + "/10" : "оценок пока мало (" + r.n_fb + ")"}.` : `Formativ baho (FB): ${r.n_fb >= fbMin() ? r.fb + "/10" : "baholar hali kam (" + r.n_fb + " ta)"}.`);
   const fin = sc[`final:q${q}`];
   if (isNum(fin)) L.push(ru ? `Оценка за четверть: ${fin}.` : `Chorak bahosi: ${fin}.`);
@@ -4259,7 +4251,7 @@ function studentCard(ci, name, tab = "sum", cq = null) {
       ${(() => { const h = hwStat(s, lo, hi); return h.n && feat("hw") ? `<div class="${h.no >= HW_WARN ? "warn" : ""}">🏠 Uy vazifasi (${per}): ${h.ok} / ${h.n} bajarilgan${h.no ? ` · ${h.no} marta bajarmagan` : ""}</div>` : ""; })()}
       ${r.why.length ? `<div class="warn">⚠ ${esc(r.why.join("; "))}</div>` : `<div class="ok">✓ Xavf belgilari yo'q</div>`}
       <div class="hrow" style="gap:4px">${last.map((d) => { const col = markColors(s.marks[d]); return `<span class="pill" title="${fmt(d)}" style="${col ? `background:${col[0]};color:${col[1]}` : ""}">${displayMark(s.marks[d])}</span>`; }).join("") || '<span class="muted">Hali belgi yo\'q</span>'}</div>
-      ${qw.length ? `<div><b>${q}-chorak summativ:</b> ${qw.map((w) => `${wTypeName(w)} ${fmt(w.date).slice(0, 5)}: ${esc(fmtNum(sc[w.id] ?? "—"))}/${fmtNum(w.max)}`).join(" · ")}<br>Jami: ${fmtNum(qr.total)} / 100 ${qGrade(qr) ? "→ " + g5pill(qGrade(qr)) + (qTav(qr) ? " <span class=\"muted\">tavsiya</span>" : "") : ""}</div>` : ""}`;
+      ${qw.length ? `<div><b>${q}-chorak summativ:</b> ${qw.map((w) => `${wTag(w)}: ${esc(fmtNum(sc[w.id] ?? "—"))}/${fmtNum(w.max)}`).join(" · ")}<br>Jami: ${fmtNum(qr.total)} / 100 ${qGrade(qr) ? "→ " + g5pill(qGrade(qr)) + (qTav(qr) ? " <span class=\"muted\">tavsiya</span>" : "") : ""}</div>` : ""}`;
   } else if (tab === "grow") {
     const qs = [1, 2, 3, 4].filter(qRange), gp = S.gper || "q";
     const rng = gp === "all" ? null : gp === "q" ? (q ? qRange(q) : [lo, hi]) : qRange(+gp);
@@ -4485,9 +4477,8 @@ function sumData(c, q) {
       set: rows.filter(({r}) => r.fin).length, tav: rows.filter(({r}) => qTav(r)).length, lack: rows.filter(({r}) => qGrade(r) === null).length};
   });
 }
-// qisqa nom: BSB / Loyiha / CHSB + sana (Loyiha ishi avval xato «CHSB» deb chiqardi — 2026-11-07)
-const WTAG = {bsb: "BSB", chsb: "CHSB", loyiha: "Loyiha"};
-const wTag = (w) => `${WTAG[w.type] || String(w.type || "").toUpperCase()} ${fmt(w.date).slice(0, 5)}`;
+// ish nomi hamma joyda bir xil: «BSB-2 09.09» — raqami o'quv yili boshidan (SMV.wname)
+const wTag = (w) => { const c = D.classes.find((x) => (x.works || []).includes(w)), d = fmt(w.date).slice(0, 5); return `${c ? SMV.wname(c, w).replace(" ishi", "") : w.type === "loyiha" ? "Loyiha" : wTypeName(w)} ${d}`; };
 // chorakda BSB qismi: Loyiha ishi bo'lsa «BSB + Loyiha» (ikkalasi birga 50 ball)
 const bsbPartName = (works) => works.some((w) => w.type === "loyiha") ? "BSB + Loyiha" : "BSB";
 function sumAoa(c, q) {

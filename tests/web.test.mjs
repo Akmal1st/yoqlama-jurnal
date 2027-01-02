@@ -114,7 +114,7 @@ test("Hisobotlar: Loyiha ishi «Loyiha» deb yoziladi va solishtirishda BSB foiz
   const [a, b] = B.D.settings.quarters[q - 1];
   c.works = [{id: "lb", type: "bsb", date: a, max: 20, title: ""}, {id: "ll", type: "loyiha", date: a, max: 30, title: ""}, {id: "lc", type: "chsb", date: b, max: 40, title: ""}];
   for (const s of c.students) s.scores = {lb: 10, ll: 30, lc: 20};
-  assert.match(B.wTag(c.works[1]), /^Loyiha /);
+  assert.match(B.wTag(c.works[1]), /^Loyiha-1 /);
   const aoa = B.sumAoa(c, q)[0];
   assert.ok(aoa.some((row) => row.includes("BSB + Loyiha /50")), "Excel ustuni");
   assert.ok(!aoa.flat().some((x) => typeof x === "string" && /^CHSB/.test(x) && x.includes(B.wTag(c.works[1]).slice(-5)) && !x.includes(B.wTag(c.works[2]).slice(-5))));

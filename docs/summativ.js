@@ -20,6 +20,11 @@ const SMV = (() => {
     const A = c.analyses || [];
     return A.find((a) => a.w === w.id) || A.find((a) => !a.w && a.date === w.date && !worksOf(c, "bsb").concat(worksOf(c, "loyiha")).some((x) => x !== w && x.date === w.date && A.some((b) => b.w === x.id))) || null;
   }
+  // o'quvchi ishda «Qatnashmadi» deb belgilangan (Chorak, Qarzdorlar, tayyorlik hisoboti uchun)
+  function off(c, w, s) {
+    if (w.type === "chsb") return !!(w.test && (w.test.out || []).includes(s.id));
+    const a = anOf(c, w), r = a && a.rows && a.rows[s.name]; return !!r && r.in === false;
+  }
   // hech bir BSB / Loyiha ishiga bog'lanmagan, ball kiritilgan eski tahlillar — yo'qolib qolmasin (BSB ro'yxatida alohida)
   function orphans(c, q = null) {
     const linked = new Set(["bsb", "loyiha"].flatMap((t) => worksOf(c, t)).map((w) => { const a = anOf(c, w); return a && a.id; }).filter(Boolean));
@@ -152,5 +157,5 @@ const SMV = (() => {
     else if (w || a) { const B = bFor(c, w, a); S.bas = S.bas || {}; S.bas[label(c)] = B; if (B.dirty) autosave(c, B); }
     SMO.page(m);
   }
-  return {page, item, bind, autosave, absent, wname, anOf, orphans, cur, NAME, split, bFor, create, delWork};
+  return {page, item, bind, autosave, absent, wname, off, anOf, orphans, cur, NAME, split, bFor, create, delWork};
 })();

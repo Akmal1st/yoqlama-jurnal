@@ -412,10 +412,10 @@
       [],
       {
        "Umarova Sevara": [
-        "BSB 25.09 — ball yo'q"
+        "BSB-1 25.09 — ball yo'q"
        ],
        "Ergasheva Malika": [
-        "BSB 21.10 — ball yo'q"
+        "BSB-2 21.10 — ball yo'q"
        ]
       }
      ]
@@ -924,7 +924,7 @@
       "absent": 3,
       "why": [
        "o'rtacha 4.6 < 5",
-       "CHSB 16.10: 28%"
+       "CHSB-1 16.10: 28%"
       ]
      },
      {
@@ -939,7 +939,7 @@
       "ch": 0,
       "absent": 2,
       "why": [
-       "BSB 21.10: 20%"
+       "BSB-2 21.10: 20%"
       ]
      },
      {
@@ -954,8 +954,8 @@
       "ch": 0,
       "absent": 1,
       "why": [
-       "BSB 25.09: 18%",
-       "BSB 21.10: 20%"
+       "BSB-1 25.09: 18%",
+       "BSB-2 21.10: 20%"
       ]
      },
      {
@@ -987,7 +987,7 @@
        "davomat 78% < 80%",
        "sababsiz 4 ta",
        "baholar pasaymoqda (4.7 → 2.7)",
-       "BSB 25.09: 34%"
+       "BSB-1 25.09: 34%"
       ]
      },
      {
@@ -1015,7 +1015,7 @@
       "ch": 0,
       "absent": 1,
       "why": [
-       "BSB 21.10: 28%"
+       "BSB-2 21.10: 28%"
       ]
      },
      {
@@ -1030,7 +1030,7 @@
       "ch": 0,
       "absent": 1,
       "why": [
-       "BSB 21.10: 30%"
+       "BSB-2 21.10: 30%"
       ]
      },
      {
@@ -1058,8 +1058,8 @@
       "ch": 0,
       "absent": 2,
       "why": [
-       "BSB 25.09: 20%",
-       "CHSB 16.10: 32%"
+       "BSB-1 25.09: 20%",
+       "CHSB-1 16.10: 32%"
       ]
      },
      {
@@ -1089,7 +1089,7 @@
       "ch": 0,
       "absent": 0,
       "why": [
-       "BSB 21.10: 36%"
+       "BSB-2 21.10: 36%"
       ]
      },
      {
@@ -1120,7 +1120,7 @@
        "o'rtacha 3.9 < 5",
        "davomat 70% < 80%",
        "ketma-ket 4 dars qoldirgan",
-       "CHSB 16.10: 25%"
+       "CHSB-1 16.10: 25%"
       ]
      }
     ]
@@ -1823,7 +1823,7 @@
       "why": [
        "o'rtacha 3.7 < 5",
        "shu kungacha 3 ta baho (< 4)",
-       "BSB 05.10: 4%"
+       "BSB-1 05.10: 4%"
       ]
      },
      {
@@ -1838,7 +1838,7 @@
       "ch": 0,
       "absent": 0,
       "why": [
-       "BSB 05.10: 11%"
+       "BSB-1 05.10: 11%"
       ]
      },
      {
@@ -1853,7 +1853,7 @@
       "ch": 0,
       "absent": 1,
       "why": [
-       "BSB 05.10: 18%"
+       "BSB-1 05.10: 18%"
       ]
      },
      {
@@ -1869,7 +1869,7 @@
       "absent": 1,
       "why": [
        "baholar pasaymoqda (9.5 → 8.0)",
-       "BSB 05.10: 25%"
+       "BSB-1 05.10: 25%"
       ]
      },
      {
@@ -1884,7 +1884,7 @@
       "ch": 0,
       "absent": 2,
       "why": [
-       "BSB 05.10: 32%"
+       "BSB-1 05.10: 32%"
       ]
      },
      {
@@ -1899,7 +1899,7 @@
       "ch": 0,
       "absent": 1,
       "why": [
-       "BSB 05.10: 39%"
+       "BSB-1 05.10: 39%"
       ]
      },
      {
@@ -1970,7 +1970,7 @@
       "ch": 0,
       "absent": 0,
       "why": [
-       "CHSB 19.10: 38%"
+       "CHSB-1 19.10: 38%"
       ]
      },
      {
@@ -1985,7 +1985,7 @@
       "ch": 0,
       "absent": 2,
       "why": [
-       "CHSB 19.10: 31%"
+       "CHSB-1 19.10: 31%"
       ]
      },
      {
@@ -2001,7 +2001,7 @@
       "absent": 0,
       "why": [
        "baholar pasaymoqda (9.2 → 6.8)",
-       "CHSB 19.10: 25%"
+       "CHSB-1 19.10: 25%"
       ]
      },
      {
@@ -2016,7 +2016,7 @@
       "ch": 0,
       "absent": 0,
       "why": [
-       "CHSB 19.10: 19%"
+       "CHSB-1 19.10: 19%"
       ]
      }
     ]
@@ -2217,46 +2217,46 @@
       ],
       {
        "Rahimova Nilufar": [
-        "BSB 23.10 — ball yo'q"
+        "BSB-1 23.10 — ball yo'q"
        ],
        "Saidov Aziz": [
-        "BSB 23.10 — ball yo'q"
+        "BSB-1 23.10 — ball yo'q"
        ],
        "Umarova Sevara": [
-        "BSB 23.10 — ball yo'q"
+        "BSB-1 23.10 — ball yo'q"
        ],
        "Zokirov Islom": [
-        "BSB 23.10 — ball yo'q"
+        "BSB-1 23.10 — ball yo'q"
        ],
        "Aliyeva Madina": [
-        "BSB 23.10 — ball yo'q"
+        "BSB-1 23.10 — ball yo'q"
        ],
        "Hasanov Bekzod": [
-        "BSB 23.10 — ball yo'q"
+        "BSB-1 23.10 — ball yo'q"
        ],
        "Olimova Gulnoza": [
-        "BSB 23.10 — ball yo'q"
+        "BSB-1 23.10 — ball yo'q"
        ],
        "Mirzayeva Dilnoza": [
-        "BSB 23.10 — ball yo'q"
+        "BSB-1 23.10 — ball yo'q"
        ],
        "Karimov Otabek": [
-        "BSB 23.10 — ball yo'q"
+        "BSB-1 23.10 — ball yo'q"
        ],
        "G'aniyeva Nodira": [
-        "BSB 23.10 — ball yo'q"
+        "BSB-1 23.10 — ball yo'q"
        ],
        "Toshmatov Jasur": [
-        "BSB 23.10 — ball yo'q"
+        "BSB-1 23.10 — ball yo'q"
        ],
        "Yusupov Bekzod": [
-        "BSB 23.10 — ball yo'q"
+        "BSB-1 23.10 — ball yo'q"
        ],
        "Abdullayev Sardor": [
-        "BSB 23.10 — ball yo'q"
+        "BSB-1 23.10 — ball yo'q"
        ],
        "Nazarov Sherzod": [
-        "BSB 23.10 — ball yo'q"
+        "BSB-1 23.10 — ball yo'q"
        ]
       }
      ]

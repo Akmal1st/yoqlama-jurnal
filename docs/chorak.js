@@ -30,7 +30,10 @@ const CHK = (() => {
   const fbTxt = (x) => x.n_fb >= fbMin() ? String(x.fb) : `${x.n_fb}/${fbMin()}`;
   function nextTxt(A, x) {
     const nm = (w) => SMV.wname(A.c, w);
-    if (x.miss.length) return [`${x.miss.map(nm).join(", ")} yo'q`];
+    if (x.miss.length) {   // ishda qatnashmagan — «Summativ tahlili»dagi belgi
+      const off = x.miss.filter((w) => SMV.off(A.c, w, x.s)), no = x.miss.filter((w) => !off.includes(w));
+      return [[off.length ? `${off.map(nm).join(", ")}: qatnashmadi` : "", no.length ? `${no.map(nm).join(", ")} yo'q` : ""].filter(Boolean).join("; ")];
+    }
     if (x.need !== null) return [`«${x.x.grade + 1}» gacha ${fmtNum(x.need)} ball`];
     if (x.x.complete) return [x.x.n_fb < fbMin() ? `Kundalik baho ${fbTxt(x.x)}` : ""];
     if (A.lock || !A.works.length || !feat("goal")) return [""];
@@ -115,7 +118,7 @@ const CHK = (() => {
   function sheet(c, q, i) {
     const A = data(c, q), x = A.R[i], s = x.s, [nt, ti] = nextTxt(A, x), past = A.L.filter((d) => d <= A.t);
     modal(`${ttl(s.name, `${q}-chorak`)}${x.why.length ? `<div class="ck-why">${esc(x.why.join(", "))}</div>` : ""}
-      <div>${A.works.map((w) => `${sumBtn(w)}<span>${esc(SMV.wname(c, w))} · ${dm(w.date)}</span><b>${esc(scTxt((s.scores || {})[w.id]))}${isNum((s.scores || {})[w.id]) ? ` / ${fmtNum(w.max)}` : ""} ${bi("chevron-right")}</b></button>`).join("")}
+      <div>${A.works.map((w) => `${sumBtn(w)}<span>${esc(SMV.wname(c, w))} · ${dm(w.date)}</span><b>${!isNum((s.scores || {})[w.id]) && SMV.off(c, w, s) ? "qatnashmadi" : esc(scTxt((s.scores || {})[w.id]))}${isNum((s.scores || {})[w.id]) ? ` / ${fmtNum(w.max)}` : ""} ${bi("chevron-right")}</b></button>`).join("")}
       ${li(`Kundalik (FB), ${x.x.n_fb} ta baho`, x.x.n_fb >= fbMin() ? `${x.x.fb} / ${FB_TOTAL}` : `kamida ${fbMin()} ta kerak`)}${li("Jami", `${fmtNum(x.x.total)} / 100`)}${nt ? li("Keyingi baho", esc(ti || nt)) : ""}${x.att !== null ? li("Davomat", Math.round(x.att) + "%") : ""}
       ${li(x.f ? "Chorak bahosi" : x.x.grade ? "Chorak bahosi (tavsiya, hali qo'yilmagan)" : "Chorak bahosi", gradeHtml(x))}</div>
       ${past.length ? `<div class="ck-hs">${past.map((d) => { const mk = s.marks[d] || "", col = markColors(mk); return `<button type="button" data-d="${d}" aria-label="${fmt(d)} kunini ochish"><b style="${col ? `background:${col[0]};color:${col[1]}` : ""}">${displayMark(mk) || "·"}</b><small>${dm(d)}</small></button>`; }).join("")}</div>` : ""}
