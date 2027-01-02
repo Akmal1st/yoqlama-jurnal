@@ -27,7 +27,7 @@
 .tpt .o-g button>span{flex:1}.tpt .o-g b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tpt .o-g b:empty{display:none}
 .tpt .o-g i{font-style:normal;font-weight:800;font-size:13px;color:var(--g-ok);flex:none}
 .tpt .o-g .v-sz{background:var(--g-bad);border-color:var(--g-bad);color:var(--g-base)}.tpt .o-g .v-sb{background:var(--g-warn);border-color:var(--g-warn);color:var(--g-base)}.tpt .o-g :is(.v-sz,.v-sb) i{color:inherit;font-size:19px}
-.tpt .o-g .on{background:var(--g-acc-soft);border-color:var(--g-acc)}.tpt .o-g .na{border-color:var(--g-warn);background:var(--g-warn-soft)}.tpt .o-g button:disabled{opacity:.45;cursor:default}
+.tpt .o-g .on{background:var(--g-acc-soft);border-color:var(--g-acc)}.tpt .o-g .na{border-color:var(--g-warn);background:var(--g-warn-soft)}.tpt .o-g .bd{border-color:var(--g-bad);background:var(--g-bad-soft)}.tpt .o-g .bd i{color:var(--g-bad)}.tpt .o-g .na i{color:var(--g-warn)}.tpt .o-g button:disabled{opacity:.45;cursor:default}
 .tpt .o-ft{display:flex;gap:8px;align-items:center}.tpt .o-ft .o-b{flex:1;padding:0 8px}.tpt .o-ft .o-b.ic{flex:none;padding:0}.tpt .o-ft>div[data-osum]{flex:1.3;line-height:1.25;font-size:15px}.tpt .o-ft>div[data-osum] span{display:block}
 /* ro'yxatlar */
 .tpt .o-box{background:var(--g-base);border:1px solid var(--g-line);border-radius:calc(14px*var(--rk,1));padding:2px 14px}.tpt .o-pad{padding:14px}
@@ -78,5 +78,8 @@
 /* w375, w340: «Yozuv o'lchami» hisobga olingan haqiqiy en (fit() qo'yadi); oynalar main tashqarisida, ular ekran eniga qaraydi */
 .tpt .tgo.w375 .o-g:not(.few) button{font-size:12px;letter-spacing:-.35px;padding:0 4px}
 .tpt .tgo.w340 .o-hd h1{font-size:18px}.tpt .tgo.w340 .o-g:not(.few) button{font-size:11px}
+/* qolgan darslar soni ismning pastki qatorida: uzun familiyaga tegmaydi */
+@media (max-width:600px){.tpt .tgo .o-g.bl i{top:auto;bottom:3px;right:3px;padding-left:3px;font-size:12px}.tpt .tgo .o-g.bl b+b{padding-right:20px}.tpt .tgo .o-g.bl.few i{bottom:8px;right:8px;font-size:15px}
+  .tpt .o-rs.many>button{min-height:24px;flex:1 1 0;max-height:54px}.tpt .o-rs.many span{-webkit-line-clamp:1}.tpt .o-rs.many em{padding-block:0}}
 @media (max-width:375px){.tpt .tgo-d .o-g button{font-size:12px;letter-spacing:-.35px;padding:0 4px;gap:0}}
 @media (max-width:340px){.tpt .tgo-d .o-g button{font-size:11px}}

@@ -38,8 +38,8 @@ const TGR = (() => {
   // kun yo'qlama qilinganmi: kimdir belgilangan (keldi, sababli yoki sababsiz)
   const marked = (c, d) => H.allOf(c).some((s) => H.inG(s, d) && st(s, d));
   // o'tgan dars kunlari (bugungacha) — belgilanmaganlari
-  function unmarkedLessons(c, days) {
-    const out = [], x = H.pd(H.today()), P = period(c);
+  function unmarkedLessons(c, days, from) {
+    const out = [], x = H.pd(H.today()), P = {from: from || period(c).from};
     for (let i = 1; i <= (days || 30); i++) { x.setDate(x.getDate() - 1); const d = H.iso(x); if (d < P.from) break; if (H.lessonDay(c, d) && !((c.gtop || {})[d] || {}).off && H.actOn(c, d).length && !marked(c, d)) out.push(d); }
     return out;
   }
