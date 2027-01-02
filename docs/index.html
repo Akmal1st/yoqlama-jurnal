@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="vendor/bootstrap-5.3.3.css?v=213">
 <link rel="stylesheet" href="vendor/bootstrap-icons-1.11.3.css?v=213">
 <link rel="stylesheet" href="app.css?v=288">
-<link rel="stylesheet" href="guruhlar.css?v=295">
+<link rel="stylesheet" href="guruhlar.css?v=296">
 <link rel="stylesheet" href="togarak.css?v=292">
 <link rel="stylesheet" href="togarak-oyna.css?v=295">
 <link rel="stylesheet" href="tpt-mavzu.css?v=213">
@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="bajarish.css?v=213">
 <link rel="stylesheet" href="bugun-arxiv.css?v=213">
 <link rel="stylesheet" href="bugun-tatil.css?v=199">
-<link rel="stylesheet" href="sozlamalar.css?v=276">
+<link rel="stylesheet" href="sozlamalar.css?v=296">
 <link rel="stylesheet" href="mezon.css?v=287">
 <link rel="stylesheet" href="kriterial.css?v=287">
 <link rel="stylesheet" href="kriterial-chop.css?v=248">
@@ -75,7 +75,7 @@
 <script src="togarak-oyna.js?v=295"></script>
 <script src="tgr-andoza.js?v=272"></script>
 <script src="tgr-prompt.js?v=272"></script>
-<script src="guruhlar.js?v=295"></script>
+<script src="guruhlar.js?v=296"></script>
 <script src="tugmalar.js?v=213"></script>
 <script src="shriftlar.js?v=248"></script>
 <script src="dizayn.js?v=287"></script>
@@ -91,7 +91,7 @@
 <script src="bugun-tatil.js?v=290"></script>
 <script src="bugun.js?v=290"></script>
 <script src="funksiyalar.js?v=290"></script>
-<script src="sozlamalar.js?v=290"></script>
+<script src="sozlamalar.js?v=296"></script>
 <script src="mezon.js?v=287"></script>
 <script src="kriterial.js?v=287"></script>
 <script src="kriterial-chop.js?v=287"></script>
@@ -102,19 +102,19 @@
 <script src="pdf-tg.js?v=274"></script>
 <script src="miniapp.js?v=292"></script>
 <script src="tg-umumiy.js?v=277"></script>
-<script src="arxiv.js?v=288"></script>
-<script src="emk-bir.js?v=197"></script>
+<script src="arxiv.js?v=296"></script>
+<script src="emk-bir.js?v=296"></script>
 <script src="emk-server.js?v=291"></script>
 <script src="ota-emk.js?v=291"></script>
 <script src="boshlash.js?v=213"></script>
 <script src="taxminiy.js?v=287"></script>
-<script src="summativ.js?v=287"></script>
+<script src="summativ.js?v=296"></script>
 <script src="summativ-oyna.js?v=289"></script>
 <script src="chorak.js?v=290"></script>
 <script src="yillik.js?v=289"></script>
 <script src="loyiha.js?v=289"></script>
-<script src="rejim.js?v=290"></script>
-<script src="yangilik.js?v=295"></script>
+<script src="rejim.js?v=296"></script>
+<script src="yangilik.js?v=296"></script>
 <script src="saqlash.js?v=216"></script>
 <script src="sinx.js?v=290"></script>
 <script src="telegram.js?v=277"></script>
@@ -135,7 +135,6 @@ const DEFAULTS = {
   attendance: {s: "#c62828", dq: "#90caf9", k: "#ce93d8", kq: "#a1887f", ch: "#80cbc4", x: "#cfd8dc"},
   method_weekday: null, lesson_weekdays: [0, 1, 2, 3, 4, 5], quarters: [null, null, null, null],
   holidays: ["01-01", "03-08", "03-21", "05-09", "09-01", "10-01", "12-08"],
-  protect: {enabled: true, auto_lock_min: 10, pin: null},
   risk: {avg_below: 5.0, att_below: 80, s_ge: 3, min_n: 3, few_lt: 4, few_from: 5, avg_min_grades: 3, consec_ge: 3, drop_ge: 1.5, work_below: 40,
          on: {avg: true, few: true, min_n: true, att: true, s: true, qgrade: true, consec: false, drop: false, work: false}},
 };
@@ -412,7 +411,7 @@ function normalize(d) {
   d.classes = Array.isArray(d.classes) ? d.classes : [];
   const st = d.settings = Object.assign(clone(DEFAULTS), d.settings || {});
   st.attendance = Object.assign(clone(DEFAULTS.attendance), st.attendance || {});
-  st.protect = Object.assign(clone(DEFAULTS.protect), st.protect || {});
+  delete st.protect;   // parol va qulf olib tashlangan (v296)
   const r = st.risk || {};
   st.risk = Object.assign(clone(DEFAULTS.risk), r);
   st.risk.on = Object.assign(clone(DEFAULTS.risk.on), r.on || {});
@@ -1351,46 +1350,11 @@ async function readEmaktabFile(file) {
   return wb.SheetNames.flatMap((n) => emaktabSheet(X.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: true, defval: null}), n));
 }
 
-/* ───────── himoya ───────── */
-let unlockedUntil = 0;
-const isLocked = () => D.settings.protect.enabled && Date.now() > unlockedUntil;
-function touchLock() { if (!isLocked()) unlockedUntil = Date.now() + (D.settings.protect.auto_lock_min || 10) * 60000; }
-async function checkPin(pin, rec) {
-  try {
-    const salt = new Uint8Array(rec.salt.match(/../g).map((h) => parseInt(h, 16)));
-    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
-    const bits = await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt, iterations: +rec.iters}, key, 256);
-    return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("") === rec.hash;
-  } catch (e) { return false; }
-}
-async function makePin(pin) {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt, iterations: 200000}, key, 256);
-  const hex = (a) => [...a].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return {salt: hex(salt), hash: hex(new Uint8Array(bits)), iters: 200000};
-}
-// qulf belgisi faqat yon panelda — butun sahifani qayta chizmaymiz (kiritilayotgan katak va fokus joyida qolsin)
-async function unlock() {
-  const p = D.settings.protect;
-  if (!p.pin) { unlockedUntil = Date.now() + (p.auto_lock_min || 10) * 60000; renderNav(); toast("Qulf ochildi: qo'yilgan baholarni o'zgartirish mumkin"); return true; }
-  const pin = await ask("Qulfni ochish", "Parolni kiriting:", "", "password");
-  if (pin === null) return false;
-  if (await checkPin(pin, p.pin)) { unlockedUntil = Date.now() + (p.auto_lock_min || 10) * 60000; renderNav(); toast("Qulf ochildi"); return true; }
-  toast("Parol noto'g'ri"); return false;
-}
 function log(c, s, date, old, nw) {
   if (!old) return;
   const lg = D.changelog = D.changelog || [];
   lg.push({t: nowLocal(), cls: label(c), student: s.name, sid: s.id, date, old, new: nw, kind: nw ? "edit" : "clear"});
   if (lg.length > LOG_MAX) lg.splice(0, lg.length - LOG_MAX);
-}
-/* bitta katakka belgi: faqat bugungi kun; mavjud baho — qulf ochiq bo'lsa */
-// qulf faqat qo'yilgan bahoni o'zgartirishni to'sadi: baho qo'shish va KQ (kech qoldi) katagiga baho qo'yish mumkin
-function isAdditive(old, nw) {
-  const go = gradesOf(old), gn = gradesOf(nw);
-  if (!go.length) return old === "kq" && lateOf(nw);
-  return gn.slice(0, go.length).join("/") === go.join("/");
 }
 function canEdit(d) {
   if (ARX.dateLocked(d)) return false;   // arxivdagi chorak (arxiv.js)
@@ -1407,9 +1371,8 @@ function putMark(c, si, date, nw, quiet) {
   if (old === nw) return false;
   const sw = sumOn(c, date);
   if (sw && gradesOf(nw).length && gradesOf(nw).join("/") !== gradesOf(old).join("/")) { if (!quiet || quiet === "batch") toast(`${fmt(date).slice(0, 5)} — ${sumTag(sw)} kuni: oddiy dars bahosi qo'yilmaydi, faqat yo'qlama. Ballni «Summativ tahlili» sahifasiga kiriting.`); return false; }
-  if (old && !isAdditive(old, nw) && isLocked()) { toast("🔒 Qo'yilgan baho himoyalangan. O'zgartirish uchun qulfni oching."); return false; }
   if (nw) s.marks[date] = nw; else delete s.marks[date];
-  log(c, s, date, old, nw); ARX.note(c, s, date, old, nw); if (!quiet || quiet === "batch") pushUndo([{kind: "mark", c, s, key: date, old, nw}]); touchLock(); save();
+  log(c, s, date, old, nw); ARX.note(c, s, date, old, nw); if (!quiet || quiet === "batch") pushUndo([{kind: "mark", c, s, key: date, old, nw}]); save();
   return true;
 }
 
@@ -1488,14 +1451,12 @@ function pickClass(i) { S.ci = i; S.sel = null; S.jq = ""; render(); }
 function renderNav() {
   const cur = S.page === "lesson" ? "journal" : S.page;
   const btns = NAV.map(([k, t]) => `<button class="nav ${cur === k ? "on" : ""}" data-go="${k}" title="${t}">${ICONS[k]}<span class="lbl">${t}</span></button>`).join("");
-  const lockTxt = !D.settings.protect.enabled ? "⚠ Himoya o'chiq" : isLocked() ? "🔒 Himoyalangan" : "🔓 Ochiq — qulflash";
   const hb = `<button class="nav hlp" data-help title="Shu sahifa bo'yicha qo'llanma">${ICONS.help}<span class="lbl">Yordam</span>${YNG.dot()}</button>`;
   // tartib va yashirilganlar — Sozlamalar → Dizayn → Tugmalar
   const one = Object.fromEntries(NAV.map(([k, t]) => [k, `<button class="nav ${cur === k ? "on" : ""}" data-go="${k}" title="${t}">${ICONS[k]}<span class="lbl">${t}</span></button>`]));
   const navs = DZN.navList().map((k) => k === "help" ? hb : one[k] || "").join("");
   $("#side").innerHTML = `<div class="logo"><b class="lg-ic"><img src="icon.svg" alt="" width="36" height="36"></b><span>Yo'qlama jurnali<small>web</small></span></div><button class="btn btn-sm cmdb" data-cmdk title="Qidirish va buyruqlar (Ctrl+K)">🔍<span class="lbl">Qidirish</span><kbd>Ctrl K</kbd></button>${navs}${sideView()}<div class="grow"></div>
-    ${sideMin() || RJM.simple() ? "" : RJM.seg()}<div class="sbot">${ALF.chip(sideMin())}<button class="btn btn-sm sidet" data-sidet title="${sideMin() ? "Yon panelni kengaytirish" : "Yon panelni kichraytirish"}" aria-label="${sideMin() ? "Yon panelni kengaytirish" : "Yon panelni kichraytirish"}">${sideMin() ? "»" : "« Yig'ish"}</button>
-    <button class="btn btn-sm" data-lock title="Qo'yilgan baholar himoyasi: ${lockTxt.slice(2)}">${sideMin() ? lockTxt.slice(0, 2) : lockTxt}</button></div>`;
+    ${sideMin() || RJM.simple() ? "" : RJM.seg()}<div class="sbot">${ALF.chip(sideMin())}<button class="btn btn-sm sidet" data-sidet title="${sideMin() ? "Yon panelni kengaytirish" : "Yon panelni kichraytirish"}" aria-label="${sideMin() ? "Yon panelni kengaytirish" : "Yon panelni kichraytirish"}">${sideMin() ? "»" : "« Yig'ish"}</button></div>`;
   $("#tabbar").innerHTML = navs; RJM.bindMode($("#side"));
   document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => {
     // «Jurnal» — faqat sinflar; guruhdan o'tilsa birinchi sinf ochiladi
@@ -1506,7 +1467,6 @@ function renderNav() {
   });
   document.querySelectorAll("[data-help]").forEach((b) => b.onclick = () => YNG.help(() => helpDialog()));
   document.querySelectorAll("[data-cmdk]").forEach((b) => b.onclick = () => cmdPalette());
-  const lb = $("[data-lock]"); if (lb) lb.onclick = toggleLock;
   document.querySelectorAll("[data-alf-chip]").forEach((b) => b.onclick = () => ALF.toggle());
   $("[data-sidet]").onclick = () => { D.web.sidemin = !D.web.sidemin; save(); render(); };
   $("#side").querySelectorAll("[data-ci]").forEach((b) => b.onclick = () => pickClass(+b.dataset.ci));
@@ -1591,7 +1551,7 @@ const HELP = [
     ["Yillik", "Chorak va yillik baholar shu yerda qo'yiladi. Tepada chorakni yoki «Yil»ni tanlang, ball yonidagi 5, 4, 3, 2 dan birini bosing (telefonda — o'quvchi qatorini) yoki tavsiyani hammaga birdan qo'ying. Yil oxiridagi imtihon — yuqoridagi «⋯»da. Hisobotlar va ota-ona havolasida ham shu baho chiqadi."],
     ["Kunlar", "«Chorak»dagi «Kunlar» tugmasi kunlik jadvalni ochadi: Kun / Hafta / Oy / Chorak. Kundalik baho va yo'qlama faqat ko'rinadi: ularni emaktab.uz'da o'zgartiring, keyin «Bugun»da «🔄 eMaktab'dan yangilash»ni bosing. Hali olinmagan darslar davomat foiziga kirmaydi."],
     ["«⋯» menyusi", "Tepadagi «⋯» tugmasida qo'shimcha amallar bo'limlarga ajratilgan, tepada qidiruv bor. Keraksizlarini Sozlamalar → Funksiyalar'dan yashirish mumkin."],
-    ["Himoya", "Qo'yilgan ball yoki chorak bahosini o'zgartirish uchun qulfni ochish kerak (yon paneldagi tugma). Parol Sozlamalar → Himoya'da."],
+    ["Xato qilsangiz", "Qo'yilgan chorak yoki yillik baho o'zgarsa, to'lov yoki sinf o'chirilsa, pastda «Qaytarish» tugmasi chiqadi. Eski qiymatlar Sozlamalar → Ma'lumotlar → O'zgarishlar tarixida, kechagi holat «Kunlik nusxalar»da."],
   ]],
   ["lesson", "▶ Darsni boshlash", [
     ["Uy vazifasi tekshiruvi", "Oldingi darsda uy vazifasi berilgan bo'lsa chiqadi. «UV» — bajardi yoki bajarmadi."],
@@ -1627,11 +1587,6 @@ function helpDialog(topic = helpTopic()) {
     m.querySelectorAll("[data-ht]").forEach((b) => b.onclick = () => { m.querySelectorAll("[data-ht]").forEach((x) => x.classList.toggle("on", x === b)); $("#hb", m).innerHTML = body(b.dataset.ht); });
     $("[data-x]", m).onclick = () => close();
   });
-}
-async function toggleLock() {
-  const p = D.settings.protect;
-  if (!p.enabled) { p.enabled = true; save(); unlockedUntil = 0; render(); return; }
-  if (isLocked()) await unlock(); else { unlockedUntil = 0; render(); toast("Qulflandi"); }
 }
 function applyTheme() {
   let dc = document.getElementById("design-css"); if (!dc) { dc = document.createElement("style"); dc.id = "design-css"; document.head.append(dc); }
@@ -2306,7 +2261,6 @@ function pageSettings(m) {
   m.querySelectorAll("[data-rkon]").forEach((b) => b.onclick = () => { const k = b.dataset.rkon; st.risk.on[k] = !st.risk.on[k]; save(); render(); });
   m.querySelectorAll("[data-rkpre]").forEach((b) => b.onclick = () => { const set = RISK_SETS[b.dataset.rkpre] || []; RISK_TYPES.forEach(([k]) => st.risk.on[k] = set.includes(k)); save(); render(); toast(`Xavf turlari: ${set.length} ta yoqildi`); });
   const fbm = $("#fbm", m); if (fbm) fbm.onchange = () => { st.fb_min = Math.max(1, +fbm.value || 4); save(); toast("Saqlandi"); };
-  const alm = $("#alm", m); if (alm) alm.onchange = () => { st.protect.auto_lock_min = Math.max(1, +alm.value); save(); };
 }
 async function settingsAction(a, i) {
   const st = D.settings;
@@ -2326,25 +2280,15 @@ async function settingsAction(a, i) {
   ]); }
   else if (a === "edit") editClass(i);
   else if (a === "del") {
-    const c = D.classes[i]; const n = c.students.reduce((x, s) => x + Object.keys(s.marks).length, 0);
-    if (n && isLocked() && !await unlock()) return;
-    if (await confirmBox("Sinfni olib tashlash", `«${label(c)}» sinfi olib tashlansinmi? ${c.students.length} o'quvchi va ${n} ta baho/yo'qlama o'chadi.`, "Olib tashlash")) {
+    const c = D.classes[i]; const all = c.students.concat(c.students_off || []), n = all.reduce((x, s) => x + nMarks(s), 0), np = all.reduce((x, s) => x + (s.pays || []).length, 0);
+    if (await confirmBox("Sinfni olib tashlash", `«${label(c)}» sinfi olib tashlansinmi? ${all.length} o'quvchi, ${n} ta baho, ball va yo'qlama${np ? `, ${np} ta to'lov` : ""} o'chadi.`, "Olib tashlash")) {
       if (n) { D.changelog = D.changelog || []; D.changelog.push({t: nowLocal(), cls: label(c), student: "(butun sinf)", date: "", old: `${n} ta belgi`, new: "", kind: "del_class"}); }
-      D.classes.splice(i, 1); S.ci = 0; save(); render();
+      await keepBefore(); D.classes = D.classes.filter((x) => x !== c); S.ci = 0; save(); render();
+      toast(`«${label(c)}» o'chirildi`, ["Qaytarish", () => { if (D.classes.includes(c)) return; D.classes.splice(Math.min(i, D.classes.length), 0, c); save(); render(); toast(`«${label(c)}» qaytarildi`); }]);
     }
   } else if (a === "genq") {
     let n = 0; for (let q = 1; q <= 4; q++) if (qRange(q)) n += genQuarter(q, D.classes.filter((c) => c.weekdays && c.weekdays.length));
     save(); toast(n ? `${n} ta dars sanasi qo'shildi` : "Yangi sana yo'q (dars kunlari yoki choraklar belgilanmagan bo'lishi mumkin)"); render();
-  } else if (a === "prot") { if (st.protect.enabled && isLocked() && !await unlock()) return; st.protect.enabled = !st.protect.enabled; save(); render(); }
-  else if (a === "pin") {
-    if (st.protect.pin) { const cur = await ask("Parol", "Joriy parol:", "", "password"); if (cur === null) return; if (!await checkPin(cur, st.protect.pin)) { toast("Joriy parol noto'g'ri"); return; } }
-    const p1 = await ask("Yangi parol", "Kamida 4 belgi. Unutsangiz, qulfni ochib bo'lmaydi:", "", "password"); if (p1 === null) return;
-    if (p1.length < 4) { toast("Parol kamida 4 belgidan iborat bo'lishi kerak"); return; }
-    const p2 = await ask("Yangi parol", "Parolni takrorlang:", "", "password"); if (p2 !== p1) { toast("Parollar mos kelmadi"); return; }
-    st.protect.pin = await makePin(p1); save(); render(); toast("Parol o'rnatildi");
-  } else if (a === "nopin") {
-    const cur = await ask("Parolni olib tashlash", "Joriy parol:", "", "password"); if (cur === null) return;
-    if (!await checkPin(cur, st.protect.pin)) { toast("Parol noto'g'ri"); return; } st.protect.pin = null; save(); render();
   } else if (a === "ktrw") { st.auto = Object.assign({}, st.auto, {ktr_works: !ktrWorksOn()}); save(); reflowAll(); save(); render(); }
   else if (a === "inst") { if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); } }
   else if (a === "xls") importExcel();
@@ -2378,7 +2322,9 @@ async function settingsAction(a, i) {
     });
   } else if (a === "wipe") {
     if (!await confirmBox("Hammasini o'chirish", "Shu brauzerdagi barcha sinflar, baholar va sozlamalar o'chadi. Oldin faylga saqlab olganingizga ishonch hosil qiling.", "O'chirish")) return;
+    await keepBefore(); const was = D;   // nusxa: Ma'lumotlar → Kunlik nusxalar
     D = migrate(normalize({})); save(); go("today");
+    if (was.classes.length) toast("Hammasi o'chirildi", ["Qaytarish", () => { if (D.classes.length) { toast("Yangi sinf qo'shilgan. Eski holat: Sozlamalar → Ma'lumotlar → Kunlik nusxalar"); return; } D = was; save(); render(); toast("Jurnal qaytarildi"); }]);
   }
 }
 function exportJson() {
@@ -2496,6 +2442,8 @@ async function renameStudent(ci, si) {
 /* ───────── o'quvchini faolsizlantirish: jurnal, hisobot va hisob-kitoblardan yashiriladi, ma'lumoti saqlanadi ─────────
    Faolsizlar c.students_off da turadi. */
 const nMarks = (s) => Object.keys(s.marks).length + Object.keys(s.scores || {}).length;
+// to'lov o'chirilishi va qaytarilishi ham «O'zgarishlar tarixi»ga yoziladi
+const payLog = (c, s, old, nw) => { const t = (p) => p ? `to'lov ${som(p.sum)}` : ""; (D.changelog = D.changelog || []).push({t: nowLocal(), cls: label(c), student: s.name, sid: s.id, date: (old || nw).d || "", old: t(old), new: t(nw), kind: old ? "pay_del" : "pay_back"}); };
 const offLog = (c, s, kind) => (D.changelog = D.changelog || []).push({t: nowLocal(), cls: label(c), student: s.name, date: "", old: kind === "off" ? "faol" : "faolsiz", new: kind === "off" ? "faolsiz" : "faol", kind: kind === "off" ? "deactivate" : "activate"});
 function deactivate(c, idx, join = false) {
   const items = idx.slice().sort((a, b) => a - b).map((i) => [i, c.students[i]]);
@@ -2570,7 +2518,6 @@ function studentsDialog(ci, hint = [], why = "") {
     mm.querySelectorAll("[data-on]").forEach((b) => b.onclick = async () => { const st = off[+b.dataset.on]; close(); activate(c, [st]); render(); const n = await askOthers(c, [st.name], true); toast(`«${st.name}» qayta faollashtirildi${n ? ` (yana ${n} ta fanda)` : ""}`); studentsDialog(ci); });
     mm.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
       const st = off[+b.dataset.del], n = nMarks(st); close();
-      if (n && isLocked() && !await unlock()) return;
       if (!await confirmBox("Butunlay o'chirish", `«${st.name}» butunlay o'chirilsinmi?${n ? `\nUning ${n} ta bahosi/yo'qlamasi ham o'chadi va qaytarib bo'lmaydi.` : ""}`, "O'chirish")) { studentsDialog(ci); return; }
       if (n) (D.changelog = D.changelog || []).push({t: nowLocal(), cls: label(c), student: st.name, date: "", old: `${n} ta belgi`, new: "", kind: "del_student"});
       c.students_off = c.students_off.filter((x) => x !== st); save(); render(); studentsDialog(ci);
@@ -2604,8 +2551,7 @@ async function undoLast() {
   if (batch[0].kind === "pay") {
     const {c, s, p, i} = batch[0];
     if (!D.classes.includes(c) || !c.students.includes(s)) { toast("Bu o'quvchi endi jurnalda yo'q — to'lov qaytarilmadi"); return; }
-    if (isLocked() && !await unlock()) { UNDO.push(batch); return; }
-    s.pays = s.pays || []; if (!s.pays.includes(p)) { s.pays.splice(Math.min(i, s.pays.length), 0, p); if (p.pk) s.pkBase = (s.pkBase || 0) + p.pk; }
+    s.pays = s.pays || []; if (!s.pays.includes(p)) { s.pays.splice(Math.min(i, s.pays.length), 0, p); payLog(c, s, "", p); }
     save(); render(); toast(`To'lov qaytarildi: ${s.name}, ${som(p.sum)}`); return;
   }
   const live = batch.filter((u) => D.classes.includes(u.c) && u.c.students.includes(u.s) &&
@@ -2613,8 +2559,6 @@ async function undoLast() {
   if (!live.length) { toast("Bu o'zgarish keyin yana o'zgargan — bekor qilinmadi"); return; }
   const arq = live.find((u) => u.kind === "mark" ? ARX.dateLocked(u.key, u.c) : ARX.scoreLocked(u.c, u.key));
   if (arq) { UNDO.push(batch); ARX.deny(arq.kind === "mark" ? quarterOf(arq.key) : ARX.scoreQ(arq.c, arq.key)); return; }
-  const prot = live.some((u) => { if (u.old === "") return false; if (u.kind !== "mark") return true; return !isAdditive(u.old, u.nw); });
-  if (prot && isLocked() && !await unlock()) { UNDO.push(batch); return; }
   for (const u of live) {
     const b = u.kind === "mark" ? u.s.marks : (u.s.scores = u.s.scores || {});
     if (u.old === "") delete b[u.key]; else b[u.key] = u.old;
@@ -2636,10 +2580,12 @@ async function putScore(c, s, key, nv, batch) {
   const sc = s.scores = s.scores || {}, old = sc[key] ?? "";
   if (old === nv) return true;
   if (ARX.scoreLocked(c, key)) { ARX.deny(ARX.scoreQ(c, key)); return false; }
-  if (old !== "" && isLocked() && !await unlock()) return false;
   if (nv === "") delete sc[key]; else sc[key] = nv;
   logScore(c, s, key, old, nv); ARX.noteScore(c, s, key, old, nv); (batch || []).push({kind: "score", c, s, key, old, nw: nv}); if (!batch) pushUndo([{kind: "score", c, s, key, old, nw: nv}]);
-  touchLock(); save(); return true;
+  save();
+  // qo'yilgan chorak, yillik yoki imtihon bahosi almashsa yoki olinsa — darrov qaytarish mumkin
+  if (!batch && old !== "" && (key === "exam" || key.startsWith("final:"))) toast(`${s.name}: ${fmtNum(old)} → ${nv === "" ? "baho olindi" : fmtNum(nv)}`, ["Qaytarish", undoLast]);
+  return true;
 }
 async function revertEntry(e) {
   const c = D.classes.find((x) => label(x) === e.cls) || (D.classes.filter((x) => x.name === e.cls).length === 1 ? D.classes.find((x) => x.name === e.cls) : null);
@@ -2652,12 +2598,11 @@ async function revertEntry(e) {
   const b = wid ? (s.scores = s.scores || {}) : s.marks, key = wid || e.date, cur = b[key] ?? "";
   if (cur !== (e.new ?? "")) { toast("Katakdagi qiymat keyin yana o'zgargan — qaytarib bo'lmaydi"); return false; }
   if (wid ? ARX.scoreLocked(c, wid) : ARX.dateLocked(e.date, c)) return ARX.deny(wid ? ARX.scoreQ(c, wid) : quarterOf(e.date));
-  if (isLocked() && !await unlock()) return false;
   if (e.old !== "") b[key] = e.old; else delete b[key];
   (D.changelog = D.changelog || []).push({t: nowLocal(), cls: label(c), student: s.name, sid: s.id, date: e.date, old: cur, new: e.old, kind: "revert", ...(wid ? {work: wid, wt: e.wt} : {})});
   save(); toast("Baho qaytarildi"); return true;
 }
-const shownVal = (e, v) => e.work ? fmtNum(v) : /activate/.test(e.kind) ? v : (displayMark(v) || v);
+const shownVal = (e, v) => e.work ? fmtNum(v) : /activate|^pay_/.test(e.kind) ? v : (displayMark(v) || v);
 
 /* ───────── jurnal bo'limlari: kundalik / BSB-CHSB / yillik ───────── */
 function jpSeg() {
@@ -3587,7 +3532,6 @@ function rollover() {
       const clash = items.find((x) => x.nw && D.classes.some((c) => !rolled.has(c) && clsKey(c.name) === clsKey(x.nw) && clsKey(c.subject) === clsKey(x.c.subject)));
       if (clash) { toast(`«${clash.nw}» nomli jurnal allaqachon bor`); return; }
       const resetQ = $("#rq", mm).checked; close();
-      if (isLocked() && !await unlock()) return;
       const lbl = (() => { const y = new Date().getFullYear(); return new Date().getMonth() >= 8 ? `${y}-${y + 1}` : `${y - 1}-${y}`; })();
       D.web.exported = new Date().toISOString(); download(`journal_arxiv_${lbl}_${todayIso()}.json`, JSON.stringify(D, null, 1));
       const created = items.filter((x) => x.nw).map((x) => normalize({classes: [{name: x.nw, subject: x.c.subject, weekdays: (x.c.weekdays || []).slice(), has_exam: !!x.c.has_exam,
@@ -4116,7 +4060,6 @@ if (document.getElementById("app")) {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") navSave(); }); emkReady(); idbBoot().then(() => { RJM.booted(); TMA.boot().then(() => KUN.tick()); remSchedule(); });
   setInterval(() => KUN.tick(), 60000);   // kunlik hisobot: darslar tugagach Telegram'ga (kunlik.js)
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") KUN.tick(); });
-  setInterval(() => { if (S.page === "journal" && isLocked() !== $("[data-lock]")?.textContent.includes("🔒")) renderNav(); }, 30000);
 }
 </script>
 </body>

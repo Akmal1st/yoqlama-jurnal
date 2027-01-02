@@ -1,8 +1,8 @@
 /* Tugagan chorakni arxivlash va qulflash — tasdiqlangan maket v1 (Akmal, 2026-11-04: «Joriy et»).
    Chorak tugagach «tuzatish muddati» (standart 3 kun) o'tsa, chorak o'zi arxivlanadi: o'sha chorak sanalaridagi kundalik baho va
    yo'qlama, mezon ballari, BSB/CHSB ballari, chorak bahosi, mavzu/uy vazifasi o'zgarmaydi, eMaktab importi ham ularga tegmaydi.
-   Xato bo'lsa — «Vaqtincha ochish» (sabab, muddat, Himoya paroli); muddat tugagach o'zi qulflanadi, o'zgarishlar arxiv tarixiga yoziladi.
-   Ma'lumot: D.web.arx = {auto, grace (0|3|7), ask, q: {1: {r: [boshi, oxiri], at, by: "auto"|"hand", snap: [...]}}, log: [{t, q, x}], off: ["boshi|oxiri"]}.
+   Xato bo'lsa — «Vaqtincha ochish» (sabab, muddat); muddat tugagach o'zi qulflanadi, o'zgarishlar arxiv tarixiga yoziladi.
+   Ma'lumot: D.web.arx = {auto, grace (0|3|7), q: {1: {r: [boshi, oxiri], at, by: "auto"|"hand", snap: [...]}}, log: [{t, q, x}], off: ["boshi|oxiri"]}.
    Arxiv yozuvi chorak sanalariga bog'langan (r): sanalar o'zgarsa yoki yangi o'quv yili kiritilsa — eski yozuv amal qilmaydi.
    Vaqtincha ochish faqat xotirada (sahifa qayta ochilsa — yana qulf). Asosiy skriptdan oldin ulanadi. */
 const ARX = (() => {
@@ -17,7 +17,7 @@ const ARX = (() => {
     const a = D.web.arx = raw() || {};
     if (typeof a.auto !== "boolean") a.auto = true;
     if (!GRACE.includes(a.grace)) a.grace = 3;
-    if (typeof a.ask !== "boolean") a.ask = true;
+    delete a.ask;   // parol olib tashlangan (v296)
     if (!a.q || typeof a.q !== "object" || Array.isArray(a.q)) a.q = {};
     for (const k of Object.keys(a.q)) { const e = a.q[k]; if (!/^[1-4]$/.test(k) || !e || !Array.isArray(e.r) || e.r.length !== 2 || !e.r.every((x) => /^\d{4}-\d\d-\d\d$/.test(String(x)))) delete a.q[k]; else if (!Array.isArray(e.snap)) e.snap = []; }
     if (!Array.isArray(a.log)) a.log = []; a.log = a.log.filter((x) => x && typeof x === "object").slice(-300);
@@ -88,23 +88,18 @@ const ARX = (() => {
 
   /* ───────── vaqtincha ochish ───────── */
   function openDialog(q) {
-    const a = cfg(), p = D.settings.protect, needPin = a.ask && !!p.pin;
     let why = 0, dur = 1;
     const opts = (L, cur, at) => L.map((x, i) => `<button type="button" class="${i === cur ? "on" : ""}" data-${at}="${i}">${Array.isArray(x) ? x[1] : x}</button>`).join("");
     modal(`<div class="ax-dlg"><h2>🔓 ${q}-chorakni vaqtincha ochish</h2>
       <p class="muted">Arxivlangan chorak baholarini o'zgartirishga ruxsat beriladi. Muddat tugagach o'zi yana qulflanadi.</p>
       <div class="ax-fld"><b>Sabab</b><div class="ax-opts" id="axw">${opts(WHY, why, "axw")}</div></div>
       <div class="ax-fld"><b>Qancha vaqtga</b><div class="ax-opts" id="axd">${opts(DUR, dur, "axd")}</div></div>
-      ${needPin ? `<label class="ax-fld"><b>Parol (Sozlamalar → Himoya)</b><input type="password" id="axpin" class="form-control" autocomplete="off" inputmode="numeric"></label>`
-        : a.ask ? `<p class="muted ax-sm">Himoya paroli o'rnatilmagan — chorak parolsiz ochiladi.</p>` : ""}
       <p class="muted ax-sm">✎ Har bir o'zgarish «O'zgarishlar tarixi»ga va chorak arxiviga yoziladi.</p>
       <div class="hrow"><span class="sp"></span><button class="btn" data-x>Bekor qilish</button><button class="btn btn-primary" data-ok>🔓 Ochish</button></div></div>`, (m, close) => {
       const pick = (sel, at, set) => m.querySelectorAll(`[data-${at}]`).forEach((b) => b.onclick = () => { set(+b.dataset[at]); m.querySelectorAll(`${sel} button`).forEach((x) => x.classList.toggle("on", x === b)); });
       pick("#axw", "axw", (v) => why = v); pick("#axd", "axd", (v) => dur = v);
       $("[data-x]", m).onclick = () => close();
-      const pin = $("#axpin", m); if (pin) { pin.focus(); pin.onkeydown = (e) => { if (e.key === "Enter") $("[data-ok]", m).click(); }; }
       $("[data-ok]", m).onclick = async () => {
-        if (needPin) { if (!await checkPin(pin.value, p.pin)) { toast("Parol noto'g'ri"); pin.select(); return; } unlockedUntil = Math.max(unlockedUntil, Date.now() + (p.auto_lock_min || 10) * 60000); }
         const n = new Date(), mins = DUR[dur][0], end = new Date(n); end.setHours(23, 59, 59, 0);
         OPEN = {q, until: mins ? n.getTime() + mins * 60000 : end.getTime(), why: WHY[why]};
         addLog(q, `Vaqtincha ochildi · ${WHY[why].toLowerCase()} · ${DUR[dur][1].toLowerCase()}`); save();
@@ -263,7 +258,6 @@ const ARX = (() => {
     if (d.axoff) {
       const q = +d.axoff, r = qRange(q);
       if (!await confirmBox("Arxivdan chiqarish", `${q}-chorak butunlay ochiladi: baholarni yana o'zgartirish mumkin bo'ladi va u avtomatik qayta qulflanmaydi. Keyin «Hozir arxivlash» bilan qayta arxivlash mumkin.`, "Arxivdan chiqarish")) return;
-      if (D.settings.protect.enabled && cfg().ask && isLocked() && !await unlock()) return;
       const a = cfg(); delete a.q[q]; if (r && !a.off.includes(key(r))) a.off.push(key(r)); if (OPEN && OPEN.q === q) OPEN = null;
       addLog(q, "Arxivdan butunlay chiqarildi"); save(); render(); toast(`${q}-chorak arxivdan chiqarildi`); return;
     }
