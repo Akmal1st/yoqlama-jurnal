@@ -637,6 +637,7 @@ const LYH = (() => {
           ${r.k !== "sn" ? `<span class="ly-edh">${esc(critHint(autoCrit(r)))}</span>` : ""}</div>`).join("")}
         <button type="button" class="btn btn-sm" data-ly="oadd" style="align-self:flex-start" ${own.length >= 30 ? "disabled" : ""}>${bi("plus-lg")} Mezon qo'shish</button></div>` : ""}
       ${changing && scored ? `<div class="ly-warn">${bi("exclamation-triangle")} Bu ishga ball qo'yilgan. Shablon almashtirilsa, mezon ballari o'chadi («Chorak»dagi jami ball qoladi; ↶ bilan qaytarish mumkin).</div>` : ""}
+      ${isNew ? SMO.limit(c, "loyiha", T.date, T.sel === "own" ? T.max : sel ? sel.max : 0) : ""}
       <div class="hrow"><span class="sp"></span><button type="button" class="btn" data-ly="close">Bekor qilish</button><button type="button" class="btn btn-primary ${changing && scored ? "ly-dng" : ""}" data-ly="apply" ${T.sel === "own" && osum !== T.max ? "disabled" : ""}>${isNew ? "Yaratish" : changing && scored ? "Almashtirish" : "Qo'llash"}</button></div>`;
   }
   // «＋ Yangi» (summativ.js shu yerga yo'naltiradi)
@@ -819,7 +820,7 @@ const LYH = (() => {
     else if (a === "om") { S.lyd.own[+el.dataset.i].m = Math.max(0.5, Math.round((parseFloat(String(el.value).replace(",", ".")) || 1) * 2) / 2); drawDlg(); }
     else if (a === "ok") { S.lyd.own[+el.dataset.i].k = el.value; drawDlg(); }
     else if (a === "txnear") { S.lyd.near = el.checked; drawDlg(); }
-    else if (a === "nd") S.lyd.date = el.value;
+    else if (a === "nd") { S.lyd.date = el.value; drawDlg(); }
     else if (a === "note") { savedAt = new Date(); save(); redraw(); }
     else if (a === "snv" && X) { const c = X.crit[+el.dataset.c], v = parseFloat(String(el.value).replace(",", ".")); setCell(X, i, +el.dataset.c, isFinite(v) ? nearest(optsOf(c), Math.max(0, Math.min(c.m, v))) : null, "", !!el.closest("#ly-ov")); }
   });

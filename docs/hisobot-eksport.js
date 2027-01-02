@@ -26,6 +26,7 @@ const HEX = (() => {
     if (!L.some(([v]) => v === cur)) L.push([cur, {cur: "Joriy oy", month: "Shu oy", week: "Shu hafta", all: "Butun yil"}[cur] || "Davr"]);
     return {L, v: cur};
   }
+  const gst = (r) => qGrade(r) + (qTav(r) ? "*" : "");   // * — tavsiya, hali qo'yilmagan
   const perName = (per) => /^q\d$/.test(per) ? `${per[1]}-chorak` : {cur: "Joriy oy", month: "Shu oy", week: "Shu hafta", all: "Butun yil"}[per] || "Davr";
   function rangeOf(o) { const [lo, hi] = repRange(o.per); return {lo, hi, rq: /^q\d$/.test(o.per) ? +o.per[1] : null, per: perName(o.per)}; }
 
@@ -36,12 +37,12 @@ const HEX = (() => {
     const at = rows.filter((r) => r.att !== null), att = at.length ? at.reduce((a, r) => a + r.att, 0) / at.length : null, risk = rows.filter((r) => r.risk);
     const L = rows.map((r, i) => ({r, i})); if (o.ord === "g") L.sort((a, b) => (b.r.avg ?? -1) - (a.r.avg ?? -1));
     const T = (k) => rows.reduce((a, r) => a + r[k], 0);
-    const qg = (r) => r.q ? (r.q.complete ? {v: r.q.grade, b: 1, c: r.q.grade === 2 ? "g2" : r.q.grade === 5 ? "g5" : ""} : {v: "to'liq emas", c: "mut"}) : "—";
+    const qg = (r) => r.q ? (qGrade(r.q) !== null ? {v: gst(r.q), n: qGrade(r.q), b: 1, c: qGrade(r.q) === 2 ? "g2" : qGrade(r.q) === 5 ? "g5" : ""} : {v: "to'liq emas", c: "mut"}) : "—";
     const body = L.map(({r, i}, k) => { const tg = whyTags(r);
       return Object.assign([o.ord === "g" ? k + 1 : i + 1, r.name, r.avg === null ? "—" : {v: f2(r.avg), n: r.avg, pill: 1, c: pc10(r.avg)}, r.n, r.att === null ? "—" : {v: p1(r.att), n: r.att, bar: r.att, lo: r.att < t0, mid: r.att < 90},
         r.s || "·", r.dq || "·", r.k || "·", r.kq || "·", r.ch || "·", qg(r), tg.length ? {tags: tg.slice(0, 2).concat(tg.length > 2 ? [["+" + (tg.length - 2), ""]] : []), n: r.why.join("; ")} : ""], {risk: r.risk}); });
-    const Q = rows.filter((r) => r.q && r.q.complete);
-    body.push(Object.assign(["", "Sinf bo'yicha", {v: f2(avg), n: avg}, nG, {v: p1(att), n: att}, T("s"), T("dq"), T("k"), T("kq"), T("ch"), Q.length ? {v: f2(avgOf(Q.map((r) => r.q.grade))), n: avgOf(Q.map((r) => r.q.grade))} : "", {v: `${risk.length} o'quvchi xavf ostida`, b: 1}], {tot: 1}));
+    const Q = rows.map((r) => qGrade(r.q)).filter((g) => g !== null);
+    body.push(Object.assign(["", "Sinf bo'yicha", {v: f2(avg), n: avg}, nG, {v: p1(att), n: att}, T("s"), T("dq"), T("k"), T("kq"), T("ch"), Q.length ? {v: f2(avgOf(Q)), n: avgOf(Q)} : "", {v: `${risk.length} o'quvchi xavf ostida`, b: 1}], {tot: 1}));
     const bands = ranges().slice().reverse().slice(0, 4).map((b, i, a) => { const hi2 = i ? a[i - 1].min : 11; return [b.name || `${b.min}+`, gr.filter((r) => r.avg >= b.min && r.avg < hi2).length, ["c5", "c4", "c3", "c2"][i]]; });
     const ab = rows.filter((r) => r.absent).sort((a, b) => b.absent - a.absent).slice(0, 3);
     return {who: label(c), doc: "Sinf hisoboti", period: per, title: `Sinf hisoboti · ${label(c)}`, sub: `${per} · ${fmt(lo)} – ${fmt(hi)} · ${lessons} dars kuni`,
@@ -50,7 +51,7 @@ const HEX = (() => {
           {k: "dist", t: "Davomat taqsimoti", nonum: 1, parts: [["90%+", at.filter((r) => r.att >= 90).length, "c5"], [`${t0}–89%`, at.filter((r) => r.att >= t0 && r.att < 90).length, "c3"], [`${t0}% dan past`, at.filter((r) => r.att < t0).length, "c2"]]},
           o.ch.risk ? {k: "note", tone: risk.length ? "bad" : "ok", t: "Diqqat", text: risk.length ? `${ab.length ? `Ko'p qoldirgan: ${ab.map((r) => `<b>${esc(r.name.split(" ")[0])} ${r.absent}</b>`).join(" · ")}<br>` : ""}Xavf ostida: <b>${risk.length} o'quvchi</b>` : "Xavf ostida o'quvchi yo'q."} : null)],
       cols: [{h: "№", w: 4}, {h: "O'quvchi", w: 23, a: "l", xw: 30}, {h: "O'rtacha", w: 8}, {h: "Baho", w: 5, xh: "Baholar soni"}, {h: "Davomat", w: 13, xh: "Davomat %"}, {h: "S", w: 4}, {h: "DQ", w: 4}, {h: "K", w: 4}, {h: "KQ", w: 4}, {h: "CH", w: 4}, {h: "Chorak", w: 7, xh: "Chorak bahosi"}, {h: "Izoh", w: 20, a: "l", xw: 50}], rows: body,
-      leg: o.ch.leg ? `S — sababsiz, DQ — sababli, K — kasal, KQ — kech qoldi, CH — chet elda (davomatga kirmaydi). «Baho» — shu davrdagi baholar soni. Chap qizil chiziq — xavf ostida. Baho: 8 va undan yuqori — yaxshi · 5 dan 8 gacha — o'rta · 5 dan past — past.` : "",
+      leg: o.ch.leg ? `S — sababsiz, DQ — sababli, K — kasal, KQ — kech qoldi, CH — chet elda (davomatga kirmaydi). «Baho» — shu davrdagi baholar soni.${rows.some((r) => qTav(r.q)) ? " Chorak: * — tavsiya, hali qo'yilmagan." : ""} Chap qizil chiziq — xavf ostida. Baho: 8 va undan yuqori — yaxshi · 5 dan 8 gacha — o'rta · 5 dan past — past.` : "",
       cap: `📋 Sinf hisoboti\n${label(c)} · ${per}\nO'rtacha: ${f2(avg)} · Davomat: ${p1(att)} · Xavf ostida: ${risk.length}/${N}`};
   }
 
@@ -111,20 +112,20 @@ const HEX = (() => {
     const L = rows.map((x, i) => ({...x, i})); if (o.ord === "g") L.sort((a, b) => (b.r.complete ? b.r.total : -1) - (a.r.complete ? a.r.total : -1));
     const sc = (s, w) => { const v = (s.scores || {})[w.id]; return isNum(v) ? {v: fmtNum(v), n: v} : {v: "—", c: "g2"}; };
     const body = L.map(({s, r: q2, i}, k) => [o.ord === "g" ? k + 1 : i + 1, s.name, ...W.map((x) => sc(s, x.w)), {v: fmtNum(q2.bsb), n: q2.bsb}, {v: fmtNum(q2.chsb), n: q2.chsb}, q2.fb, q2.complete ? {v: fmtNum(+q2.total.toFixed(1)), n: q2.total, b: 1} : {v: "—", b: 1},
-      q2.complete ? {v: q2.grade, n: q2.grade, pill: 1, c: q2.grade === 5 ? "p-g" : q2.grade === 2 ? "p-r" : ""} : {tags: [["to'liq emas", ""]]}]);
+      qGrade(q2) !== null ? {v: gst(q2), n: qGrade(q2), pill: 1, c: qGrade(q2) === 5 ? "p-g" : qGrade(q2) === 2 ? "p-r" : ""} : {tags: [["to'liq emas", ""]]}]);
     const av = (fn) => { const v = rows.map(fn).filter(isNum); return v.length ? avgOf(v) : null; };
-    const done = rows.filter((x) => x.r.complete);
+    const done = rows.filter((x) => x.r.complete), gs = rows.map((x) => qGrade(x.r)).filter((g) => g !== null);
     body.push(Object.assign(["", "O'rtacha", ...W.map((x) => ({v: f1(x.avg), n: x.avg})), {v: f1(av((x) => x.r.bsb)), n: av((x) => x.r.bsb)}, {v: f1(av((x) => x.r.chsb)), n: av((x) => x.r.chsb)}, {v: f1(av((x) => x.r.fb)), n: av((x) => x.r.fb)},
-      {v: f1(avgOf(done.map((x) => x.r.total))), n: avgOf(done.map((x) => x.r.total))}, done.length ? {v: f2(avgOf(done.map((x) => x.r.grade))), n: avgOf(done.map((x) => x.r.grade))} : ""], {tot: 1}));
+      {v: f1(avgOf(done.map((x) => x.r.total))), n: avgOf(done.map((x) => x.r.total))}, gs.length ? {v: f2(avgOf(gs)), n: avgOf(gs)} : ""], {tot: 1}));
     const card = (x) => ({k: "dist", t: `${esc(wTag(x.w))} <small>· ${fmtNum(x.mx)} ball</small>`, sub: `Topshirdi <b class="${x.n < N ? "o" : ""}">${x.n} / ${N}</b> · o'rtacha ${f1(x.avg)} ball${x.n ? ` · ${fmtNum(x.lo)}–${fmtNum(x.hi)}` : ""}`, parts: [["86–100%", x.band[0], "c5"], ["66–85%", x.band[1], "c4"], ["30–65%", x.band[2], "c3"], ["30% dan past", x.band[3], "c2"]]});
     const cards = []; for (let i = 0; i < W.length; i += 3) cards.push(R(104, ...W.slice(i, i + 3).map(card)));
     const ww = Math.max(6, Math.min(9, Math.floor(36 / W.length))), bpw = bp.length > 5 ? 9 : 7, nameW = 100 - 4 - W.length * ww - bpw - 7 - 6 - 8 - 11;   // «BSB + Loyiha» sarlavhasi kengroq
     return {...base, title: `BSB va CHSB · ${label(c)}`, sub: `${per} · ${fmt(r[0])} – ${fmt(r[1])} · ${bp} (50) + CHSB (40) + kundalik baholar FB (10) = 100`,
-      pre: [K([[[["bsb", "BSB"], ["loyiha", "Loyiha"], ["chsb", "CHSB"]].filter(([t]) => t !== "loyiha" || nT(t)).map(([t, n]) => `${nT(t)} ${n}`).join(" · "), "Ishlar"], [S0.sub === null ? "—" : Math.round(S0.sub) + "%", "Topshirish"], [S0.pct === null ? "—" : Math.round(S0.pct) + "%", "O'rtacha natija", ql ? `sifat ${Math.round(ql.q)}% · o'zl. ${Math.round(ql.u)}%` : ""], [S0.done, "Chorak bahosi", `${N - S0.done} tasida ball yetmaydi`, "", N]]),
+      pre: [K([[[["bsb", "BSB"], ["loyiha", "Loyiha"], ["chsb", "CHSB"]].filter(([t]) => t !== "loyiha" || nT(t)).map(([t, n]) => `${nT(t)} ${n}`).join(" · "), "Ishlar"], [S0.sub === null ? "—" : Math.round(S0.sub) + "%", "Topshirish"], [S0.pct === null ? "—" : Math.round(S0.pct) + "%", "O'rtacha natija", ql ? `sifat ${Math.round(ql.q)}% · o'zl. ${ql.u === null ? "—" : Math.round(ql.u) + "%"}` : ""], [S0.set, "Chorak bahosi", [S0.tav ? `${S0.tav} ta tavsiya` : "", S0.lack ? `${S0.lack} tasida ball yetmaydi` : ""].filter(Boolean).join(" · "), "", N]]),
         SEC("Ishlar bo'yicha"), ...cards],
       cols: [{h: "№", w: 4}, {h: "O'quvchi", w: nameW, a: "l", xw: 28}, ...W.map((x) => ({h: `${esc(wTag(x.w).replace(/ (\S+)$/, ""))}<small>${wTag(x.w).split(" ").pop()} · ${fmtNum(x.mx)}</small>`, w: ww, xh: `${wTag(x.w)} /${fmtNum(x.mx)}`})), {h: bp.includes("+") ? "BSB<small>+ Loyiha · /50</small>" : `${esc(bp)}<small>/50</small>`, w: bpw, xh: `${bp} /50`}, {h: "CHSB<small>/40</small>", w: 7, xh: "CHSB /40"}, {h: "FB<small>/10</small>", w: 6, xh: "FB /10"}, {h: "JAMI<small>/100</small>", w: 8, xh: "Jami /100"}, {h: "BAHO", w: 11, xh: "Baho"}], rows: body,
-      leg: o.ch.leg ? `${bp} — bo'lim summativlari${nT("loyiha") ? " va loyiha ishi" : ""} (50), CHSB — chorak summativi (40), FB — kundalik baholar o'rtachasi (10). Chorak bahosi: jami 86 va yuqori — 5 · 66–85 — 4 · 30–65 — 3 · 30 dan past — 2. «—» — ball qo'yilmagan.` : "",
-      cap: `🧮 BSB va CHSB\n${label(c)} · ${per}\nO'rtacha natija: ${S0.pct === null ? "—" : Math.round(S0.pct) + "%"} · Chorak bahosi: ${S0.done}/${N}`};
+      leg: o.ch.leg ? `${bp} — bo'lim summativlari${nT("loyiha") ? " va loyiha ishi" : ""} (50), CHSB — chorak summativi (40), FB — kundalik baholar o'rtachasi (10). Chorak bahosi: jami 86 va yuqori — 5 · 66–85 — 4 · 30–65 — 3 · 30 dan past — 2. «—» — ball qo'yilmagan.${S0.tav ? " * — tavsiya, hali qo'yilmagan." : ""}` : "",
+      cap: `🧮 BSB va CHSB\n${label(c)} · ${per}\nO'rtacha natija: ${S0.pct === null ? "—" : Math.round(S0.pct) + "%"} · Chorak bahosi: ${S0.set}/${N}`};
   }
 
   /* ───────── Chorakka tayyorlik ───────── */
@@ -192,9 +193,9 @@ const HEX = (() => {
           const why = debts.length ? r.why.filter((_, k) => r.kinds[k] !== "work") : r.why;
           const nt = [why.join("; "), debts.length ? "Qayta topshirish kerak: " + debts.map((d) => d.what).join("; ") : ""].filter(Boolean).join(". ");
           const ab = Object.entries(s.marks).filter(([d, m]) => lo <= d && d <= hi && !isNoLesson(c, d) && ["s", "dq", "k"].includes(attPart(m))).sort().map(([d, m]) => [d5(d), CODES[attPart(m)]]);
-          const qg = rq && r.q && r.q.complete ? r.q.grade : null;
+          const qg = rq ? qGrade(r.q) : null;
           return `<div class="pg-par" style="height:${half - 10}px">
-            <div class="pp-h"><div><b>${esc(s.name)}</b><span>${esc(label(c))} · ${fmt(lo)} – ${fmt(hi)}</span>${o2.ch.sch && H.school ? `<small>${esc(H.school)}</small>` : ""}</div>${rq ? `<div class="pp-q"><span>${rq}-chorak bahosi</span><b class="${qg === 5 ? "g5" : qg === 2 ? "g2" : ""}">${qg ?? "—"}</b><small>${r.q ? (r.q.complete ? `jami ${fmtNum(+r.q.total.toFixed(1))} ball` : "ball yetmaydi") : ""}</small></div>` : ""}</div>
+            <div class="pp-h"><div><b>${esc(s.name)}</b><span>${esc(label(c))} · ${fmt(lo)} – ${fmt(hi)}</span>${o2.ch.sch && H.school ? `<small>${esc(H.school)}</small>` : ""}</div>${rq ? `<div class="pp-q"><span>${rq}-chorak bahosi</span><b class="${qg === 5 ? "g5" : qg === 2 ? "g2" : ""}">${qg ?? "—"}</b><small>${r.q ? (qTav(r.q) ? "tavsiya · " : "") + (r.q.complete ? `jami ${fmtNum(+r.q.total.toFixed(1))} ball` : "ball yetmaydi") : ""}</small></div>` : ""}</div>
             <div class="pg-kpi" style="grid-template-columns:repeat(4,1fr)"><div><span>O'rtacha baho</span><b><i class="pl ${pc10(r.avg)}">${f2(r.avg)}</i></b><small>sinfda ${f2(cAvg)}</small></div><div><span>Baholar</span><b>${r.n}</b><small>shu davrda</small></div><div><span>Davomat</span><b class="${r.att !== null && r.att < thr() ? "r" : ""}">${r.att === null ? "—" : Math.round(r.att) + "%"}</b><small>sinfda ${cAtt === null ? "—" : Math.round(cAtt) + "%"}</small></div><div><span>Qoldirgan</span><b class="${r.s ? "r" : ""}">${r.absent}</b><small>${[["sababsiz", "s"], ["sababli", "dq"], ["kasal", "k"]].filter(([, k]) => r[k]).map(([t, k]) => `${t} ${r[k]}`).join(", ") || "hamma darsda"}</small></div></div>
             <div class="pp-g"><span>Baholar:</span>${ds.length ? ds.map((d) => { const g = gradesOf(s.marks[d]); return `<i class="${Math.max(...g) >= 8 ? "g5" : Math.min(...g) < 5 ? "g2" : ""}">${g.join("/")}<small>${d5(d)}</small></i>`; }).join("") : "<em>yo'q</em>"}</div>
             ${ws.length ? `<div class="pp-w"><span>BSB / CHSB:</span>${ws.map((w) => { const v = (s.scores || {})[w.id]; return `<em class="${!isNum(v) || v / w.max < .3 ? "r" : ""}">${esc(wTag(w))} — <b>${isNum(v) ? `${fmtNum(v)} / ${fmtNum(w.max)}` : "topshirmagan"}</b></em>`; }).join("")}</div>` : ""}

@@ -100,9 +100,9 @@ const BEX = (() => {
     const X = BXP.data(c, B), lo = X.kind === "Loyiha ishi";
     const F = {key: "bsb", t: `${X.kind} tahlili`, ic: "bar-chart-line",
       docs: [{id: "an", t: "Tahlil hisoboti", s: "ko'rsatkichlar, savollar, xulosa, natijalar", oris: ["p", "l"], ori: "p", ord: 1, xl: 1},
-        {id: "form", t: "Rasmiy shakl", s: "natijalar jadvali — MB uchun", oris: ["p", "l"], ori: X.an.qmax.length > 12 ? "l" : "p", ord: 1, xl: 1}],
+        {id: "form", t: "Rasmiy shakl", s: "natijalar jadvali — MB uchun", oris: ["p", "l"], ori: X.an.qmax.length > 12 ? "l" : "p", ord: 1, xl: 1}].filter((d) => !B.one || d.id === "form"),   // faqat jami ball — savollar tahlili yo'q
       chips: [["kpi", "Ko'rsatkichlar", 1], ["chart", "Savollar grafigi", 1, "an"], ["qtab", "Savollar jadvali", 1, "an"], ["rec", "Xulosa", 1, "an"], ["stu", "O'quvchilar natijalari", 1, "an"],
-        ["sum", "O'rtacha qatorlar", 1, "form"], ["dist", "Baholar taqsimoti", 1, "form"], ["leg", "Izoh", 1]],
+        ["sum", "O'rtacha qatorlar", 1, "form"], ["dist", "Baholar taqsimoti", 1, "form"], ["leg", "Izoh", 1]].filter((x) => !B.one || x[3] !== "an"),
       spec: (o) => spec(o, X), q: () => X.q || null};
     if (lo) F.ic = "kanban";
     return EXP.open(F);

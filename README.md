@@ -38,3 +38,13 @@ Hisob-kitob qoidasi **ataylab** o'zgartirilsa:
 ## Web ilovani yangilash
 
 `docs/index.html` faylini o'zgartirgandan keyin `docs/sw.js` ichidagi `VERSION` qiymatini oshiring. Shunda o'rnatilgan ilovalar yangi versiyani oladi.
+
+## Kod xaritasi
+
+`tools/graf.mjs` funksiyalar orasidagi bog'lanishni ko'rsatadi (`index.html` ichidagi skript bilan birga, `npm ci` kerak):
+
+```
+node tools/graf.mjs tasir quarterResult   # o'zgarsa, nimaga tegadi va qaysi testlar tekshiradi
+node tools/graf.mjs diff                  # shu tarmoqdagi o'zgarishlar ta'siri
+node tools/graf.mjs olik                  # endi kerak bo'lmagan kod
+```

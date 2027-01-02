@@ -57,10 +57,10 @@ footer{font-size:13px;color:var(--muted);text-align:center}
   const ru = P.l === "ru";
   document.documentElement.lang = ru ? "ru" : "uz";
   const T = ru ? {title: "Результаты ученика", avg: "Средний балл", att: "Посещаемость", n: "Оценок", ab: "Пропущено", marks: "Оценки и посещаемость", none: "За этот период отметок нет.",
-      works: "Суммативные работы (БСБ / ЧСБ)", work: "Работа", date: "Дата", score: "Балл", notyet: "не сдано", q: "Оценка за четверть", pts: "балл", hw: "Домашнее задание", teacher: "Учитель",
+      works: "Суммативные работы (БСБ / ЧСБ)", work: "Работа", date: "Дата", score: "Балл", notyet: "не сдано", q: "Оценка за четверть", qv: "предварительно", pts: "балл", hw: "Домашнее задание", teacher: "Учитель",
       per: "Период", qn: "-четверть", gen: "Данные на", priv: "Данные хранятся только в этой ссылке и никуда не отправляются.", s: "без ув. причины", dq: "по ув. причине", k: "болезнь", kq: "опоздание", ch: "освобождён"}
     : {title: "O'quvchi natijasi", avg: "O'rtacha baho", att: "Davomat", n: "Baholar", ab: "Qoldirgan", marks: "Baholar va davomat", none: "Bu davrda belgi yo'q.",
-      works: "Summativ ishlar (BSB / CHSB)", work: "Ish", date: "Sana", score: "Ball", notyet: "topshirmagan", q: "Chorak bahosi", pts: "ball", hw: "Uy vazifasi", teacher: "O'qituvchi",
+      works: "Summativ ishlar (BSB / CHSB)", work: "Ish", date: "Sana", score: "Ball", notyet: "topshirmagan", q: "Chorak bahosi", qv: "taxminiy", pts: "ball", hw: "Uy vazifasi", teacher: "O'qituvchi",
       per: "Davr", qn: "-chorak", gen: "Ma'lumot holati", priv: "Ma'lumot faqat shu havolaning o'zida — hech qayerga yuborilmaydi.", s: "sababsiz", dq: "sababli", k: "kasal", kq: "kech qoldi", ch: "ozod"};
   const fmt = (d) => d ? `${d.slice(8)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : "";
   const y = (P.lo || "").slice(0, 4), full = (md) => (md >= (P.lo || "").slice(5) ? y : String(+y + 1)) + "-" + md;
@@ -89,7 +89,7 @@ footer{font-size:13px;color:var(--muted);text-align:center}
       <div class="tile"><span>${T.n}</span><b>${(P.m || []).reduce((s, [, m]) => s + grades(m).length, 0)}</b></div>
       <div class="tile"><span>${T.ab}</span><b>${abN}</b></div></div>
     ${abN || ab[3] ? `<div class="card small">${[[ab[0], T.s], [ab[1], T.dq], [ab[2], T.k], [ab[3], T.kq]].filter(([n]) => n).map(([n, l], i) => `${i ? l : l[0].toUpperCase() + l.slice(1)}: <b>${n}</b>`).join(" · ")}</div>` : ""}
-    ${P.qg ? `<div class="card"><b>${T.q}: ${esc(P.qg)}</b>${P.qt != null ? ` <span class="muted">(${esc(P.qt)} ${T.pts})</span>` : ""}</div>` : ""}
+    ${P.qg ? `<div class="card"><b>${T.q}${P.qv ? ` (${T.qv})` : ""}: ${esc(P.qg)}</b>${P.qt != null ? ` <span class="muted">(${esc(P.qt)} ${T.pts})</span>` : ""}</div>` : ""}
     <div class="card"><h2>${T.marks}</h2>${(P.m || []).length ? `<div class="marks">${P.m.map(([md, m]) => cell(md, m)).join("")}</div>
       ${used.size ? `<div class="legend">${[...used].map((a) => `<span><i style="background:${AC[a] || "transparent"}"></i>${esc(a.toUpperCase())} — ${esc(tx(a) || a)}</span>`).join("")}</div>` : ""}` : `<div class="muted">${T.none}</div>`}</div>
     ${(P.w || []).length ? `<div class="card"><h2>${T.works}</h2><table><tr><th>${T.work}</th><th>${T.date}</th><th>${T.score}</th></tr>

@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Yo'qlama kod xaritasi</title>
+<meta name="claude:search" content="Interactive code map of a school journal web app. Search a function to see who calls it, what it calls, what a change would affect and which tests reach it. Metro-style diagram, a list of unused code and a module list. Also called a call graph or code graph.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#f1f3f5);--mut:light-dark(#59616b,#a3abb5);--ln:light-dark(#dfe3e8,#2c333c);--sf:light-dark(#f3f5f7,#191f27);--in:light-dark(#0a5cff,#6b9dff);--out:light-dark(#00864b,#3ecb8a);--hot:light-dark(#d81e18,#ff7a74);--am:#ffb400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:auto;padding:22px 16px 60px}h1{font-size:clamp(28px,6vw,42px);line-height:1.05;margin:0 0 6px;font-weight:800}h2{font-size:22px;line-height:1.2;margin:38px 0 10px;font-weight:800}p{margin:0 0 12px;color:var(--mut);max-width:68ch}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left;padding:0}:focus-visible{outline:3px solid var(--in);outline-offset:2px;border-radius:6px}
+.sr{position:relative;display:flex;gap:8px}input{flex:1;font:inherit;height:48px;border:2px solid var(--ink);border-radius:12px;padding:0 14px;background:var(--bg);color:inherit}#bk{width:48px;height:48px;border:2px solid var(--ln);border-radius:12px;text-align:center;font-size:20px}#bk:disabled{opacity:.35}
+#res{position:absolute;top:52px;left:0;right:56px;z-index:3;background:var(--bg);border:2px solid var(--ink);border-radius:12px;max-height:340px;overflow:auto}#res:empty{display:none}#res button{display:flex;width:100%;min-height:44px;padding:6px 14px;justify-content:space-between;gap:10px;align-items:center}#res button:hover{background:var(--sf)}small{color:var(--mut);font-size:13px}
+#hd{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:22px 0 2px}#hd b{font-size:26px;font-weight:800;overflow-wrap:anywhere}.bad{color:var(--hot);font-weight:600}
+.lg{display:grid;grid-template-columns:1fr 1fr;gap:44px;font-weight:600}.lg span:first-child{color:var(--in);text-align:right}.lg span:last-child{color:var(--out)}
+#eg{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:72px;padding:8px 0}#eg svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#eg div{display:grid;align-content:start}#eg button{height:46px;line-height:1.15;display:grid;align-content:center;overflow:hidden}#eg button b,#eg button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}#eg div:first-of-type button{text-align:right}#eg button:hover b{text-decoration:underline}#eg b{font-weight:600}
+.bar{display:grid;grid-template-columns:minmax(0,11em) 1fr 2.4em;gap:10px;align-items:center;min-height:32px;font-size:15px}.bar i{display:block;height:12px;border-radius:6px;background:var(--in)}.bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar b{text-align:right}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:0 44px}.row{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:44px;align-items:center;border-bottom:1px solid var(--ln)}.row b{font-weight:600;overflow-wrap:anywhere}.row small{flex:none;text-align:right}.tt{border-bottom:1px solid var(--ln);padding:9px 0;font-size:15px}.tt small{display:block}.mr{min-height:44px;color:var(--in);font-weight:600}
+</style></head><body><main>
+<h1>Kod xaritasi</h1><p id="sum"></p>
+<div class="sr"><input id="q" type="search" autocomplete="off" placeholder="Funksiya nomi, masalan quarterResult" aria-label="Funksiya qidirish"><button id="bk" aria-label="Orqaga" disabled>←</button><div id="res"></div></div>
+<div id="hd"></div><div class="lg"><span id="li"></span><span id="lo"></span></div><div id="eg"></div>
+<div class="two"><section><h2>O'zgarsa, nimaga tegadi</h2><div id="im"></div></section><section><h2>Qaysi testlar tekshiradi</h2><div id="ts"></div></section></div>
+<h2>Endi kerak bo'lmagan kod</h2><p>Dastur ishga tushganda ularga yetib bo'lmaydi. O'chirishdan oldin baribir qo'lda tekshiriladi.</p><div class="two" id="dd"></div>
+<h2>Fayllar</h2><p>Bosilsa, shu fayldagi eng ko'p ishlatiladigan funksiya ochiladi.</p><div class="two" id="ml"></div>
+</main><script>{
+const G=/*DATA*/null,$=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),K=G.k;
+const N=G.n.map((a,i)=>({i,id:a[0],f:G.f[a[1]],l:a[2],k:K[a[3]],z:a[4],v:a[5],t:a[6],o:a[7],in:[]}));N.forEach(n=>n.o.forEach(j=>N[j].in.push(n.i)));
+const app=N.filter(n=>n.f.startsWith('docs/')&&n.k!=='fayl'),T=N.filter(n=>n.k==='test'),fn=f=>f.replace(/^docs\//,''),sh=n=>{const p=n.id.split('.');return[p.pop(),p.join('.')||fn(n.f)]},tn=n=>n.id.replace(/^test: /,'').replace(/\$\{\w+\}:? ?/g,'');
+let cur,H=[],more={};
+$('sum').textContent=`${G.v||''} holati: ${app.length} ta funksiya va qiymat, ${N.reduce((a,n)=>a+n.o.length,0)} ta bog'lanish, ${T.length} ta test. index.html ichidagi va modullar ichidagi funksiyalar ham kiradi.`;
+function up(s){const D=new Map([[s,0]]),Q=[s];while(Q.length){const i=Q.shift(),n=N[i];if(D.get(i)&&n.in.length>=45)continue;for(const p of n.in)if(!D.has(p)){D.set(p,D.get(i)+1);if(!/^(fayl|modul|test)$/.test(N[p].k))Q.push(p)}}return D}
+function draw(){
+ const n=N[cur],I=n.in.map(i=>N[i]).filter(x=>x.f.startsWith('docs/')).sort((a,b)=>b.in.length-a.in.length),O=n.o.map(i=>N[i]).sort((a,b)=>b.z-a.z),cap=(L,k)=>more[k]?L:L.slice(0,10);
+ $('hd').innerHTML=`<b>${e(n.id)}</b><small>${e(fn(n.f))}, ${n.l}-qator · ${n.k}</small>${n.v?'':`<span class="bad">${n.t?'Faqat testlar ishlatadi':'Hech kim ishlatmaydi'}</span>`}`;
+ $('li').textContent=`Uni chaqiradi: ${I.length}`;$('lo').textContent=`U chaqiradi: ${O.length}`;
+ const col=(L,k)=>`<div>${cap(L,k).map(x=>`<button data-i="${x.i}"><b>${e(sh(x)[0])}</b><small>${e(sh(x)[1])}</small></button>`).join('')}${L.length>10?`<button data-m="${k}"><b>${more[k]?'Yig\'ish':`Yana ${L.length-10} ta`}</b></button>`:''}</div>`;
+ $('eg').innerHTML='<svg aria-hidden="true"></svg>'+col(I,'i')+col(O,'o');line(cap(I,'i').length,cap(O,'o').length);
+ const D=up(cur),A=[...D].filter(([i,d])=>d&&N[i].f.startsWith('docs/')),by={};A.forEach(([i])=>by[N[i].f]=(by[N[i].f]||0)+1);const B=Object.entries(by).sort((a,b)=>b[1]-a[1]),mx=B[0]?.[1]||1;
+ $('im').innerHTML=(A.length?`<p>${A.length} ta joy, ${B.length} ta fayl.</p>`:'<p>Boshqa joyga tegmaydi.</p>')+B.slice(0,12).map(([f,k])=>`<div class="bar"><span>${e(fn(f))}</span><i style="width:${Math.max(2,100*k/mx)}%"></i><b>${k}</b></div>`).join('');
+ const S=[...D].filter(([i])=>N[i].k==='test').sort((a,b)=>a[1]-b[1]).map(([i])=>N[i]);
+ $('ts').innerHTML=S.length?`<p>${S.length} ta test.</p>`+S.slice(0,more.t?999:6).map(x=>`<div class="tt">${e(tn(x))}<small>${e(x.f.replace('tests/',''))}, ${x.l}-qator</small></div>`).join('')+(S.length>6&&!more.t?`<button class="mr" data-m="t">Yana ${S.length-6} ta</button>`:''):`<p>${n.t||n.v?'To\'g\'ridan-to\'g\'ri chaqiradigan test topilmadi. Uni sahifani ochib bosadigan testlar tekshirishi mumkin.':'Test yo\'q.'}</p>`;
+ $('bk').disabled=!H.length}
+function line(a,b){const s=$('eg').querySelector('svg'),w=$('eg').clientWidth,m=w/2,h=Math.max(a,b,1)*46+8,y=i=>8+i*46+23,c='fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';let o='';
+ for(let i=0;i<a;i++)o+=`<path ${c} stroke="var(--in)" d="M${m-30} ${y(i)}H${m-16}L${m-3} ${y(i)+13}"/>`;for(let i=0;i<b;i++)o+=`<path ${c} stroke="var(--out)" d="M${m+3} ${y(i)-13}L${m+16} ${y(i)}H${m+30}"/>`;
+ s.innerHTML=`<path ${c} style="stroke-width:7" stroke="var(--ink)" d="M${m} 8V${h}"/>`+o+`<circle cx="${m}" cy="10" r="8" fill="var(--am)" stroke="var(--ink)" stroke-width="3"/>`}
+function go(i,back){if(!back&&cur!==undefined)H.push(cur);cur=i;more={};draw()}
+const srch=()=>{const q=$('q').value.trim().toLowerCase();$('res').innerHTML=q.length<2?'':(app.filter(n=>n.id.toLowerCase().includes(q)).sort((a,b)=>(sh(b)[0].toLowerCase()===q)-(sh(a)[0].toLowerCase()===q)||b.in.length-a.in.length).slice(0,20).map(n=>`<button data-i="${n.i}"><span>${e(n.id)}</span><small>${e(fn(n.f))}</small></button>`).join('')||'<button disabled>Topilmadi</button>')};
+$('q').oninput=srch;$('q').onfocus=srch;$('q').onkeydown=ev=>{if(ev.key==='Enter')$('res').querySelector('[data-i]')?.click();if(ev.key==='Escape')$('res').innerHTML=''};
+$('bk').onclick=()=>go(H.pop(),1);
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-i],[data-m]');if(!ev.target.closest('.sr')||b)$('res').innerHTML='';if(!b)return;if(b.dataset.m){more[b.dataset.m]=!more[b.dataset.m];draw();return}go(+b.dataset.i);$('q').value='';scrollTo({top:0})});
+const dead=app.filter(n=>!n.v).sort((a,b)=>b.z-a.z);$('dd').innerHTML=[['Hech kim ishlatmaydi',dead.filter(n=>!n.t)],['Faqat testlar ishlatadi',dead.filter(n=>n.t)]].map(([t,L])=>`<section><p><b>${t}: ${L.length} ta</b></p>${L.slice(0,16).map(n=>`<button class="row" data-i="${n.i}"><b>${e(n.id)}</b><small>${e(fn(n.f))}</small></button>`).join('')}${L.length>16?`<p style="margin-top:10px">Yana ${L.length-16} ta mayda qiymat.</p>`:''}</section>`).join('');
+const M={};app.forEach(n=>(M[n.f]=M[n.f]||[]).push(n));$('ml').innerHTML=Object.entries(M).sort((a,b)=>b[1].length-a[1].length).map(([f,L])=>`<button class="row" data-i="${L.reduce((a,n)=>n.in.length>a.in.length&&n.k!=='modul'?n:a).i}"><b>${e(fn(f))}</b><small>${L.length} ta</small></button>`).join('');
+const ro=new ResizeObserver(()=>cur!==undefined&&line(...[...$('eg').querySelectorAll('div')].map(d=>d.querySelectorAll('[data-i]').length)));go(N.findIndex(n=>n.id==='quarterResult'));ro.observe($('eg'));
+}</script></body></html>
