@@ -48,8 +48,7 @@ const TMA = (() => {
   function back() {
     const n = document.body.childElementCount, e = new KeyboardEvent("keydown", {key: "Escape", bubbles: true, cancelable: true});
     if (layers()) { (document.activeElement || document.body).dispatchEvent(e); if (e.defaultPrevented || document.body.childElementCount < n) return later(); const x = layers(), b = x && x.querySelector("[data-x]"); if (b) { b.click(); return later(); } }
-    const t = typeof TPT !== "undefined" && TPT._state;
-    if (S.page === "groups" && t && t.scr !== "home") { t.scr = "home"; render(); } else go("today");
+    if (!(S.page === "groups" && typeof TPT !== "undefined" && TPT.back())) go("today");
     later();
   }
 

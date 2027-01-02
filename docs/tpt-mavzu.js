@@ -702,6 +702,20 @@ const TPTM = (() => {
   function fitA4(m) { H.qa(".g-a4s", m).forEach((w) => { const k = Math.min(1, w.clientWidth / 794), pg = w.firstElementChild; if (!pg) return; pg.style.transform = `scale(${k})`; w.style.height = Math.ceil(1123 * k) + "px"; }); }
   function copyTxt(txt) { const done = () => H.toast("Xulosa nusxalandi — Telegram yoki Word ga qo'ying"); try { navigator.clipboard.writeText(txt).then(done, () => H.toast(txt)); } catch (err) { H.toast(txt); } }
 
+  // hujjatni chop etish / PDF qilib yuborish (Mavzular bo'limi va to'garakning «Jurnal» sahifasi)
+  function printIt(C) { if (typeof printDoc === "function") printDoc(`<div class="tpt g-a4print">${pagesOf(C).join("")}</div>`, false, false, C.name); else H.toast("Chop etib bo'lmadi"); }
+  function sendIt(C, btn) { if (typeof PTG === "undefined") { H.toast("PDF yuborib bo'lmadi"); return; } PTG.run(() => PTG.pagesPdf([`<div class="tpt">${pagesOf(C).join("")}</div>`], false), C.name, `📘 ${C.name}\n${C.text()[1] || C.text()[0] || ""}`, btn); }
+  // oxirgi boshlangan chorak; choraklar sanasi kiritilmagan bo'lsa — null
+  const lastQ = (c) => [1, 2, 3, 4].filter((q) => qPer(c, q) && qPer(c, q).from <= H.today()).pop() || null;
+  // to'garakning «Jurnal» sahifasidan bir bosishda: "plan" — ish reja, "q" — chorak hisoboti (yangi tugagan bo'lsa o'sha chorak)
+  function quick(c, kind) {
+    if (kind === "plan") { const name = `${c.name} ish reja`; return {pages: () => paginate(docPlan(c)), name, text: () => [name]}; }
+    const q = freshQ(c) || lastQ(c); if (!q) return null;
+    const keep = [T.rk, T.rq]; T.rk = "q"; T.rq = q; const C = cur(c), t = C.text(), ps = pagesOf(C); [T.rk, T.rq] = keep;
+    if (qDone(c, q) && !(c.grep || {})[q]) { c.grep = Object.assign({}, c.grep, {[q]: {at: H.today()}}); H.save(); }
+    return {pages: () => ps, name: C.name, text: () => t};
+  }
+  function openDoc(c, k) { T.view = "rep"; T.rk = k; T.rq = freshQ(c) || lastQ(c); }
   function bind(m, c) {
     H.qa("[data-tpv]", m).forEach((b) => b.onclick = () => { T.view = b.dataset.tpv; H.draw(); });
     H.qa("[data-tprep]", m).forEach((b) => b.onclick = () => { T.view = "rep"; T.rq = +b.dataset.tprep; H.draw(); });
@@ -718,17 +732,16 @@ const TPTM = (() => {
     H.qa("[data-tprk]", m).forEach((b) => b.onclick = () => { T.rk = b.dataset.tprk; H.draw(); });
     const rs = H.q("#g-rsel", m); if (rs) rs.onchange = () => { T.rs = rs.value; H.draw(); };
     H.qa("[data-rsn]", m).forEach((b) => b.onclick = () => { const i = c.students.findIndex((x) => x.id === T.rs), n = c.students.length; T.rs = c.students[(i + +b.dataset.rsn + n) % n].id; H.draw(); });
-    const pr = H.q("[data-tpprint]", m); if (pr) pr.onclick = () => { const C = cur(c); if (typeof printDoc === "function") printDoc(`<div class="tpt g-a4print">${pagesOf(C).join("")}</div>`, false, false, C.name); else H.toast("Chop etib bo'lmadi"); };
+    const pr = H.q("[data-tpprint]", m); if (pr) pr.onclick = () => printIt(cur(c));
     const pa = H.q("[data-tpall]", m); if (pa) pa.onclick = () => { if (typeof printDoc !== "function") return H.toast("Chop etib bo'lmadi");
       printDoc(`<div class="tpt g-a4print">${c.students.map((s) => paginate(stParts(c, s, T.rq)).join("")).join("")}</div>`, false, false, `${c.name} ${qLab(T.rq)} o'quvchilar hisoboti`); };
     fitA4(m);
     const cp = H.q("[data-tpcopy]", m); if (cp) cp.onclick = () => copyTxt(cur(c).text().join("\n"));
-    const sd = H.q("[data-tpsend]", m); if (sd) sd.onclick = () => { if (typeof PTG === "undefined") { H.toast("PDF yuborib bo'lmadi"); return; }
-      const C = cur(c); PTG.run(() => PTG.pagesPdf([`<div class="tpt">${pagesOf(C).join("")}</div>`], false), C.name, `📘 ${C.name}\n${C.text()[1] || C.text()[0] || ""}`, sd); };
+    const sd = H.q("[data-tpsend]", m); if (sd) sd.onclick = () => sendIt(cur(c), sd);
     H.qa("[data-tpl]", m).forEach((b) => b.onclick = () => planDialog(c));
     H.qa("[data-tpx]", m).forEach((b) => b.onclick = () => fromExcel(c, (txt) => planDialog(c, txt)));
     H.qa("[data-tpe]", m).forEach((b) => b.onclick = () => dayDialog(c, b.dataset.tpe));
     H.qa("[data-tpf]", m).forEach((b) => b.onclick = () => { T.flt = b.dataset.tpf; H.draw(); });
   }
-  return {init: (h) => { H = h; }, allHtml, bindAll, _all: AL, parse, layout, has, tabHtml, homeNote, repData, summary, qPer, freshQ, openRep: (q) => { T.view = "rep"; T.rq = q; }, dayStrip, bind, todayLine, topicOf, _state: T};
+  return {init: (h) => { H = h; }, allHtml, bindAll, _all: AL, parse, layout, has, tabHtml, homeNote, repData, summary, qPer, freshQ, openRep: (q) => { T.view = "rep"; T.rq = q; }, dayStrip, bind, quick, openDoc, printIt, sendIt, todayLine, topicOf, _state: T};
 })();

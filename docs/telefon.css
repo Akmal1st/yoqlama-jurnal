@@ -79,13 +79,11 @@
 /* ── Guruhlar (to'garak va pullik ta'lim) ── */
 @media screen and (max-width:520px){
   .tpt .g-hh{flex:1 1 100%!important}.tpt .g-hh~.g-btn{flex:1 1 0}
-  .tpt .g-tabs button{padding:8px 4px;font-size:13px}.tpt .tg-tabs{gap:2px}.tpt .tg-tabs button{letter-spacing:-.1px}
+  .tpt .g-tabs button{padding:8px 4px;font-size:13px}
   .tpt .g-qseg{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}
   .tpt .g-dayv>*{min-width:0}
   .tpt .g-dlist .g-att{grid-template-columns:minmax(0,1fr)}.tpt .g-who>*{min-width:0}.tpt .g-who .g-nm b{white-space:normal;overflow-wrap:break-word;line-height:1.25}
   .tpt .g-daybar .g-d{flex:1 1 100%}
-  .tpt .tg-rq{gap:8px;padding:8px 12px}.tpt .tg-rq>b{font-size:14.5px;white-space:nowrap}.tpt .tg-bar{display:none}
-  .tpt .tg-tri{grid-template-columns:repeat(3,40px)}.tpt .tg-mr .tg-t b{font-size:14px;overflow-wrap:break-word}
   .tpt .g-dc.done:not(.sel)::after,.tpt .g-dc.miss:not(.sel)::after{top:3px;right:3px;width:5px;height:5px}
   .tpt .g-frow{align-items:end}.tpt .g-frow .g-jn{font-size:14.5px;white-space:nowrap;padding-left:10px;padding-right:6px}
   /* to'lovlar: jadval yonga surilmaydi, har to'lov — ikki qatorli yozuv */
