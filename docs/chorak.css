@@ -1,6 +1,6 @@
 /* Jurnal → «Chorak» va «Kunlar» (chorak.js) — tasdiqlangan maket «Birlashgan», 2027-01-02 */
-.ck,.ck-hd,.ck-sh,.ck-sm,.yr{--g5:#2f9a5b;--g4:#9fce63;--g3:#f2cf57;--g2:#e4776f;--c-bsb:#2563eb;--c-chsb:#7c3aed;--c-loyiha:#0f8a4f;--c-fb:#0b6f79}
-:root[data-theme="dark"] :is(.ck,.ck-hd,.ck-sh,.ck-sm,.yr){--g5:#4cc07c;--g4:#a9d36c;--g3:#ecc94f;--g2:#ee837b;--c-bsb:#7aa5ff;--c-chsb:#b593ff;--c-loyiha:#5fd39a;--c-fb:#6ccdd5}
+.ck,.ck-hd,.ck-sh,.ck-sm,.yl{--g5:#2f9a5b;--g4:#9fce63;--g3:#f2cf57;--g2:#e4776f;--c-bsb:#2563eb;--c-chsb:#7c3aed;--c-loyiha:#0f8a4f;--c-fb:#0b6f79}
+:root[data-theme="dark"] :is(.ck,.ck-hd,.ck-sh,.ck-sm,.yl){--g5:#4cc07c;--g4:#a9d36c;--g3:#ecc94f;--g2:#ee837b;--c-bsb:#7aa5ff;--c-chsb:#b593ff;--c-loyiha:#5fd39a;--c-fb:#6ccdd5}
 :is(.ck,.ck-sm,.ck-sh) .g5{background:var(--g5)}:is(.ck,.ck-sm,.ck-sh) .g4{background:var(--g4)}:is(.ck,.ck-sm,.ck-sh) .g3{background:var(--g3)}:is(.ck,.ck-sm,.ck-sh) .g2{background:var(--g2)}
 :where(.ck-sm,.ck-t,.ck-sh,table.ckj th) button:where(:not(.btn)){border:0;background:none;padding:0;color:inherit;font:inherit}
 /* sarlavha qatori */
@@ -57,9 +57,6 @@ table.j.ckj tr:nth-child(even of tr[data-q])>td{background:transparent;box-shado
 }
 /* «Kun»: faqat ko'rishda kompyuterda ikki ustun */
 @media (min-width:1101px){.dlist.two{columns:2;column-gap:0}.dlist.two>:not(.drow){column-span:all}.dlist.two>.drow{break-inside:avoid}}
-/* Yillik: chorak bahosi shu yerda qo'yiladi */
-select.g5.rec{border-style:dashed;border-width:1.5px;color:var(--muted)}
-.yr select.g5{font-weight:800;text-align:center}
 @media (max-width:820px){
   .jr1.jr1>.btn.btn-primary{position:static;height:44px;min-height:44px;line-height:1;padding:0 14px;font-size:15px;box-shadow:none;border-radius:calc(12px*var(--rk,1))}
   .jr1.jr1>.btn.btn-primary .sh{display:inline}.jr1.jr1>.btn.btn-primary .lg{display:none}
@@ -94,16 +91,9 @@ select.g5.rec{border-style:dashed;border-width:1.5px;color:var(--muted)}
   table.j.ckj tr.ft{display:none}
   .ckj.ti .cell{height:13px!important;font-size:0!important;border-radius:3px!important}.ckj.ti th.d{font-size:0!important}.ckj.ti th.d small{display:none}.ckj.ti th.d.m{overflow:visible;white-space:nowrap}.ckj.ti th.d.m small{display:block;font-size:12px!important}
   .ckj.ti th.d{pointer-events:none}.ckj.ti th.d.today{min-height:6px}
-  /* Yillik: to'rt chorak bir qatorda */
-  .tblwrap.yr{overflow:visible;padding:0}.yr table,.yr tbody{display:block;margin:0!important}.yr tr:first-child{display:none}
-  .yr tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
-  .yr table.j :is(td.nm,td.s,td.c){position:static;display:block;width:auto;max-width:none;padding:0;background:transparent!important;box-shadow:none!important;text-align:center;overflow:visible}
-  .yr table.j td.nm{grid-column:1/-1;text-align:left;white-space:normal;position:relative;z-index:0}.yr table.j .nm .fn{display:inline}.yr table.j .nm .sn{display:none}
-  .yr td[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:500;color:var(--muted);line-height:1.5}
-  .yr select.g5,.yr input.sc{width:100%;min-height:40px}
 }
 table.j.ckj.ckj th.d.bsbd{overflow:visible!important;z-index:3}table.j.ckj th.d.bsbd small{margin:0 -6px;white-space:nowrap;letter-spacing:-.5px}
-.dlist.two .dn{white-space:normal;line-height:1.2;overflow-wrap:anywhere}.yr table.j.sum td.nm{white-space:normal;line-height:1.15}
+.dlist.two .dn{white-space:normal;line-height:1.2;overflow-wrap:anywhere}
 .dlist.two .dn{padding-left:30px;position:relative}.dlist.two .dn>i:first-child{position:absolute;left:0}
 @media (max-width:820px){[data-ck=rule].ck-ib.ck-ib{display:none}table.j.ckj.ckj th.d.bsbd{position:relative}}
 @media (max-width:820px){table.j.ckj.ckj th.d.bsbd small{font-size:9px;letter-spacing:-.3px}}

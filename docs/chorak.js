@@ -68,7 +68,7 @@ const CHK = (() => {
     if (a === "rule") return rule();
     if (a === "sort") { so = v === "tot" ? (so + 1) % 3 : 0; return render(); }
     if (a === "work") return workSheet(c, c.works.find((w) => w.id === v));
-    if (a === "year") { S.jpage = "year"; render(); window.scrollTo(0, 0); }
+    if (a === "year") { YIL.quarter(); S.jpage = "year"; render(); window.scrollTo(0, 0); }
   }
   // «Kunlar»: tanlangan chorakdagi (joriy bo'lsa — bugungi) oy jadvali
   function grid(q) {
@@ -158,5 +158,5 @@ const CHK = (() => {
     modal(`${ttl(s.name, `${fmt(d)}, ${WD_FULL[pyWd(d)]}`)}<div>${li("Belgi", esc(v))}${sw ? li("Kun", esc(SMV.wname(c, sw))) : ""}${li("Mavzu", esc(l.topic || "–"))}</div>
       <div class="ck-pa"><button type="button" class="btn" data-cd>O'quvchi</button><button type="button" class="btn btn-primary" data-d="${d}">Shu kunni ochish</button></div>`, (mm, close) => { bindSheet(c, mm, close); $("[data-cd]", mm).onclick = () => { close(); studentCard(D.classes.indexOf(c), s.name); }; });
   }
-  return {page, period, rule, grid, nav, bindSearch, daySum, keep, bindSum, cell, openDay, data};
+  return {page, warn, period, rule, grid, nav, bindSearch, daySum, keep, bindSum, cell, openDay, data};
 })();

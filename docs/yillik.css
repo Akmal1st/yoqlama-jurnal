@@ -1,0 +1,39 @@
+/* Jurnal → «Yillik» (yillik.js) — tasdiqlangan maket, 2027-01-02. Sarlavha, xulosa va chiplar — chorak.css */
+.yl .g5{background:var(--g5)}.yl .g4{background:var(--g4)}.yl .g3{background:var(--g3)}.yl .g2{background:var(--g2)}
+:where(.yl-b) button:where(:not(.btn)){border:0;background:none;padding:0;color:inherit;font:inherit}
+.yl button:disabled{cursor:default}.yl-p button:disabled{opacity:.4}
+.ck-bar .yl-s{width:210px;min-height:44px}@media (min-width:821px){.btn.ck-ib.yl-so{display:none}}
+.yl .ck-nt{flex-wrap:wrap}.yl .ck-nt span{flex:1}
+.yl-cd{background:var(--base);border:1px solid var(--line);border-radius:14px;overflow:clip}
+.yl-ls{columns:2;column-gap:0;column-rule:1px solid var(--line);padding:4px 0}
+.yl-w{break-inside:avoid;display:flex;align-items:center;gap:8px;min-height:44px;padding:3px 12px 3px 6px}
+.yl :is(.yl-w,.yl-y).cur,.yl-t tr.cur td{background:var(--acc-soft,var(--soft))}
+.yl-no{font-style:normal;color:var(--muted);width:24px;flex:none;text-align:right;font-size:13px;font-weight:500}
+.yl-nm{flex:1;min-width:0;font-weight:600;line-height:1.2;overflow-wrap:anywhere}.yl-nm small{display:block;color:var(--muted);font-weight:500;font-size:13px}.yl-nm small.bad{color:var(--danger)}
+.yl-tt{font-size:17px;font-weight:800;min-width:38px;text-align:right;flex:none}.yl-tt.z{color:var(--muted);font-weight:500}
+.yl-gs{display:flex;gap:4px;flex:none}.yl .yl-gs button{width:38px;height:36px;border-radius:9px;font-weight:700}
+.yl :is(.yl-gs,.yl-bg) button:not(.on){background:var(--soft);color:var(--muted)}.yl .yl-gs button:not(.on):not(:disabled):hover{box-shadow:inset 0 0 0 1.5px var(--muted)}
+.yl .yl-gs button.rc{background:none;color:var(--text);border:1.5px dashed var(--muted)}.yl :is(.yl-gs,.yl-bg) button.on{color:#1a1a12;font-weight:800}
+.yl .ck-g{height:34px;min-width:46px}
+.yl-t{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed}
+.yl-t th{font-size:14px;padding:10px 4px;border-bottom:1px solid var(--line);font-weight:700;text-align:center}.yl-t th small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.yl-t td{height:40px;padding:2px 4px;text-align:center}.yl-t .n{text-align:left;width:30%}.yl-t th.n{padding-left:38px}.yl-t td.n{font-weight:600;padding-left:6px}.yl-t td.n>div{display:flex;gap:8px;align-items:center;line-height:1.2;overflow-wrap:anywhere}.yl-t .z{width:12%}
+.yl-z{display:inline-grid;grid-template-columns:38px 46px;gap:6px;align-items:center}
+.yl-ex{width:60px;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--win);color:inherit;text-align:center;font-size:16px;font-weight:700}.yl-ex.bad{border-color:var(--danger)}
+.yl-p{position:fixed;z-index:30;right:24px;bottom:20px;width:380px;background:var(--base);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px #0006;padding:14px;display:grid;gap:10px}
+.yl-p .seg{display:flex}.yl-p .seg button{flex:1;min-height:38px}
+.yl-ph{display:flex;gap:8px;align-items:center}.yl-ph h3{margin:0;font-size:18px;line-height:1.2;flex:1;min-width:0;text-align:center;overflow-wrap:anywhere}.yl-ph h3.l{text-align:left}.yl-ph small{display:block;font-weight:500;font-size:14px;color:var(--muted)}
+.yl-bg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.yl .yl-bg button{height:54px;border-radius:12px;font-size:22px;font-weight:800}.yl .yl-bg button:not(.on){color:var(--text)}.yl .yl-bg .rc{border:2px dashed var(--muted)}
+.yl-li{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:32px;margin:0}.yl-li>span{color:var(--muted)}.yl-li>b{text-align:right}
+.yl-pa{display:flex;gap:8px}.yl-pa .btn{flex:1;min-height:44px}.yl .yl-it{display:flex;gap:11px;align-items:center;width:100%;min-height:46px;padding:0 8px;border-radius:8px;font-weight:600;text-align:left}.yl .yl-it:not(:disabled):hover{background:var(--soft)}
+.yl-fm{border-top:1px solid var(--line);padding-top:10px}
+@media (min-width:821px) and (max-width:1180px){.yl-ls{columns:1}}
+@media (max-width:820px){
+  .ck-bar .yl-s:not(.op){display:none}.ck-bar .yl-s{order:20;width:100%}
+  .yl-ls{columns:1;padding:0}.yl .yl-w{width:100%;text-align:left;min-height:48px;padding:5px 10px 5px 2px;border-bottom:1px solid var(--line)}.yl :is(.yl-w,.yl-y):last-child{border-bottom:0}
+  .yl-w .yl-nm small:not(.bad){display:none}.yl-no{width:22px}
+  .yl .yl-y{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 8px;padding:7px 10px 7px 2px;border-bottom:1px solid var(--line);align-items:center;width:100%;text-align:left}
+  .yl-yr{display:flex;gap:8px;align-items:center}.yl-q{grid-column:2/-1;display:flex;gap:4px 12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}.yl-q b{color:var(--text)}.yl-q i{font-style:normal;border-bottom:1.5px dashed var(--muted);color:var(--text)}
+  .yl-p{left:0;right:0;bottom:0;width:auto;padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;box-shadow:0 -10px 40px #0006}
+  .yl:has(.yl-p){padding-bottom:220px}body:has(.yl-p) .toast{bottom:auto;top:12px}
+}

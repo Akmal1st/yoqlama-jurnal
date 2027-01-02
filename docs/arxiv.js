@@ -124,16 +124,9 @@ const ARX = (() => {
     if (isOpen(q)) return `<div class="ax-ban ax-o"><span class="ax-ic">🔓</span><div class="ax-tx"><b>${q}-chorak vaqtincha ochiq · ${untilTxt()} gacha</b><small>Sabab: ${esc(OPEN.why.toLowerCase())}. O'zgarishlar tarixga yoziladi, muddat tugagach o'zi qulflanadi.</small></div><div class="ax-acts"><button class="btn btn-sm btn-primary" data-axrelock>🔒 Hozir qulflash</button></div></div>`;
     return `<div class="ax-ban"><span class="ax-ic">🔒</span><div class="ax-tx"><b>${q}-chorak arxivda · faqat ko'rish</b><small>${shortT(e.at).slice(0, 5)} da arxivlangan. Baholar, yo'qlama, BSB/CHSB ballari va chorak bahosi o'zgarmaydi.</small></div><div class="ax-acts"><button class="btn btn-sm" data-axopen="${q}">🔓 Vaqtincha ochish</button><button class="btn btn-sm" data-axpage="${q}">🗄 Arxiv</button></div></div>`;
   }
-  // BSB/CHSB, CHSB testi, Yillik sahifalari: banner va arxivdagi kataklar o'chiriladi
+  // «Summativ tahlili»: arxivdagi ishni o'chirib bo'lmaydi
   function decorate(m, c) {
     if (!c || isGrp(c)) return;
-    const host = m.querySelector(".jtabs") && m.querySelector(".jtabs").closest(".hrow");
-    const put = (html) => { if (!html) return; const el = h(html); if (host) host.after(el); else m.firstElementChild && m.firstElementChild.prepend(el); };
-    if (S.jpage === "year") {
-      m.querySelectorAll("[data-fy]").forEach((sel) => { const k = sel.dataset.fy.split("|")[1]; if (scoreLocked(c, k)) { sel.disabled = true; sel.title = "Arxivdagi chorak — o'zgartirib bo'lmaydi"; } });
-      const L = [1, 2, 3, 4].filter(lockedQ); if (L.length) put(`<p class="muted ax-note">🔒 ${L.join(", ")}-chorak arxivda: ${L.length > 1 ? "ularning" : "uning"} chorak baholari o'zgarmaydi.</p>`);
-      return;
-    }
     if (S.jpage !== "sm") return;   // «Summativ tahlili» (summativ.js)
     const w = (c.works || []).find((x) => x.id === S.smw), q = w ? quarterOf(w.date) : null;
     if (!q || !lockedQ(q)) return;   // belgisi — summativ-oyna.js va loyiha.js da
@@ -262,7 +255,7 @@ const ARX = (() => {
       if (!await confirmBox(`${q}-chorakni arxivlash`, `${q}-chorak hozir arxivlanadi va baholari qulflanadi. Kerak bo'lsa keyin «Vaqtincha ochish» mumkin.`, "Arxivlash")) return;
       archive(q, "hand"); save(); render(); toast(`🗄 ${q}-chorak arxivlandi`); return;
     }
-    if (d.axfix) { const [ci, q] = d.axfix.split("|").map(Number); S.ci = ci; S.jpage = "year"; S.sq = q; return go("journal"); }
+    if (d.axfix) { const [ci, q] = d.axfix.split("|").map(Number); S.ci = ci; S.jpage = "year"; YIL.quarter(); S.sq = q; return go("journal"); }
     if (d.axj) { const q = +d.axj, r = qRange(q); if (!r) return; const ci = D.classes.findIndex((c) => !isGrp(c)); if (ci < 0) return; if (isGrp(D.classes[S.ci])) S.ci = ci;
       S.jpage = "j"; V.mode = feat("vquarter") ? "quarter" : "month"; V.anchor = r[1]; return go("journal"); }
     if (d.axpdf) { const q = +d.axpdf; if (!qRange(q)) return; return PTG.run(() => PTG.pagesPdf([pdfHtml(q)], false), `${q}-chorak natijalari`, `🗄 ${q}-chorak natijalari (arxiv)`, b).then((ok) => { if (ok) PTG.markQ(q); }); }
