@@ -1,0 +1,286 @@
+/* ───────── To'garak oynasi: bosh sahifa, yo'qlama, darslar, a'zolar, davomat, jurnal (alohida fayl) ─────────
+   guruhlar.js dan oldin yuklanadi; guruhlar.js o'z yordamchilarini TGO.init(...) bilan beradi. Faqat c.kind === "club" uchun.
+
+   Talab (Akmal, 2027-01-03): telefonda har bir sahifa bitta ekranga sig'adi, ortiqcha surish va bosish yo'q.
+   Balandlikni fit() o'lchaydi: ekran − yuqoridagi joy − pastki panel; ichidagi setka qatorlari shunga moslashadi.
+
+   Yo'qlama: hamma boshidan «keldi» turadi, faqat kelmagan bosiladi (1 bosish sababsiz, 2 bosish sababli).
+     Belgilar «Tayyor» bosilganda yoziladi — belgilanmagan dars bilan «hamma keldi» aralashmaydi.
+   Saqlash shakli togarak.js dagidek: s.marks[d] = "ot", s.abs[d] = "sz" | "sb". */
+const TGO = (() => {
+  let H = null;
+  // mo — ochiq oy; ar — ariza belgilash holati; half — davomatning 1- yoki 2-yarmi; doc — tanlangan hujjat; dr — yo'qlama qoralamasi; undo — oxirgi saqlash
+  const S = {mo: "", ar: false, half: 0, doc: -1, dr: null, undo: null, ret: "bosh", wasOff: false, gi: -1};
+  const TABS = {bosh, yoq, dars, azo, oy, huj, jur, rep};
+  const OLD = {att: "bosh", stu: "azo", top: "rep", set: "bosh"};
+  const LAB = {c: "keldi", sz: "sababsiz", sb: "sababli"}, SGN = {c: "✓", sz: "−", sb: "+"};
+  const KSUB = {kel: "haftada 4 soat", mus: "haftada 2 soat"};
+  const ICN = {m: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", a: "M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-3 3-5 6-5s6 2 6 5M18 8v6M15 11h6", j: "M7 8V3h10v5M5 8h14v8h-3v5H8v-5H5z", u: "M4 20V9M10 20V4M16 20v-8M21 20H3"};
+  const ico = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICN[k]}"/></svg>`;
+  const phone = () => innerWidth <= 820;
+  const isOff = (c, d) => !!((c.gtop || {})[d] || {}).off;
+  // ism ikki qatorda: familiya / qolgani
+  const nm2 = (n) => { const p = String(n).trim().split(/\s+/), a = p.shift(); return `<b>${H.e(a)}</b><b>${H.e(p.join(" "))}</b>`; };
+  const grid = (n) => `o-g ${n <= 18 ? "few" : ""}`;
+  const head = (t, sub, act) => `<div class="o-hd"><button class="o-b ic" type="button" data-o="back" aria-label="Orqaga">‹</button><div><h1>${t}</h1><span class="o-m" data-osay>${sub}</span></div>${act || ""}</div>`;
+  const count = (c, d) => { const o = {c: 0, sb: 0, sz: 0, "": 0}; H.actOn(c, d).forEach((s) => o[TGR.st(s, d)]++); return o; };
+  const topic = (c, d) => { const t = TPTM.topicOf(c, d); return t.replace(/^\d+\. /, ""); };
+
+  // oydagi darslar: jadval bo'yicha (davr ichida, bayramsiz), «Dars bo'lmadi» kunlari va jadvaldan tashqari belgilangan kunlar
+  function lessons(c, mo) {
+    const P = TGR.period(c);
+    return H.monthDays(mo).filter((d) => (H.lessonDay(c, d) && d >= P.from && d <= P.to) || (c.gtop || {})[d] || TGR.marked(c, d));
+  }
+  function nextLesson(c) { const x = H.pd(H.today()), P = TGR.period(c); for (let i = 0; i < 90; i++) { x.setDate(x.getDate() + 1); const d = H.iso(x); if (d > P.to) break; if (d >= P.from && H.lessonDay(c, d) && !isOff(c, d)) return d; } return ""; }
+
+  /* ── 1. bosh sahifa ── */
+  function bosh(c) {
+    const t = H.today(), n = c.students.length, P = TGR.period(c), off = isOff(c, t), mk = TGR.marked(c, t), act = H.actOn(c, t).length;
+    const les = !off && (mk || (H.lessonDay(c, t) && t >= P.from && t <= P.to)), nx = nextLesson(c), um = TGR.unmarkedLessons(c, 30), bad = TGR.badN(c);
+    const ar = c.students.filter((s) => !s.ar).length, low = c.students.filter((s) => parseInt(H.attPct(c, s), 10) < 75).length, fq = TPTM.has(c) ? TPTM.freshQ(c) : 0;
+    let h;
+    if (!n) h = `<h2>A'zolarni qo'shing</h2><p>Sinf ro'yxatidan bir necha bosishda tanlanadi.</p><div class="o-hb"><button class="o-b" type="button" data-o="add">＋ A'zo qo'shish</button></div>`;
+    else if (!les || !act) h = `<h2>${off ? "Bugun dars bo'lmadi" : "Bugun dars yo'q"}</h2><p>${nx ? `Keyingi dars: ${H.dm(nx)}, ${H.WL[H.wdOf(nx)]}` : ""}</p>${off ? `<div class="o-hb"><button class="o-b" type="button" data-o="unoff">Dars bo'lgan edi</button></div>` : ""}`;
+    else if (mk) { const k = count(c, t); h = `<h2>Bugun ${k.c} kishi keldi</h2><p>${k.sz + k.sb ? `${k.sz} sababsiz, ${k.sb} sababli` : "Hamma keldi"}${topic(c, t) ? ` · ${H.e(topic(c, t))}` : ""}</p><div class="o-hb"><button class="o-b" type="button" data-o="day" data-v="${t}">O'zgartirish</button>${undoOn(c, t) ? `<button class="o-b o" type="button" data-o="undo">Bekor qilish</button>` : ""}</div>`; }
+    else h = `<h2>Bugun hamma keldimi?</h2><p>${[H.timeOf(c), H.e(topic(c, t) || "Mavzusi yozilmagan")].filter(Boolean).join(" · ")}</p><div class="o-hb"><button class="o-b" type="button" data-o="all">Ha, ${act} keldi</button><button class="o-b o" type="button" data-o="day" data-v="${t}">Kelmaganlar bor</button></div>`;
+    const list = H.groups().filter((x) => x.c.kind === "club" && (!x.c.garch || x.c === c));
+    const tile = (k, cl, ic, l, s) => `<button class="o-t ${cl}" type="button" data-o="go" data-v="${k}">${ico(ic)}<span>${l}</span><small>${s}</small></button>`;
+    return `<div class="o-hd"><button class="o-b ic" type="button" data-home aria-label="Hamma guruhlar">‹</button><div><select class="o-sel" data-osel aria-label="To'garakni almashtirish">${list.map((x) => `<option value="${x.ci}" ${x.c === c ? "selected" : ""}>${H.e(x.c.name)}</option>`).join("")}<option value="+">＋ Yangi to'garak</option></select><span class="o-m" data-osay>${c.garch ? "Arxivda · " : ""}${H.e(H.sched(c))} · ${n} a'zo</span></div><button class="o-b ic" type="button" data-o="set" aria-label="To'garak sozlamalari">⚙</button></div>
+      <div class="o-ti"><div class="o-hero">${h}</div>
+      ${um.length ? `<button class="o-wn" type="button" data-o="day" data-v="${um[0]}"><span>${H.dm(um[0])} belgilanmagan${um.length > 1 ? `, yana ${um.length - 1} ta` : ""}</span>Belgilash ›</button>` : ""}
+      ${tile("dars", "t1", "m", "Darslar", TPTM.has(c) ? `${c.gplan.topics.length} mavzu` : "mavzu kiritilmagan")}${tile("azo", "t2", "a", "A'zolar", ar ? `${ar} ariza yo'q` : `${n} nafar`)}
+      ${tile("oy", "t3", "u", "Davomat", low ? `${low} a'zo 75% dan past` : "hammasi yaxshi")}${tile("huj", "t4", "j", "Jurnal", fq ? `${fq}-chorak hisoboti tayyor` : bad ? `${bad} ta ish qoldi` : "chop etsa bo'ladi")}</div>`;
+  }
+
+  /* ── 2. yo'qlama ── */
+  function draft(c, d) {
+    if (S.dr && S.dr.c === c && S.dr.d === d) return S.dr;
+    const mk = TGR.marked(c, d), v = {};
+    // belgilangan kunda belgisiz qolganlar avval ham «keldi» deb sanalmagan — sababsiz bo'lib ko'rinadi
+    H.actOn(c, d).forEach((s) => { const x = TGR.st(s, d); v[s.id] = x || (mk ? "sz" : "c"); });
+    return S.dr = {c, d, v, ch: false};
+  }
+  const sums = (c, d, v) => { const a = H.actOn(c, d).map((s) => v[s.id]); return [a.filter((x) => x === "c").length, a.filter((x) => x === "sz").length, a.filter((x) => x === "sb").length]; };
+  const sumTxt = (k) => `<b>${k[0]} keldi</b><span class="o-m">${k[1]} sababsiz, ${k[2]} sababli</span>`;
+  function yoq(c) {
+    const d = H.T.day, t = H.today(), L = H.actOn(c, d), v = draft(c, d).v, extra = !H.lessonDay(c, d) && H.daysOf(c).length;
+    return head(`${d === t ? "Bugun" : H.dm(d)}: kim kelmadi?`, extra ? `${H.holi(d) ? "Bayram kuni" : "Jadvalda yo'q kun"}, qo'shimcha dars` : "1 bosish sababsiz, 2 bosish sababli", `<button class="o-b ic" type="button" data-tpe="${d}" aria-label="Mavzu va dars amallari">⋯</button>`) +
+      (L.length ? `<div class="${grid(L.length)}">${L.map((s) => `<button type="button" data-o="p" data-v="${H.e(s.id)}" class="v-${v[s.id]}" aria-label="${H.e(s.name)}: ${LAB[v[s.id]]}"><span>${nm2(s.name)}</span><i>${SGN[v[s.id]]}</i></button>`).join("")}</div>
+      <div class="o-ft"><div data-osum>${sumTxt(sums(c, d, v))}</div><button class="o-b p" type="button" data-o="done">Tayyor</button></div>`
+      : `<div class="o-box o-pad"><b>Bu kunda a'zo bo'lmagan</b><p class="o-m">A'zolar to'garakka qo'shilgan kunidan boshlab ko'rinadi.</p></div>`);
+  }
+  const snap = (c, d) => H.actOn(c, d).map((s) => [s, TGR.st(s, d)]);
+  const undoOn = (c, d) => !!(S.undo && S.undo.c === c && S.undo.d === d);
+  function commit(c, d, get) {
+    const u = {c, d, was: snap(c, d), nd: !c.dates.includes(d)};
+    H.actOn(c, d).forEach((s) => H.setClub(c, s, d, get(s)));
+    if (isOff(c, d)) { delete c.gtop[d]; if (!Object.keys(c.gtop).length) delete c.gtop; }
+    S.undo = u; S.dr = null; H.save();
+  }
+  function undo() {
+    const u = S.undo; if (!u) return; S.undo = null;
+    u.was.forEach(([s, v]) => TGR.setSt(s, u.d, v)); if (u.nd) u.c.dates = u.c.dates.filter((x) => x !== u.d);
+    H.save();
+  }
+  // o'zgartirilgan qoralama yo'qolmasin: «‹» yoki boshqa bo'limga o'tilganda ham yoziladi
+  function flush() { const r = S.dr; S.dr = null; if (!r || !r.ch || !D.classes.includes(r.c)) return false; commit(r.c, r.d, (s) => r.v[s.id] || "c"); return true; }
+
+  /* ── 3. darslar ── */
+  const mnav = (c, max) => { const min = TGR.period(c).from.slice(0, 7); return `<button class="o-b ic" type="button" data-o="mo" data-v="-1" aria-label="Oldingi oy" ${S.mo <= min ? "disabled" : ""}>‹</button><button class="o-b ic" type="button" data-o="mo" data-v="1" aria-label="Keyingi oy" ${S.mo >= max ? "disabled" : ""}>›</button>`; };
+  const mname = () => H.MN[+S.mo.slice(5) - 1];
+  function dars(c) {
+    const t = H.today(), P = TGR.period(c);
+    const rows = lessons(c, S.mo).map((d) => {
+      const off = isOff(c, d), mk = !off && TGR.marked(c, d), n = H.actOn(c, d).length, fut = d > t;
+      return `<button type="button" class="${d === t ? "t" : ""}" ${fut || off ? `data-tpe="${d}"` : `data-o="day" data-v="${d}"`}><b class="g-num">${+d.slice(8)} <small>${H.WDS[H.wdOf(d)]}</small></b><span>${off ? "Dars bo'lmadi" : H.e(topic(c, d) || "Mavzusi yozilmagan")}</span>${fut || off || !n ? "" : mk ? `<em class="ok g-num">${H.cntOn(c, d)}/${n}</em>` : `<em class="wa">${d === t ? "Bugun" : "Belgilanmagan"}</em>`}</button>`;
+    }).join("");
+    return head(mname(), "Darslar va mavzular", mnav(c, P.to.slice(0, 7))) + `<div class="o-box o-rs">${rows || `<p class="o-m o-pad">Bu oyda dars yo'q.</p>`}</div>
+      <div class="o-ft"><button class="o-b" type="button" data-o="cal">Boshqa kun</button><button class="o-b" type="button" data-tpl>Mavzular</button>${TPTM.has(c) ? `<button class="o-b" type="button" data-tgrpa>SI prompt</button>` : ""}</div>`;
+  }
+
+  /* ── 4. a'zolar ── */
+  function azo(c) {
+    const n = c.students.length, no = c.students.filter((s) => !s.ar).length, off = H.offOf(c).length, A = S.ar && n;
+    if (!n) S.ar = false;
+    return head("A'zolar", A ? "Ariza keltirganini bosing" : `${n} nafar${no ? `, ${no} arizasi yo'q` : ""}`, `<button class="o-b p" type="button" data-o="add">＋ Qo'shish</button>`) +
+      (n ? `<div class="${grid(n)}">${c.students.map((s) => `<button type="button" data-o="${A ? "ar" : "st"}" data-v="${H.e(s.id)}" class="${s.ar ? (A ? "on" : "") : "na"}" ${A ? `aria-pressed="${!!s.ar}"` : ""} aria-label="${H.e(s.name)}${s.ar ? "" : ": ariza yo'q"}"><span>${nm2(s.name)}</span><i>${A ? (s.ar ? "✓" : "") : c.gsar === s.id ? "★" : ""}</i></button>`).join("")}</div>`
+        : `<div class="o-box o-pad"><b>Hali a'zo yo'q</b><p class="o-m">«＋ Qo'shish»ni bosib, sinf ro'yxatidan tanlang.</p></div>`) +
+      (n || off ? `<div class="o-ft">${A ? `<button class="o-b" type="button" data-o="arall">Hammasida bor</button><button class="o-b p" type="button" data-o="arm">Tayyor</button>`
+        : `${n ? `<button class="o-b" type="button" data-o="arm">Arizalar${no ? ` (${no} yo'q)` : ""}</button>` : ""}${off ? `<button class="o-b" type="button" data-offl>Chiqarilganlar (${off})</button>` : ""}`}</div>` : "");
+  }
+
+  /* ── 5. davomat ── */
+  function oy(c) {
+    const t = H.today(), ds = lessons(c, S.mo).filter((d) => d <= t && !isOff(c, d)), n = c.students.length, big = n > 18 && phone(), h = Math.ceil(n / 2);
+    const L = big ? (S.half ? c.students.slice(h) : c.students.slice(0, h)) : c.students;
+    return head(mname(), "✓ keldi, − sababsiz, + sababli", mnav(c, t.slice(0, 7))) + (n && ds.length ? `<div class="o-mt ${ds.length > 9 ? "wide" : ""}"><table><thead><tr><th>A'zo</th>${ds.map((d) => `<th class="g-num">${+d.slice(8)}</th>`).join("")}<th>%</th></tr></thead><tbody>${L.map((s) => { const p = H.attPct(c, s);
+      return `<tr><td><button type="button" data-o="st" data-v="${H.e(s.id)}">${H.e(s.name)}</button></td>${ds.map((d) => { const v = H.inG(s, d) ? TGR.st(s, d) : "x"; return `<td class="v-${v}">${SGN[v] || (v === "x" ? "·" : "")}</td>`; }).join("")}<td class="g-num ${parseInt(p, 10) < 75 ? "v-sz" : ""}">${p.replace("%", "")}</td></tr>`; }).join("")}</tbody></table></div>` : `<div class="o-box o-pad"><p class="o-m">Bu oyda hali dars o'tilmagan.</p></div>`) +
+      (big && ds.length ? `<div class="o-ft"><div class="o-seg">${[0, 1].map((k) => `<button type="button" data-o="half" data-v="${k}" class="${S.half === k ? "on" : ""}" aria-pressed="${S.half === k}">${k ? `${h + 1}–${n}` : `1–${h}`}</button>`).join("")}</div></div>` : "");
+  }
+
+  /* ── 6. jurnal ── */
+  const DOC = [["Jurnal", "Birinchi bet, jadval o'zgarishlari, a'zolar, davomat, darslar hisobi"], ["Ish reja", "Mavzu, soat, o'tilgan sana"], ["Chorak hisoboti", "O'tilgan mavzular va xulosa"]];
+  function huj(c) {
+    const R = TGR.reqs(c), K = TGR.KIND[TGR.kindOf(c)], um = TGR.unmarkedLessons(c, 30), no = c.students.filter((s) => !s.ar).length, fq = TPTM.has(c) ? TPTM.freshQ(c) : 0;
+    const X = [[`Kamida ${K[3]} a'zo kerak`, "qo'shish", `data-o="add"`], ["Sardor", "tanlash", `data-o="jad"`], [`Haftasiga ${K[2]} akademik soat`, "sozlash", `data-o="set"`], [`Ota-ona arizasi: ${no} ta yo'q`, "belgilash", `data-o="arz"`],
+      ["Rahbar, direktor, tasdiq sanasi", "yozish", `data-o="jad"`], ["Yillik mavzular", "kiritish", "data-tpl"], [`${um.length} ta dars belgilanmagan`, "belgilash", `data-o="day" data-v="${um[0] || ""}"`]]
+      .filter((x, i) => !R[i][0] && !(i === 3 && !c.students.length));
+    if (S.doc < 0) S.doc = fq ? 2 : 0;
+    const k = S.doc;
+    return head("Jurnal", X.length ? `Tayyor bo'lishiga ${X.length} ta ish qoldi` : "Tayyor, chop etsa bo'ladi") + `<div class="o-box o-todo">${X.map((x) => `<button type="button" ${x[2]}><i>!</i><span>${x[0]}</span><small>${x[1]} ›</small></button>`).join("") || `<p class="y"><i>✓</i><span>Maktab talablari to'liq bajarilgan</span></p>`}</div>
+      <div class="o-box o-doc"><div class="o-seg">${DOC.map((d, i) => `<button type="button" data-o="doc" data-v="${i}" class="${k === i ? "on" : ""}" aria-pressed="${k === i}">${d[0]}</button>`).join("")}</div><p class="o-m">${k === 2 && fq ? `${fq}-chorak tugadi, hisoboti tayyor` : DOC[k][1]}.</p>
+      <div class="o-ft"><button class="o-b p" type="button" data-o="print">Chop etish</button><button class="o-b" type="button" data-o="pdf">PDF</button>${k ? "" : `<button class="o-b" type="button" data-o="xls">Excel</button>`}</div>
+      <div class="o-ft"><button class="o-b g" type="button" data-o="see">Ko'rish va sozlash</button><button class="o-b g" type="button" data-o="jad">Sardor va rahbar</button></div></div>`;
+  }
+  function jur(c) { return head("To'garak jurnali", "A4 varaqlar") + TGR.jurHtml(c); }
+  function rep(c) { return head("Mavzular va hisobotlar", H.e(c.name)) + TPTM.tabHtml(c); }
+
+  /* ── oynalar ── */
+  const layer = (t, body, bind) => H.openLayer(`<div class="g-dlg tgo-d" role="dialog" aria-modal="true" aria-label="${H.e(t)}">${H.hdr(H.e(t))}${body}</div>`, true, bind);
+  const fld = (l, x) => `<label class="o-f">${l}${x}</label>`;
+  const opts = (L, v) => L.map(([k, l]) => `<option value="${H.e(k)}" ${String(k) === String(v) ? "selected" : ""}>${H.e(l)}</option>`).join("");
+
+  function memberD(c, s) {
+    const ds = [...new Set(Object.keys(Object.assign({}, s.marks, s.abs)))].filter((d) => TGR.st(s, d) && d <= H.today()).sort().slice(-60);
+    layer(s.name, `<p class="o-m">Davomat ${H.attPct(c, s)}${ds.length ? ` · ${ds.length} dars` : ""}</p>${ds.length ? `<div class="o-dots">${ds.map((d) => `<i class="v-${TGR.st(s, d)}" title="${H.dm(d)}: ${LAB[TGR.st(s, d)]}"></i>`).join("")}</div><p class="o-m">Yashil keldi, qizil sababsiz, sariq sababli.</p>` : ""}
+      ${fld("Sinfi", `<input class="g-inp" id="o-cl" value="${H.e(s.cls || "")}" placeholder="Masalan: 7-A" maxlength="20">`)}
+      <label class="o-sw"><input type="checkbox" id="o-ar" ${s.ar ? "checked" : ""}>Ota-ona arizasi bor</label><label class="o-sw"><input type="checkbox" id="o-sr" ${c.gsar === s.id ? "checked" : ""}>To'garak sardori</label>
+      <div class="o-ft"><button class="o-b" type="button" data-l="more">Batafsil</button><button class="o-b d" type="button" data-l="out">Chiqarish</button></div>`, (w) => {
+      const on = (id, fn) => H.q(id, w).onchange = (ev) => { fn(ev.target); H.save(); H.draw(); };
+      on("#o-cl", (i) => { const v = i.value.trim().slice(0, 20); if (v) s.cls = v; else delete s.cls; });
+      on("#o-ar", (i) => { if (i.checked) s.ar = H.today(); else delete s.ar; });
+      on("#o-sr", (i) => { if (i.checked) c.gsar = s.id; else delete c.gsar; });
+      H.q("[data-l=more]", w).onclick = () => H.studentCard(c.students.indexOf(s));
+      H.q("[data-l=out]", w).onclick = () => H.removeStu(c, s);
+    });
+  }
+
+  // jurnal sarlavhasi: sardor, rahbar, direktor, tasdiq sanasi
+  function jadD(c, F) {
+    const h = TGR.head(c);
+    F = F || {sar: c.gsar || "", tch: h.tch || "", dir: h.dir || "", dird: h.dird || ""};
+    layer("Jurnal uchun ma'lumot", fld("Sardor", `<select class="g-inp" id="o-sar">${opts([["", "Tanlanmagan"]].concat(c.students.map((s) => [s.id, s.name])), F.sar)}</select>`) + fld("Rahbar F.I.Sh.", `<input class="g-inp" id="o-tch" value="${H.e(F.tch)}" placeholder="To'liq ism" maxlength="160">`) +
+      fld("Maktab direktori", `<input class="g-inp" id="o-dir" value="${H.e(F.dir)}" placeholder="Masalan: Karimov B." maxlength="160">`) + `<div class="o-f">Jadval tasdiqlangan sana<button type="button" class="g-inp g-jn g-num" data-l="date">${F.dird ? `${H.dm(F.dird)} ${F.dird.slice(0, 4)}` : "Tanlang"}</button></div>
+      <button class="o-b p" type="button" data-l="ok">Saqlash</button>`, (w) => {
+      const read = () => { F.sar = H.q("#o-sar", w).value; F.tch = H.q("#o-tch", w).value; F.dir = H.q("#o-dir", w).value; };
+      H.q("[data-l=date]", w).onclick = () => { read(); H.dayPicker({title: "Jadval tasdiqlangan sana", cur: F.dird || H.today(), future: true, pick: (d) => { F.dird = d; jadD(c, F); }, back: () => jadD(c, F)}); };
+      H.q("[data-l=ok]", w).onclick = () => { read(); if (F.sar) c.gsar = F.sar; else delete c.gsar;
+        c.grh = Object.assign({}, c.grh, {tch: F.tch.trim().slice(0, 160), dir: F.dir.trim().slice(0, 160)}); if (F.dird) c.grh.dird = F.dird;
+        H.save(); H.closeLayer(); H.draw(); say("Saqlandi"); };
+    });
+  }
+
+  /* sozlamalar va «Yangi to'garak» (3 qadam: nomi va jadvali → a'zolar → mavzular) */
+  const steps = (n) => `<div class="o-st" role="img" aria-label="${n}-qadam, jami 3">${[1, 2, 3].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div>`;
+  const taken = (c, n) => D.classes.some((x) => x !== c && (x.kind === "club" || x.kind === "paid") && x.name === n);
+  function setD(c, F) {
+    const K = TGR.KIND, k = K[F.gk], h = Math.round(F.days.length * F.dur / 45 * 10) / 10, ok = !k[2] || h === k[2];
+    layer(c ? "Sozlamalar" : "Yangi to'garak", `${c ? "" : steps(1)}${fld("Nomi", `<input class="g-inp" id="o-n" value="${H.e(F.name)}" placeholder="Masalan: Yosh matematik" ${c ? "" : "autofocus"}>`)}
+      ${fld("Turi", `<select class="g-inp" id="o-k">${opts(["mak", "kel", "mus"].map((x) => [x, K[x][0] + (KSUB[x] ? ` (${KSUB[x]})` : "")]), F.gk)}</select>`)}
+      <div class="o-f">Kunlari<div class="o-wd">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button type="button" data-wd="${d}" aria-pressed="${F.days.includes(d)}" class="${F.days.includes(d) ? "on" : ""}">${H.WDS[d]}</button>`).join("")}</div></div>
+      <div class="o-2">${fld("Boshlanishi", `<select class="g-inp g-num" id="o-t">${opts(H.TIMES.concat(H.TIMES.includes(F.time) ? [] : [F.time]).map((x) => [x, x]), F.time)}</select>`)}${fld("Davomiyligi", `<select class="g-inp" id="o-d">${opts([45, 90, 135].concat([45, 90, 135].includes(F.dur) ? [] : [F.dur]).map((x) => [x, `${x} daqiqa`]), F.dur)}</select>`)}</div>
+      <p class="o-tag ${ok ? "ok" : "wa"}">Haftasiga ${String(h).replace(".", ",")} akademik soat${ok ? "" : `, ${k[2]} soat kerak`}</p><p class="o-er" role="alert"></p>
+      <div class="o-ft">${c ? `<button class="o-b" type="button" data-l="full">Batafsil</button><button class="o-b d" type="button" data-l="arch">${c.garch ? "Arxivdan chiqarish" : "Arxivlash"}</button>` : ""}<button class="o-b p" type="button" data-l="ok">${c ? "Saqlash" : "Davom etish"}</button></div>`, (w) => {
+      const read = () => { F.name = H.q("#o-n", w).value; F.time = H.q("#o-t", w).value; F.dur = +H.q("#o-d", w).value; };
+      H.q("#o-k", w).onchange = (ev) => { read(); F.gk = ev.target.value; const x = K[F.gk]; if (x[4]) { F.days = x[4].slice(); F.dur = x[5]; } setD(c, F); };
+      H.q("#o-d", w).onchange = () => { read(); setD(c, F); };
+      H.qa("[data-wd]", w).forEach((b) => b.onclick = () => { read(); const d = +b.dataset.wd; F.days = F.days.includes(d) ? F.days.filter((x) => x !== d) : F.days.concat(d); setD(c, F); });
+      const fb = H.q("[data-l=full]", w); if (fb) fb.onclick = () => H.setDialog(false);
+      const ab = H.q("[data-l=arch]", w); if (ab) ab.onclick = () => { const on = !c.garch; if (on) c.garch = true; else delete c.garch; H.save(); H.closeLayer(); if (on) H.T.scr = "home"; H.draw(); H.toast(on ? `«${c.name}» arxivga olindi` : `«${c.name}» arxivdan chiqarildi`); };
+      H.q("[data-l=ok]", w).onclick = () => { read(); F.name = F.name.trim();
+        const er = !F.name ? "Nomini yozing." : taken(c, F.name) ? "Bunday nomli guruh bor." : !F.days.length ? "Kamida bitta kun tanlang." : "";
+        if (er) { H.q(".o-er", w).textContent = er; return; }
+        if (!c) return addD(null, F.add || (F.add = {m: "", sel: new Map(), t: "", F}));
+        apply(c, F); H.save(); H.closeLayer(); H.draw(); say("Saqlandi"); };
+    });
+  }
+  function apply(c, F) {
+    const line = () => `${H.sched(c)}, ${c.gdur || 90} daqiqa`, was = c.gdays ? line() : "";
+    Object.assign(c, {name: F.name, kind: "club", gdays: [...new Set(F.days)].sort(), gtime: F.time, gdur: F.dur, gkind: F.gk});
+    if (was && was !== line()) (c.gchg = c.gchg || []).push({d: H.today(), t: `Jadval o'zgardi: ${was} → ${line()}`});
+  }
+  // a'zo qo'shish: maktab sinfidan ism kataklari yoki qo'lda yozish (yangi to'garakda — 2-qadam)
+  function addD(c, A) {
+    const L = H.schoolCls(); if (!A.m) A.m = L.length ? String(D.classes.indexOf(L[0])) : "txt";
+    const x = A.m === "txt" ? null : D.classes[+A.m], have = new Set(c ? H.allOf(c).map((s) => normName(s.name)) : []), lab = () => `${A.F ? "Davom etish" : "Qo'shish"}${A.sel.size ? ` (${A.sel.size})` : ""}`;
+    layer(A.F ? "Yangi to'garak" : "A'zo qo'shish", `${A.F ? steps(2) : ""}<div class="o-ch">${L.map((k) => `<button type="button" data-cl="${D.classes.indexOf(k)}" class="${k === x ? "on" : ""}">${H.e(k.name)}</button>`).join("")}<button type="button" data-cl="txt" class="${x ? "" : "on"}">Ism yozish</button></div>
+      ${x ? `<div class="o-g">${x.students.map((s) => { const k = normName(s.name), h = have.has(k), on = A.sel.has(k); return `<button type="button" data-n="${H.e(s.name)}" class="${on ? "on" : ""}" aria-pressed="${on}" aria-label="${H.e(s.name)}${h ? ": a'zo" : ""}" ${h ? "disabled" : ""}><span>${nm2(s.name)}</span><i>${h || on ? "✓" : ""}</i></button>`; }).join("")}</div>` : fld("Har qatorda bitta ism", `<textarea class="g-inp o-ta" id="o-tx" rows="7" placeholder="Aliyev Jasur&#10;Karimova Madina">${H.e(A.t)}</textarea>`)}
+      <div class="o-ft">${A.F ? `<button class="o-b ic" type="button" data-l="prev" aria-label="Oldingi qadam">‹</button>` : ""}${x ? `<button class="o-b" type="button" data-l="all">Hammasi</button>` : ""}<button class="o-b p" type="button" data-l="ok">${lab()}</button></div>`, (w) => {
+      const read = () => { const i = H.q("#o-tx", w); if (i) A.t = i.value; }, ok = H.q("[data-l=ok]", w);
+      const put = (b, on) => { const k = normName(b.dataset.n); if (on) A.sel.set(k, [b.dataset.n, x.name]); else A.sel.delete(k); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); H.q("i", b).textContent = on ? "✓" : ""; ok.textContent = lab(); };
+      H.qa("[data-cl]", w).forEach((b) => b.onclick = () => { read(); A.m = b.dataset.cl; addD(c, A); });
+      H.qa("[data-n]", w).forEach((b) => b.onclick = () => put(b, !A.sel.has(normName(b.dataset.n))));
+      const al = H.q("[data-l=all]", w); if (al) al.onclick = () => { const B = [...H.qa("[data-n]:not(:disabled)", w)], on = B.some((b) => !A.sel.has(normName(b.dataset.n))); B.forEach((b) => put(b, on)); };
+      const pv = H.q("[data-l=prev]", w); if (pv) pv.onclick = () => { read(); setD(null, A.F); };
+      ok.onclick = () => { read(); if (A.F) return planD(A); const n = addAll(c, A); if (!n) { H.toast("Yangi a'zo tanlanmadi"); return; } H.save(); H.closeLayer(); H.draw(); say(`${n} a'zo qo'shildi`); };
+    });
+  }
+  function addAll(c, A) {
+    const all = [...A.sel.values()].concat(A.t.split("\n").map((x) => [x.trim().replace(/\s+/g, " ").slice(0, 120), ""]).filter((x) => x[0])), have = new Set(H.allOf(c).map((s) => normName(s.name))); let n = 0;
+    for (const [name, cls] of all) { const k = normName(name); if (have.has(k)) continue; have.add(k); c.students.push(Object.assign({id: newSid(), name, marks: {}, joined: H.today()}, cls ? {cls} : {})); n++; }
+    return n;
+  }
+  function planD(A) {
+    const F = A.F;
+    layer("Yangi to'garak", steps(3) + fld("Yillik mavzular, har qatorda bittasi (keyin ham yozsa bo'ladi)", `<textarea class="g-inp o-ta" id="o-pl" rows="9" placeholder="Kirish&#10;Birinchi mavzu | 2">${H.e(F.plan || "")}</textarea>`) + `<div class="o-ft"><button class="o-b ic" type="button" data-l="prev" aria-label="Oldingi qadam">‹</button><button class="o-b p" type="button" data-l="ok">Yaratish</button></div>`, (w) => {
+      const read = () => { F.plan = H.q("#o-pl", w).value; };
+      H.q("[data-l=prev]", w).onclick = () => { read(); addD(null, A); };
+      H.q("[data-l=ok]", w).onclick = () => { read();
+        const c = normalize({classes: [{name: F.name, subject: "", dates: [], students: []}]}).classes[0], P = TGR.period({}), t = H.today(), topics = TPTM.parse(F.plan);
+        D.classes.push(c); apply(c, F); c.gfrom = P.from; c.gto = P.to; addAll(c, A);
+        if (topics.length) c.gplan = {topics, start: t > P.from ? t : P.from};
+        H.save(); H.closeLayer(); H.openGroup(D.classes.indexOf(c), "bosh"); H.toast(`«${c.name}» to'garagi ochildi`); };
+    });
+  }
+  const wizard = (name) => setD(null, {name: name || "", gk: "mak", days: [2, 4], time: "15:00", dur: 90});
+
+  /* ── chizish ── */
+  let root = null, sayT = 0;
+  function say(t) { const f = root && H.q("[data-osay]", root); if (!f) return; clearTimeout(sayT); const o = f.dataset.was || (f.dataset.was = f.textContent); f.textContent = "✓ " + t; f.classList.add("ok"); f.setAttribute("role", "status"); sayT = setTimeout(() => { if (f.isConnected) { f.textContent = o; f.classList.remove("ok"); } }, 3000); }
+  const tabOf = () => { const t = OLD[H.T.tab] || H.T.tab; return TABS[t] ? t : "bosh"; };
+  function html(c) {
+    if (S.gi !== H.T.gi) { Object.assign(S, {gi: H.T.gi, mo: "", ar: false, half: 0, doc: -1}); }
+    H.T.tab = tabOf(); if (!S.mo) S.mo = H.today().slice(0, 7);
+    if (H.T.tab === "yoq" && isOff(c, H.T.day) && !S.wasOff) { S.dr = null; H.T.tab = S.ret; }
+    return `<div class="tgo p-${H.T.tab} ${H.T.tab === "jur" || H.T.tab === "rep" ? "long" : ""}">${TABS[H.T.tab](c)}</div>`;
+  }
+  // telefonda: sahifa balandligi = ekran − yuqoridagi joy − pastki panel
+  function fit() {
+    const el = root && root.isConnected && H.q(".tgo", root), on = !!el && phone() && !el.classList.contains("long");
+    document.body.classList.toggle("tgo-fit", on); if (!on) { if (el) el.style.height = ""; return; }
+    const bar = document.querySelector(".tabbar"), bh = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().height : 0;
+    el.style.height = Math.max(430, Math.floor(innerHeight - (el.getBoundingClientRect().top + scrollY) - bh - 10)) + "px";
+  }
+  addEventListener("resize", () => { if (root && root.isConnected && H.q(".tgo", root)) fit(); });
+  const go = (t) => { H.T.tab = t; H.draw(); scrollTo(0, 0); };
+  function back() {
+    const t = tabOf(); if (t === "bosh") return false;
+    const sv = t === "yoq" && flush(); S.ar = false;
+    go(t === "yoq" ? S.ret : t === "jur" || t === "rep" ? "huj" : "bosh"); if (sv) say("Yo'qlama saqlandi"); return true;
+  }
+  function docOf(c) { if (S.doc && !TPTM.has(c)) { H.toast("Avval yillik mavzularni kiriting"); return null; } const o = S.doc ? TPTM.quick(c, S.doc === 1 ? "plan" : "q") : null; if (S.doc && !o) H.toast("Sozlamalarda choraklar sanasini kiriting"); return o; }
+  const ACT = {
+    back, go: (c, v) => { S.mo = ""; S.ar = false; S.half = 0; S.doc = -1; go(v); }, set: (c) => setD(c, {name: c.name, gk: TGR.kindOf(c), days: H.daysOf(c).slice(), time: H.timeOf(c) || "15:00", dur: +c.gdur || 90}),
+    add: (c) => addD(c, {m: "", sel: new Map(), t: ""}), jad: (c) => jadD(c), arz: () => { S.ar = true; go("azo"); },
+    day: (c, v) => { S.ret = tabOf() === "yoq" ? S.ret : tabOf(); S.dr = null; S.wasOff = isOff(c, v); H.T.day = v; go("yoq"); },
+    all: (c) => { commit(c, H.today(), () => "c"); H.draw(); }, undo: () => { undo(); H.draw(); },
+    unoff: (c) => { const t = H.today(); delete c.gtop[t]; if (!Object.keys(c.gtop).length) delete c.gtop; H.save(); H.draw(); },
+    p: (c, v, b) => { const r = draft(c, H.T.day), x = r.v[v] = {c: "sz", sz: "sb", sb: "c"}[r.v[v]]; r.ch = true; b.className = "v-" + x; H.q("i", b).textContent = SGN[x]; b.setAttribute("aria-label", b.getAttribute("aria-label").replace(/[^:]*$/, " " + LAB[x])); H.q("[data-osum]", root).innerHTML = sumTxt(sums(c, H.T.day, r.v)); },
+    done: (c) => { const r = draft(c, H.T.day); commit(c, r.d, (s) => r.v[s.id] || "c"); go(S.ret); say("Yo'qlama saqlandi"); },
+    mo: (c, v) => { S.mo = H.shiftM(S.mo, +v); H.draw(); }, half: (c, v) => { S.half = +v; H.draw(); }, doc: (c, v) => { S.doc = +v; H.draw(); },
+    cal: (c) => H.dayPicker({title: "Dars kunini tanlang", cur: "", mo: S.mo > H.today().slice(0, 7) ? H.today().slice(0, 7) : S.mo, c, pick: (d) => ACT.day(c, d)}),
+    st: (c, v) => { const s = c.students.find((x) => x.id === v); if (s) memberD(c, s); }, arm: () => { S.ar = !S.ar; H.draw(); },
+    ar: (c, v) => { const s = c.students.find((x) => x.id === v); if (!s) return; if (s.ar) delete s.ar; else s.ar = H.today(); H.save(); H.draw(); },
+    arall: (c) => { c.students.forEach((s) => { if (!s.ar) s.ar = H.today(); }); S.ar = false; H.save(); H.draw(); say("Hamma a'zoda ariza bor"); },
+    see: (c) => { if (S.doc === 0) return go("jur"); if (TPTM.has(c)) TPTM.openDoc(c, S.doc === 1 ? "doc" : "q"); go("rep"); },
+    print: (c) => { if (S.doc === 0) return TGR.print(c); const o = docOf(c); if (o) TPTM.printIt(o); }, pdf: (c, v, b) => { if (S.doc === 0) return TGR.pdf(c, b); const o = docOf(c); if (o) TPTM.sendIt(o, b); }, xls: (c) => TGR.excel(c)};
+  function bind(m, c) {
+    root = m; const el = H.q(".tgo", m); if (!el) return;
+    H.qa("[data-o]", el).forEach((b) => b.onclick = () => ACT[b.dataset.o](c, b.dataset.v, b));
+    const s = H.q("[data-osel]", el); if (s) s.onchange = () => { if (s.value === "+") { s.value = String(H.T.gi); wizard(); } else H.openGroup(+s.value, "bosh"); };
+    if (H.T.tab === "jur") TGR.jurBind(m, c);
+    fit(); requestAnimationFrame(fit);
+  }
+  function leave() { document.body.classList.remove("tgo-fit"); if (flush()) H.toast("Yo'qlama saqlandi"); }
+  return {init: (h) => { H = h; }, html, bind, leave, back, wizard, fit, _S: S};
+})();

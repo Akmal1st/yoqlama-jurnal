@@ -40,30 +40,23 @@ const TGR = (() => {
   // o'tgan dars kunlari (bugungacha) — belgilanmaganlari
   function unmarkedLessons(c, days) {
     const out = [], x = H.pd(H.today()), P = period(c);
-    for (let i = 1; i <= (days || 30); i++) { x.setDate(x.getDate() - 1); const d = H.iso(x); if (d < P.from) break; if (H.lessonDay(c, d) && H.actOn(c, d).length && !marked(c, d)) out.push(d); }
+    for (let i = 1; i <= (days || 30); i++) { x.setDate(x.getDate() - 1); const d = H.iso(x); if (d < P.from) break; if (H.lessonDay(c, d) && !((c.gtop || {})[d] || {}).off && H.actOn(c, d).length && !marked(c, d)) out.push(d); }
     return out;
   }
 
   /* ── talablar ── */
   function reqs(c) {
     const k = KIND[kindOf(c)], n = c.students.length, ar = c.students.filter((s) => s.ar).length, h = hrs(c), sd = sardor(c), hd = head(c), um = unmarkedLessons(c, 30);
-    const t = H.today(), todayLes = H.lessonDay(c, t), un = todayLes ? c.students.filter((s) => H.inG(s, t) && !st(s, t)).length : 0;
     return [
       [n >= k[3], `A'zolar: ${n} nafar`, `talab — kamida ${k[3]} nafar`, "stu"],
-      [!!sd, "Sardor", sd ? sd.name : "tayinlanmagan — A'zolar ro'yxatida ★ ni bosing", "stu"],
+      [!!sd, "Sardor", sd ? sd.name : "tayinlanmagan — «Jurnal» sahifasida tanlang", "stu"],
       [!k[2] || h === k[2], `Haftasiga ${n1(h)} akademik soat`, k[2] ? `${k[0]}: ${k[2]} soat kerak (kunlar × daqiqa ÷ 45)` : "kunlar × daqiqa ÷ 45", "set"],
       [n > 0 && ar === n, `Ota-ona arizasi: ${ar}/${n}`, ar === n ? (n ? "hammasida bor" : "a'zo yo'q") : `${n - ar} a'zoda belgilanmagan`, "stu"],
       [!!(hd.tch && hd.dir && hd.dird), "Rahbar va tasdiqlangan jadval", hd.tch && hd.dir && hd.dird ? `${hd.tch} · tasdiq: ${hd.dir}, ${dd(hd.dird)}` : "Sozlamalar → «Jurnal sarlavhasi uchun»", "set"],
       [typeof TPTM !== "undefined" && TPTM.has(c), "Yillik reja", typeof TPTM !== "undefined" && TPTM.has(c) ? `${c.gplan.topics.length} mavzu kiritilgan` : "Mavzular bo'limida kiriting", "top"],
-      [!um.length && !un, "Yo'qlama", um.length ? `${um.length} ta dars belgilanmagan (${um.slice(0, 3).map(H.dm).join(", ")}${um.length > 3 ? " …" : ""})` : un ? `bugun ${un} a'zo belgilanmagan` : "to'liq", "att"]];
+      [!um.length, "Yo'qlama", um.length ? `${um.length} ta dars belgilanmagan (${um.slice(0, 3).map(H.dm).join(", ")}${um.length > 3 ? " …" : ""})` : "to'liq", "att"]];
   }
   const badN = (c) => isClub(c) ? reqs(c).filter((r) => !r[0]).length : 0;
-  function reqBar(c, open) {
-    const R = reqs(c), ok = R.filter((r) => r[0]).length, bad = R.length - ok;
-    return `<div class="tg-rqw"><button type="button" class="tg-rq" data-tgrq aria-expanded="${!!open}"><b>Maktab talablari</b><span class="tg-bar" aria-hidden="true"><i style="width:${Math.round(ok / R.length * 100)}%"></i></span><span class="g-muted g-num">${ok}/${R.length}</span><span class="g-sp"></span>${bad ? `<span class="g-pill p-warn">${bad} ta kamchilik</span>` : `<span class="g-pill p-ok">joyida</span>`}<span class="g-muted" aria-hidden="true">${open ? "▴" : "▾"}</span></button>
-      ${open ? `<div class="tg-rql">${R.map(([o, t, s, go]) => `<div><i class="${o ? "y" : "n"}" aria-hidden="true">${o ? "✓" : "!"}</i><span><b>${H.e(t)}</b>${s ? `<small>${H.e(s)}</small>` : ""}</span>${o ? "" : `<button type="button" class="g-btn sm" data-tgfix="${go}">Tuzatish</button>`}</div>`).join("")}</div>` : ""}</div>`;
-  }
-
   /* ── «To'garak jurnali» A4 ── */
   const PARTS = [["Tashkiliy bet", "1-bet: sarlavha, jadval"], ["Jadval o'zgarishlari", "2-bet"], ["A'zolar ro'yxati", "sinfi, arizasi"], ["Davomat", "oy bo'yicha, + / −"], ["Mashg'ulotlar hisobi", "mavzu, soat, imzo"]];
   const J = {parts: [1, 1, 1, 1, 1], mo: "", cur: 0};
@@ -142,10 +135,12 @@ const TGR = (() => {
       <div class="tg-parts">${PARTS.map(([t, s], i) => `<label class="tg-part ${J.parts[i] ? "on" : ""}"><input type="checkbox" data-tgpt="${i}" ${J.parts[i] ? "checked" : ""}><span>${t}<small>${s}</small></span></label>`).join("")}</div>
       ${J.parts[3] ? `<div class="g-row" style="gap:6px"><span class="g-muted" style="font-size:13px">Davomat oyi:</span><div class="tg-mos">${ms.map((m) => `<button type="button" class="g-btn sm ${J.mo === m ? "pri" : ""}" data-tgmo="${m}">${H.MN[+m.slice(5) - 1].slice(0, 3)}</button>`).join("")}<button type="button" class="g-btn sm ${J.mo === "all" ? "pri" : ""}" data-tgmo="all">Hamma oylar</button></div></div>` : ""}
       <div class="g-row"><button type="button" class="g-btn pri" data-tgprint ${P.length ? "" : "disabled"}>Chop etish (${P.length} varaq)</button><button type="button" class="g-btn" data-tgpdf ${P.length ? "" : "disabled"}>PDF — Telegram'ga</button><button type="button" class="g-btn" data-tgxls>Excel</button></div>
-      <span class="g-muted" style="font-size:12.5px">Sarlavha ma'lumotlari — Sozlamalar → «Jurnal sarlavhasi uchun». Varaq raqamini bosing — pastda ko'rinadi.</span>
+      <span class="g-muted" style="font-size:12.5px">Sarlavha ma'lumotlari — Jurnal → «Sardor va rahbar». Varaq raqamini bosing — pastda ko'rinadi.</span>
       ${P.length > 1 ? `<div class="tg-pgs">${P.map((_, i) => `<button type="button" class="g-btn sm ${i === cur ? "pri" : ""}" data-tgcur="${i}">${i + 1}</button>`).join("")}</div>` : ""}</div>
     ${P.length ? `<div class="g-a4w"><div class="g-a4s">${P[cur]}</div></div>` : `<div class="g-card g-muted">Kamida bitta bo'limni belgilang.</div>`}`;
   }
+  function print(c) { if (typeof printDoc !== "function") return H.toast("Chop etib bo'lmadi"); printDoc(`<div class="tpt g-a4print">${pages(c).join("")}</div>`, false, false, fname(c)); }
+  function pdf(c, btn) { if (typeof PTG === "undefined") return H.toast("PDF yuborib bo'lmadi"); PTG.run(() => PTG.pagesPdf([`<div class="tpt">${pages(c).join("")}</div>`], false), fname(c), `📒 ${fname(c)}`, btn); }
   const fname = (c) => `${c.name} to'garak jurnali`;
   async function excel(c) {
     try {
@@ -164,10 +159,10 @@ const TGR = (() => {
     H.qa("[data-tgpt]", m).forEach((i) => i.onchange = () => { J.parts[+i.dataset.tgpt] = i.checked ? 1 : 0; J.cur = 0; keepJ(); H.draw(); });
     H.qa("[data-tgmo]", m).forEach((b) => b.onclick = () => { J.mo = b.dataset.tgmo; H.draw(); });
     H.qa("[data-tgcur]", m).forEach((b) => b.onclick = () => { J.cur = +b.dataset.tgcur; H.draw(); });
-    const pr = H.q("[data-tgprint]", m); if (pr) pr.onclick = () => { if (typeof printDoc !== "function") return H.toast("Chop etib bo'lmadi"); printDoc(`<div class="tpt g-a4print">${pages(c).join("")}</div>`, false, false, fname(c)); };
-    const pf = H.q("[data-tgpdf]", m); if (pf) pf.onclick = () => { if (typeof PTG === "undefined") return H.toast("PDF yuborib bo'lmadi"); PTG.run(() => PTG.pagesPdf([`<div class="tpt">${pages(c).join("")}</div>`], false), fname(c), `📒 ${fname(c)}`, pf); };
+    const pr = H.q("[data-tgprint]", m); if (pr) pr.onclick = () => print(c);
+    const pf = H.q("[data-tgpdf]", m); if (pf) pf.onclick = () => pdf(c, pf);
     const xl = H.q("[data-tgxls]", m); if (xl) xl.onclick = () => excel(c);
     fit(m);
   }
-  return {init: (h) => { H = h; }, KIND, kindOf, isClub, hrs, period, sardor, head, st, setSt, marked, unmarkedLessons, reqs, badN, reqBar, pages, jurHtml, jurBind, _J: J};
+  return {init: (h) => { H = h; }, KIND, kindOf, isClub, hrs, period, sardor, head, st, setSt, marked, unmarkedLessons, reqs, badN, pages, print, pdf, excel, jurHtml, jurBind, _J: J};
 })();
